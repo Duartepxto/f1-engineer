@@ -39,8 +39,8 @@ async function cached(url, filename, algorithm, expected, encoding = 'hex') {
   } finally { await rm(temp, { force: true }); }
 }
 
-function run(command, args, cwd = root) {
-  const result = spawnSync(command, args, { stdio: 'inherit', windowsHide: true, cwd });
+function run(command, args, cwd = root, env = process.env) {
+  const result = spawnSync(command, args, { stdio: 'inherit', windowsHide: true, cwd, env });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(command + ' terminou com código ' + result.status);
 }
@@ -63,7 +63,7 @@ async function build() {
   for (const script of ['launch-windows.mjs', 'install-windows.mjs', 'Configure-F1.ps1']) {
     await cp(join(root, 'scripts', script), join(stage, 'scripts', script));
   }
-  run('cmd.exe', ['/d', '/c', 'npm.cmd ci --omit=dev --ignore-scripts --no-audit --no-fund'], stage);
+  run('cmd.exe', ['/d', '/c', 'npm.cmd ci --omit=dev --ignore-scripts --no-audit --no-fund --prefer-offline'], stage);
 
   const unpackedNode = join(stageParent, 'node');
   const unpackedOpenCode = join(stageParent, 'opencode');
@@ -99,7 +99,15 @@ async function build() {
     '',
   ].join('\r\n'));
   const zip = join(output, name + '.zip');
-  run('tar.exe', ['-a', '-cf', zip, '-C', stageParent, name]);
+  const tempZip = zip + '.' + randomUUID() + '.part';
+  try {
+    run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', [
+      '$ErrorActionPreference = "Stop"',
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+      '[IO.Compression.ZipFile]::CreateFromDirectory($env:F1_BUILD_SOURCE, $env:F1_BUILD_OUTPUT, [IO.Compression.CompressionLevel]::Fastest, $true)',
+    ].join('\n')], root, { ...process.env, F1_BUILD_SOURCE: stage, F1_BUILD_OUTPUT: tempZip });
+    await rename(tempZip, zip);
+  } finally { await rm(tempZip, { force: true }); }
   const sha = await digest(zip, 'sha256', 'hex');
   await writeFile(zip + '.sha256', sha + '  ' + name + '.zip\n');
   console.log(zip);
