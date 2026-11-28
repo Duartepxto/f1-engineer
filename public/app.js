@@ -1,4 +1,4 @@
-import { drawMap, drawTrace } from './charts.js';
+import { channels, drawMap, drawTrace, pointerDistance, sampleAt, sectors } from './charts.js';
 import { Radio, recorder, voice } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,8 +14,11 @@ let mode = localStorage.getItem('f1-source') === 'live' ? 'live' : 'demo';
 let state;
 let config = {};
 let generation = 0;
-let channel = 'speed';
 let cursor = null;
+let pinned = false;
+let range = [0, 1];
+let progress = null;
+let historyKey = '';
 let radioMessages = [];
 let heard = new Set();
 let radioKey;
@@ -27,6 +30,126 @@ let asking = false;
 let capturing = false;
 let finishRecording = null;
 let stopTimer;
+
+const moduleDefinitions = [
+  { key: 'track', selector: '.track-panel', title: 'Mapa de pista', slot: 'left' },
+  { key: 'laps', selector: '.laps-panel', title: 'Histórico de voltas', slot: 'left' },
+  { key: 'readout', selector: '.inspector', title: 'Leitura no cursor', slot: 'right' },
+  { key: 'car', selector: '.car-panel', title: 'Carro ao vivo', slot: 'right' },
+  { key: 'timing', selector: '.timing-panel', title: 'Classificação', slot: 'bottom' },
+  { key: 'radio', selector: '.radio-panel', title: 'Rádio de corrida', slot: 'bottom' },
+];
+const slots = { left: '.workspace-left', right: '.workspace-right', bottom: '.secondary-grid' };
+const slotNames = { left: 'Esquerda', right: 'Direita', bottom: 'Inferior' };
+const layoutKey = 'f1-layout-v2';
+const defaultLayout = () => ({
+  modules: moduleDefinitions.map(({ key, slot }) => ({ key, slot, enabled: true })),
+  channels: channels.map(({ key }) => key),
+});
+
+function loadLayout() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(layoutKey));
+    if (!saved || !Array.isArray(saved.modules) || !Array.isArray(saved.channels)) return defaultLayout();
+    const allowed = defaultLayout();
+    const savedModules = allowed.modules.map((original) => {
+      const item = saved.modules.find((candidate) => candidate?.key === original.key);
+      const slot = Object.hasOwn(slots, item?.slot) ? item.slot : original.slot;
+      return { key: original.key, slot, enabled: item?.enabled !== false };
+    });
+    const order = saved.modules.map((item) => item?.key);
+    const rank = (key) => order.includes(key) ? order.indexOf(key) : order.length;
+    const sorted = savedModules.sort((a, b) => rank(a.key) - rank(b.key));
+    const savedChannels = allowed.channels.filter((key) => saved.channels.includes(key));
+    return { modules: sorted, channels: savedChannels.length ? savedChannels : allowed.channels };
+  } catch {
+    return defaultLayout();
+  }
+}
+let layout = loadLayout();
+
+function applyLayout() {
+  for (const item of layout.modules) {
+    const definition = moduleDefinitions.find((candidate) => candidate.key === item.key);
+    const panel = document.querySelector(definition.selector);
+    panel.hidden = !item.enabled;
+    document.querySelector(slots[item.slot]).append(panel);
+    if (['timing', 'radio'].includes(item.key)) {
+      const id = item.key === 'timing' ? 'tempos' : 'radio';
+      document.querySelector('[data-nav][href="#' + id + '"]').hidden = !item.enabled;
+    }
+  }
+  localStorage.setItem(layoutKey, JSON.stringify(layout));
+  draw();
+}
+
+function layoutControls() {
+  const rows = layout.modules.map((item) => {
+    const definition = moduleDefinitions.find((candidate) => candidate.key === item.key);
+    const row = document.createElement('div');
+    row.className = 'module-row';
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = item.enabled;
+    check.addEventListener('change', () => { item.enabled = check.checked; applyLayout(); });
+    label.append(check, definition.title);
+    const position = document.createElement('select');
+    position.setAttribute('aria-label', 'Posição de ' + definition.title);
+    for (const [slot, name] of Object.entries(slotNames)) position.add(new Option(name, slot));
+    position.value = item.slot;
+    position.addEventListener('change', () => {
+      item.slot = position.value;
+      applyLayout();
+      layoutControls();
+      $('moduleControls').querySelector('[data-key="' + item.key + '"] select')?.focus();
+    });
+    const earlier = document.createElement('button');
+    const siblings = layout.modules.filter((candidate) => candidate.slot === item.slot);
+    const siblingIndex = siblings.indexOf(item);
+    earlier.type = 'button';
+    earlier.className = 'icon-button';
+    earlier.setAttribute('aria-label', 'Subir ' + definition.title);
+    earlier.disabled = siblingIndex < 1;
+    const arrow = document.createElement('i');
+    arrow.className = 'icon';
+    icon(arrow, 'arrow-up');
+    earlier.append(arrow);
+    earlier.addEventListener('click', () => {
+      const from = layout.modules.indexOf(item);
+      const to = layout.modules.indexOf(siblings[siblingIndex - 1]);
+      [layout.modules[from], layout.modules[to]] = [layout.modules[to], layout.modules[from]];
+      applyLayout();
+      layoutControls();
+      const updated = $('moduleControls').querySelector('[data-key="' + item.key + '"]');
+      (updated.querySelector('button:not(:disabled)') ?? updated.querySelector('select')).focus();
+    });
+    row.dataset.key = item.key;
+    row.append(label, position, earlier);
+    return row;
+  });
+  $('moduleControls').replaceChildren(...rows);
+  const toggles = channels.map(({ key, title }) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = layout.channels.includes(key);
+    input.disabled = input.checked && layout.channels.length === 1;
+    input.dataset.channel = key;
+    label.append(input, title);
+    input.addEventListener('change', () => {
+      layout.channels = input.checked ? [...layout.channels, key] : layout.channels.filter((entry) => entry !== key);
+      applyLayout();
+      layoutControls();
+      $('channelControls').querySelector('[data-channel="' + key + '"]')?.focus();
+    });
+    return label;
+  });
+  $('channelControls').replaceChildren(...toggles);
+}
+
+$('layoutOpen').addEventListener('click', () => { layoutControls(); $('layout').showModal(); });
+$('layoutReset').addEventListener('click', () => { layout = defaultLayout(); applyLayout(); layoutControls(); });
 
 function metric(id, value, suffix) {
   const target = $(id);
@@ -129,13 +252,64 @@ function renderRadio() {
   $('radioLog').scrollTop = 0;
 }
 
+function renderHistory(laps, best) {
+  const key = JSON.stringify([laps, best]);
+  if (key === historyKey) return;
+  historyKey = key;
+  show('lapCount', laps.length ? laps.length + ' voltas' : '');
+  $('historyEmpty').hidden = Boolean(laps.length);
+  $('lapHistory').replaceChildren(...laps.slice().reverse().map((lap) => {
+    const tr = document.createElement('tr');
+    if (!lap.valid) tr.className = 'invalid';
+    else if (lap.time === best) tr.className = 'personal';
+    tr.insertCell().textContent = String(lap.lap).padStart(2, '0');
+    tr.insertCell().textContent = lapTime(lap.time);
+    tr.insertCell().textContent = lap.valid && best ? '+' + ((lap.time - best) / 1000).toFixed(3) : '—';
+    return tr;
+  }));
+}
+
+function renderInspection(data, at) {
+  const trackLength = data.session.trackLength;
+  const distance = Number.isFinite(at) && trackLength ? (at * trackLength / 1000).toFixed(3) + ' km' : '—';
+  const bounds = sectors(data);
+  const sector = bounds.slice(0, -1).filter((bound) => Number.isFinite(at) && at >= bound).length;
+  show('inspectDistance', distance);
+  show('inspectSector', bounds.length === 4 && sector ? 'Setor ' + sector : 'Setor —');
+  show('plotValue', distance === '—' ? '' : distance + (pinned ? ' · FIXO' : ''));
+  $('follow').setAttribute('aria-pressed', String(!pinned));
+  const cur = sampleAt(data.trace, at, 'elapsed');
+  const ref = sampleAt(data.bestTrace ?? [], at, 'elapsed');
+  const delta = Number.isFinite(cur) && Number.isFinite(ref) ? (cur - ref) / 1000 : null;
+  show('inspectDelta', delta === null ? '—' : (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(3) + ' s');
+  $('inspectDelta').dataset.direction = delta === null || delta === 0 ? '' : delta > 0 ? 'loss' : 'gain';
+  const rows = channels.filter(({ key }) => key !== 'delta' && layout.channels.includes(key)).map(({ key, title, unit }) => {
+    const row = document.createElement('tr');
+    row.insertCell().textContent = title;
+    for (const series of [data.trace, data.bestTrace ?? []]) {
+      const value = sampleAt(series, at, key);
+      row.insertCell().textContent = Number.isFinite(value) ? String(Math.round(value)) + (unit ? ' ' + unit : '') : '—';
+    }
+    return row;
+  });
+  $('channelReadout').replaceChildren(...rows);
+}
+
 function draw() {
   if (!state) return;
-  const data = state.connected ? state : { ...state, trace: [], bestTrace: [], map: [] };
-  show('plotValue', drawTrace($('trace'), data, channel, cursor));
-  drawMap($('map'), data);
+  const data = state.connected ? state : { ...state, session: {}, trace: [], bestTrace: [], map: [], mapCar: null };
+  const { distance } = data.car;
+  progress = Number.isFinite(distance) && distance >= 0 && data.session.trackLength
+    ? Math.min(1, distance / data.session.trackLength) : null;
+  const at = cursor ?? (data.mode === 'demo' ? progress : data.trace.at(-1)?.x ?? progress);
+  drawTrace($('trace'), data, { cursor: at, range, visible: new Set(layout.channels) });
+  drawMap($('map'), data, at, progress);
+  renderInspection(data, at);
   $('traceEmpty').hidden = data.trace.length >= 2;
   $('mapEmpty').hidden = data.map.length >= 2;
+  $('zoomOut').disabled = range[1] - range[0] >= 0.999;
+  $('zoomReset').disabled = $('zoomOut').disabled;
+  $('zoomIn').disabled = range[1] - range[0] <= 0.075;
 }
 
 function render(data) {
@@ -145,6 +319,9 @@ function render(data) {
     radioMessages = [];
     heard = new Set();
     radio.clear();
+    cursor = null;
+    pinned = false;
+    range = [0, 1];
   }
   if (!data.active) radio.clear();
   const newAlerts = data.alerts.filter((a) => !heard.has(a.id)).sort((a, b) => b.priority - a.priority || a.id - b.id);
@@ -172,15 +349,11 @@ function render(data) {
   show('sessionKind', activeSession ? session.type : 'Sessão —');
   show('sessionEnvironment', activeSession && Number.isFinite(session.trackTemp) ? 'Pista ' + session.trackTemp + ' °C' : 'Pista —');
   show('position', car.position > 0 ? 'P' + car.position : '—');
-  show('positionFoot', session.type === 'Corrida' ? 'na classificação' : 'na sessão');
   metric('lap', car.lap > 0 ? String(car.lap) : '—', activeSession && session.totalLaps > 0 ? '/ ' + session.totalLaps : '');
-  show('sector', car.sector > 0 && car.sector < 4 ? 'Setor ' + car.sector + ' de 3' : 'Setor —');
   show('best', lapTime(data.connected ? data.best : 0));
   show('last', lapTime(data.connected ? data.lastLap : 0));
-  const delta = data.connected && data.lastLap && data.best ? (data.lastLap - data.best) / 1000 : null;
-  show('lastFoot', delta === null ? 'Sem referência' : (delta >= 0 ? '+' : '') + delta.toFixed(3) + ' s vs. melhor');
   metric('gap', miles(car.gap), 's');
-  show('gapFoot', data.connected && data.ahead ? data.ahead.name : 'Sem referência');
+  $('gap').title = data.connected && data.ahead ? data.ahead.name : '';
   metric('speed', number(car.speed), 'km/h');
   const gear = Number.isFinite(car.gear) ? (car.gear > 0 ? car.gear + '.ª relação' : (car.gear === 0 ? 'Neutro' : 'Marcha-atrás')) : 'Relação —';
   show('speedFoot', gear + (typeof car.drs === 'boolean' ? ' · DRS ' + (car.drs ? 'aberto' : 'fechado') : ''));
@@ -192,8 +365,13 @@ function render(data) {
   flag.dataset.state = !activeSession ? 'idle' : red ? 'red' : caution ? 'caution' : 'green';
   flag.lastChild.textContent = !activeSession ? 'SEM DADOS' : red ? 'BANDEIRA VERMELHA' : caution
     ? (session.safety === 2 ? 'SAFETY CAR VIRTUAL' : 'SAFETY CAR') : 'PISTA LIVRE';
-  show('mapStatus', mode === 'demo' ? 'Traçado simulado' : 'Traçado registado');
+  show('mapStatus', mode === 'demo' ? 'Simulado' : 'UDP');
+  show('currentTraceName', data.mode === 'demo' ? 'Volta 12 · simulada' : car.lap ? 'Volta ' + car.lap : 'Volta atual');
+  show('referenceTraceName', data.connected && data.bestTraceLap
+    ? 'Ref. V' + String(data.bestTraceLap).padStart(2, '0') + ' · ' + lapTime(data.bestTraceTime)
+    : 'Sem referência');
   renderTiming(data.connected ? data.timing : []);
+  renderHistory(data.connected ? data.history : [], data.best);
   renderTyres(car);
   show('fuel', Number.isFinite(car.fuel) ? number(car.fuel, 1) + ' kg' : '—');
   show('fuelLaps', Number.isFinite(car.fuelLaps) ? number(car.fuelLaps, 1) + ' voltas estimadas' : 'Estimativa —');
@@ -250,17 +428,39 @@ document.querySelectorAll('[data-mode]').forEach((button) => button.addEventList
   refresh();
 }));
 
-document.querySelectorAll('[data-channel]').forEach((button) => button.addEventListener('click', () => {
-  channel = button.dataset.channel;
-  document.querySelectorAll('[data-channel]').forEach((el) => el.setAttribute('aria-pressed', String(el === button)));
+function zoom(factor, center = cursor ?? progress ?? (range[0] + range[1]) / 2) {
+  const span = Math.max(0.075, Math.min(1, (range[1] - range[0]) * factor));
+  const left = Math.max(0, Math.min(1 - span, center - span / 2));
+  range = [left, left + span];
   draw();
-}));
-$('trace').addEventListener('pointermove', (event) => { cursor = event.offsetX; draw(); });
-$('trace').addEventListener('pointerleave', () => { cursor = null; draw(); });
+}
+$('zoomIn').addEventListener('click', () => zoom(0.65));
+$('zoomOut').addEventListener('click', () => zoom(1 / 0.65));
+$('zoomReset').addEventListener('click', () => { range = [0, 1]; draw(); });
+$('follow').addEventListener('click', () => { cursor = null; pinned = false; draw(); });
+$('trace').addEventListener('wheel', (event) => {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  zoom(event.deltaY < 0 ? 0.8 : 1.25, pointerDistance($('trace'), event.offsetX, range));
+}, { passive: false });
+$('trace').addEventListener('pointermove', (event) => {
+  if (pinned) return;
+  cursor = pointerDistance($('trace'), event.offsetX, range);
+  draw();
+});
+$('trace').addEventListener('click', (event) => {
+  pinned = !pinned;
+  cursor = pinned ? pointerDistance($('trace'), event.offsetX, range) : null;
+  draw();
+});
+$('trace').addEventListener('pointerleave', () => { if (!pinned) { cursor = null; draw(); } });
 $('trace').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') { cursor = null; pinned = false; draw(); return; }
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   event.preventDefault();
-  cursor = Math.max(43, Math.min($('trace').clientWidth - 18, (cursor ?? 43) + (event.key === 'ArrowRight' ? 12 : -12)));
+  const step = (range[1] - range[0]) * (event.key === 'ArrowRight' ? 0.01 : -0.01);
+  cursor = Math.max(range[0], Math.min(range[1], (cursor ?? progress ?? range[0]) + step));
+  pinned = true;
   draw();
 });
 new ResizeObserver(draw).observe($('trace'));
@@ -277,11 +477,6 @@ function updateNav() {
   });
 }
 window.addEventListener('hashchange', updateNav);
-$('radioJump').addEventListener('click', () => {
-  location.hash = 'radio';
-  $('question').focus({ preventScroll: true });
-  $('radio').scrollIntoView({ block: 'nearest' });
-});
 $('fullscreen').addEventListener('click', async () => {
   if (document.fullscreenElement) await document.exitFullscreen();
   else await document.documentElement.requestFullscreen();
@@ -323,7 +518,8 @@ function syncSettings() {
       'Para adicionar a voz PT-PT, abre Setup-Radio.cmd na pasta do projeto.');
   show('whisperStatus', config.whisper ? 'Whisper local disponível para o microfone.' :
     'Microfone: abre Setup-Radio.cmd na pasta do projeto para instalar o Whisper local.');
-  show('cloudStatus', config.cloud ? 'Apenas o texto da pergunta e os dados necessários seguem para o OpenCode.' :
+  show('cloudStatus', config.cloud ? 'Modelo: ' + (config.model ?? 'opencode/big-pickle').replace('opencode/', '') +
+    '. Seguem a pergunta em texto, as últimas falas e os dados necessários. O áudio fica local.' :
     'OpenCode por configurar. As respostas locais estão disponíveis.');
   $('cloud').disabled = !config.cloud;
   $('testVoice').disabled = !radio.ready();
@@ -337,8 +533,10 @@ document.querySelectorAll('[data-settings]').forEach((button) => button.addEvent
 }));
 window.speechSynthesis?.addEventListener('voiceschanged', syncSettings);
 $('testVoice').addEventListener('click', () => {
-  if (toggleVoice(true)) radio.say('Engenheiro a postos. Rádio em português de Portugal.', 1);
+  if (toggleVoice(true)) radio.say('Rádio a postos. Boa volta. Mantém este ritmo.', 1);
 });
+$('cloud').checked = localStorage.getItem('f1-big-pickle') === 'on';
+$('cloud').addEventListener('change', () => localStorage.setItem('f1-big-pickle', $('cloud').checked ? 'on' : 'off'));
 for (const [id, method, event] of [
   ['demoSession', () => ({ session: $('demoSession').value }), 'change'],
   ['incident', () => ({ incident: true }), 'click'],
@@ -360,6 +558,7 @@ async function ask(question) {
   asking = true;
   const which = generation;
   const key = radioKey;
+  const history = radioMessages.slice(0, 4).reverse().map(({ kind, text }) => ({ kind, text: text.slice(0, 260) }));
   $('send').disabled = true;
   $('mic').disabled = true;
   $('question').value = '';
@@ -368,7 +567,7 @@ async function ask(question) {
   renderRadio();
   status('Engenheiro a responder…');
   try {
-    const reply = await request('/api/ask', { question, mode, cloud: $('cloud').checked && config.cloud });
+    const reply = await request('/api/ask', { question, mode, cloud: $('cloud').checked && config.cloud, history });
     if (which !== generation || key !== radioKey) {
       status('A sessão mudou. Repete a pergunta.');
       return;
@@ -376,7 +575,8 @@ async function ask(question) {
     radioMessages.unshift({ kind: 'engineer', label: 'ENGENHEIRO · ' + reply.source.toUpperCase(), text: reply.text, at: Date.now(), priority: 1 });
     renderRadio();
     radio.say(reply.text, 1);
-    status();
+    const modelStatus = { quota: 'Limite gratuito do OpenCode atingido. Resposta local.', unavailable: 'OpenCode sem resposta. Resposta local.' };
+    status(modelStatus[reply.modelUnavailable] ?? '');
   } catch (error) {
     status(error.message);
   } finally {
@@ -418,6 +618,7 @@ async function stopMic() {
 $('mic').addEventListener('click', async () => {
   if (finishRecording) return stopMic();
   if (capturing || asking) return;
+  if (!radio.enabled && radio.ready()) toggleVoice(true);
   capturing = true;
   $('mic').disabled = true;
   try {
@@ -440,6 +641,7 @@ $('mic').addEventListener('click', async () => {
 });
 
 makeTyres();
+applyLayout();
 updateNav();
 updateMode();
 syncSettings();

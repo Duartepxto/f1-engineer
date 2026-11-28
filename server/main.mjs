@@ -45,7 +45,6 @@ const files = new Map([
   ['/', 'public/index.html'], ['/app.js', 'public/app.js'], ['/charts.js', 'public/charts.js'],
   ['/audio.js', 'public/audio.js'], ['/pcm.js', 'public/pcm.js'], ['/style.css', 'public/style.css'],
   ['/inter.woff2', 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'],
-  ['/barlow.woff2', 'node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'],
   ['/mono.woff2', 'node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2'],
 ]);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
@@ -124,7 +123,11 @@ const server = createServer(async (req, res) => {
     questionBusy = true;
     try {
       const state = stateFor(input.mode);
-      const answer = await respond(question, state, input.cloud === true);
+      const history = Array.isArray(input.history) ? input.history.slice(-4).flatMap((entry) => {
+        if (!entry || !['pilot', 'engineer'].includes(entry.kind) || typeof entry.text !== 'string') return [];
+        return [{ kind: entry.kind, text: entry.text.slice(0, 260) }];
+      }) : [];
+      const answer = await respond(question, state, input.cloud === true, history);
       const latest = stateFor(input.mode);
       if (state.epoch !== latest.epoch || (state.active && !latest.active)) {
         return send(res, 409, { error: 'A sessão mudou. Repete a pergunta.' });

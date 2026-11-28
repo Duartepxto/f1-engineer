@@ -1,9 +1,9 @@
-# Interface
+# Mesa de telemetria
 
-O painel usa uma base de grafite para sessões longas no segundo monitor. O verde-menta indica o piloto, a volta atual e os controlos ativos. O violeta marca a referência. Âmbar e vermelho ficam reservados para avisos e estados de pista.
+O painel usa grafite escuro, grelhas de leitura e etiquetas compactas. Âmbar identifica a volta atual e azul identifica a referência. As cores de aviso representam estados de pista e chamadas prioritárias.
 
-Barlow Condensed dá largura consistente aos números principais. Inter serve navegação e rótulos. IBM Plex Mono alinha tempos, unidades e valores de diagnóstico.
+A área central sobrepõe séries de volta em cinco gráficos com eixo comum. A posição do cursor liga os valores, o delta e o traçado. O cabeçalho de sessão expõe os dados necessários antes de inspecionar uma curva.
 
-Os seis indicadores principais ficam no topo. As curvas e o mapa partilham a mesma linha. Classificação, estado do carro e rádio ocupam o nível seguinte. Em janelas estreitas, as secções passam para duas colunas e depois uma, mantendo a mesma ordem.
+Mapa, histórico, valores do cursor, estado do carro, classificação e rádio são módulos movíveis. O layout de secretária mantém as áreas no mesmo ecrã. As tabelas longas deslocam-se dentro dos módulos. Ecrãs estreitos passam a uma composição empilhada.
 
-Os gráficos são desenhados em canvas a partir dos dados disponíveis. O canal do gráfico pode ser mudado por botões e os valores podem ser inspecionados com o ponteiro ou as setas do teclado.
+O formato segue fluxos de trabalho de análise de volta e comparação por distância documentados pelo [AiM RaceStudio](https://www.aim-sportline.com/docs/racestudio3/manual/html/analysis.html) e pelo [MoTeC i2](https://www.motec.com.au/products/I2).

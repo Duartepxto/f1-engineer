@@ -42,14 +42,16 @@ export function decode(packet) {
         trackTemp: packet.readInt8(30), airTemp: packet.readInt8(31), weather: packet[29],
         paused: Boolean(packet[43]), spectating: Boolean(packet[44]), safety: packet[153],
         network: Boolean(packet[154]), idealPit: packet[682], latestPit: packet[683], rejoin: packet[684],
+        sectors: [f32(745), f32(749)],
       };
       break;
     case 2:
       value = atEachCar(HEADER, 57, (o) => ({
         lastLap: u32(o), currentLap: u32(o + 4), gap: u16(o + 14) + packet[o + 16] * 60000,
         leaderGap: u16(o + 17) + packet[o + 19] * 60000, distance: f32(o + 20),
-        position: packet[o + 32], lap: packet[o + 33], pit: packet[o + 34], sector: packet[o + 36] + 1,
-        invalid: Boolean(packet[o + 37]), result: packet[o + 45],
+        position: packet[o + 32], lap: packet[o + 33], pit: packet[o + 34], pitStops: packet[o + 35],
+        sector: packet[o + 36] + 1,
+        invalid: Boolean(packet[o + 37]), drivingStatus: packet[o + 44], result: packet[o + 45],
       }));
       break;
     case 3:
@@ -139,7 +141,11 @@ export class Telemetry {
     this.lastMapAt = 0;
     this.bestTrace = [];
     this.bestTraceTime = null;
+    this.bestTraceLap = null;
     this.wingWarning = false;
+    this.fuelWarning = false;
+    this.pitWindowCall = false;
+    this.invalidLap = null;
     this.traceLap = null;
     this.traceValid = null;
   }
@@ -181,9 +187,10 @@ export class Telemetry {
         if (me.lap === this.traceLap + 1 && this.traceValid && state.trace.length > 30) {
           const lastDistance = state.trace.at(-1).x;
           const bestTraceTime = this.bestTraceTime ?? Infinity;
-          if (lastDistance > 0.85 && me.lastLap > 0 && me.lastLap < bestTraceTime) {
+          if (state.trace[0].x < 0.05 && lastDistance > 0.95 && me.lastLap > 0 && me.lastLap < bestTraceTime) {
             this.bestTrace = state.trace;
             this.bestTraceTime = me.lastLap;
+            this.bestTraceLap = this.traceLap;
           }
         }
         state.trace = [];
@@ -195,6 +202,15 @@ export class Telemetry {
       })).filter((row) => row.position > 0 && row.result >= 2).sort((a, b) => a.position - b.position);
       state.timing = entries;
       state.ahead = entries.find((row) => row.position === me.position - 1) ?? null;
+      if (state.session.type === 'Qualificação' && me.drivingStatus === 1 && me.invalid && this.invalidLap !== me.lap) {
+        this.invalidLap = me.lap;
+        this.alert('Volta invalidada. Prepara a próxima tentativa.', 2);
+      }
+      if (state.session.type === 'Corrida' && state.session.idealPit && me.lap === state.session.idealPit &&
+          me.pitStops === 0 && !this.pitWindowCall) {
+        this.pitWindowCall = true;
+        this.alert('Abriu a janela de paragem. Confirma o tráfego antes de entrar.', 1);
+      }
       if (previousLap && me.lap > previousLap && me.lastLap && state.session.type !== 'Corrida') {
         this.alert('Última volta: ' + lapTime(me.lastLap) + '.', 1);
       }
@@ -222,16 +238,29 @@ export class Telemetry {
     } else if (id === 6) {
       Object.assign(state.car, value);
       const { distance } = state.car;
-      if (now - this.lastTraceAt >= 95 && distance >= 0 && state.session.trackLength) {
+      if (now - this.lastTraceAt >= 95 && Number.isFinite(distance) && distance >= 0 && state.session.trackLength) {
         const x = distance / state.session.trackLength;
         if (x <= 1.02 && x >= (state.trace.at(-1)?.x ?? 0)) {
-          state.trace.push({ x, speed: value.speed, throttle: value.throttle, brake: value.brake });
+          state.trace.push({
+            x, speed: value.speed, throttle: value.throttle, brake: value.brake, gear: value.gear,
+            elapsed: state.car.currentLap,
+          });
           this.lastTraceAt = now;
           if (state.trace.length > 1600) state.trace.shift();
         }
       }
     } else if (id === 7 || id === 10) {
       Object.assign(state.car, value);
+      if (id === 7 && state.session.type === 'Corrida' && state.session.totalLaps && state.car.lap &&
+          Number.isFinite(value.fuelLaps) && value.fuelLaps > 0) {
+        const margin = value.fuelLaps - (state.session.totalLaps - state.car.lap + 1);
+        if (margin < -0.55 && !this.fuelWarning) {
+          this.fuelWarning = true;
+          this.alert('Combustível abaixo da estimativa para o fim. Poupa onde puderes.', 2);
+        } else if (margin > 0.35) {
+          this.fuelWarning = false;
+        }
+      }
       if (id === 10 && value.wingDamage >= 25) {
         if (!this.wingWarning) this.alert('Danos na asa dianteira. Confirma o equilíbrio do carro.', 2);
         this.wingWarning = true;
@@ -240,11 +269,14 @@ export class Telemetry {
       }
     } else if (id === 0 && now - this.lastMapAt >= 140) {
       const point = value[player];
-      if (point.every(Number.isFinite)) {
+      const distance = state.car.distance;
+      if (point.every(Number.isFinite) && state.session.trackLength && Number.isFinite(distance) && distance >= 0) {
+        const progress = distance / state.session.trackLength;
         const last = state.map.at(-1);
-        if (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 2) {
-          state.map.push(point);
-          if (state.map.length > 1300) state.map.shift();
+        state.mapCar = point;
+        if (progress <= 1.02 && (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 2)) {
+          state.map.push([...point, progress]);
+          if (state.map.length > 1800) state.map.shift();
         }
       }
       this.lastMapAt = now;
@@ -258,7 +290,8 @@ export class Telemetry {
     const age = this.lastAt ? Date.now() - this.lastAt : null;
     const live = age !== null && age < 2200;
     return {
-      ...this.data, bestTrace: this.bestTrace ?? [], mode: 'live',
+      ...this.data, bestTrace: this.bestTrace ?? [], bestTraceLap: this.bestTraceLap,
+      bestTraceTime: this.bestTraceTime, mode: 'live',
       connected: live, age, revision: this.revision, epoch: this.epoch,
       active: live && Date.now() - this.lastDrivingAt < 2200 && Boolean(this.data.session.type) && !this.data.session.paused &&
         !this.data.session.spectating && !this.data.session.finished,

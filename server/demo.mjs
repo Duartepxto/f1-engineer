@@ -5,18 +5,28 @@ const speedProfile = [
 ];
 
 function makeTrace(reference = false) {
-  return Array.from({ length: 241 }, (_, i) => {
-    const x = i / 240;
-    const index = x * (speedProfile.length - 1);
+  const points = Array.from({ length: 361 }, (_, i) => {
+    const x = i / 360;
+    const local = reference ? x + 0.005 * Math.sin(x * Math.PI * 4) : x;
+    const index = local * (speedProfile.length - 1);
     const a = speedProfile[Math.floor(index)];
     const b = speedProfile[Math.min(Math.floor(index) + 1, speedProfile.length - 1)];
     const slope = b - a;
-    const speed = a + slope * (index % 1) + 2.4 * Math.sin(i / 2) + (reference ? 9 * Math.cos(i / 18) : 0);
+    const speed = a + slope * (index % 1) + 1.1 * Math.sin(i / 2) + (reference ? 12 * Math.cos(i / 25) : 0);
     return {
-      x, speed, throttle: slope > 0 ? Math.min(100, 68 + slope) : Math.max(0, 87 + slope * 2.2),
-      brake: slope < -22 ? Math.min(100, -slope * 1.5) : 0,
+      x, speed, throttle: slope > 0 ? Math.min(100, 42 + slope + 42 * (index % 1)) : Math.max(0, 96 + slope * 3),
+      brake: slope < -22 ? Math.min(100, -slope * 2.1 * Math.sin((index % 1) * Math.PI)) : 0,
+      gear: Math.max(2, Math.min(8, Math.round(speed / 39))),
     };
   });
+  let elapsed = 0;
+  points.forEach((point, i) => {
+    if (i) elapsed += 5891 / 360 / point.speed * 3600;
+    point.elapsed = elapsed;
+  });
+  const targetTime = reference ? 90742 : 91284;
+  points.forEach((point) => { point.elapsed *= targetTime / elapsed; });
+  return points;
 }
 
 const trace = makeTrace();
@@ -35,10 +45,16 @@ const timing = grid.map(([code, name, leaderGap, lastLap, color], i) => ({
   position: i + 1, code, name, leaderGap, lastLap, color, me: i === 3,
   gap: i > 0 ? leaderGap - grid[i - 1][2] : 0,
 }));
-const map = [[142, 183], [91, 175], [76, 165], [73, 152], [88, 131], [118, 106],
+const outline = [[142, 183], [91, 175], [76, 165], [73, 152], [88, 131], [118, 106],
   [127, 94], [125, 85], [93, 83], [75, 72], [81, 60], [116, 57], [174, 54], [217, 40], [239, 35],
   [263, 46], [268, 64], [254, 79], [246, 92], [257, 107], [286, 112], [299, 126],
   [292, 143], [272, 162], [243, 176], [218, 173], [195, 156], [179, 155], [165, 176], [142, 183]];
+let mapDistance = 0;
+const map = outline.map(([x, y], i) => {
+  if (i) mapDistance += Math.hypot(x - outline[i - 1][0], y - outline[i - 1][1]);
+  return [x, y, mapDistance];
+});
+map.forEach((point) => { point[2] /= mapDistance; });
 const startedAt = Date.now();
 let scenario = 'Corrida';
 let epoch = 0;
@@ -63,26 +79,26 @@ export function demoIncident() {
 export function demoSnapshot() {
   const now = Date.now();
   const t = (now - startedAt) / 1000;
-  const x = 0.36 + (t % 91) / 144;
+  const x = (0.38 + (t % 91) / 91) % 1;
   const point = trace[Math.floor(x * (trace.length - 1))];
   const safety = incidents.length && now - incidents[0].at < 22_000;
   const speed = safety ? Math.round(145 + 4 * Math.sin(t)) : Math.round(point.speed);
   const car = {
     speed, throttle: Math.round(point.throttle), brake: Math.round(point.brake),
-    gear: Math.max(2, Math.min(8, Math.round(speed / 44))), rpm: Math.floor(10482 + Math.sin(t) * 600),
+    gear: Math.max(2, Math.min(8, Math.round(speed / 39))), rpm: Math.floor(10482 + Math.sin(t) * 600),
     maxRpm: 12500, drs: !safety && point.throttle > 90 && speed > 280,
     compound: 'Médio', tyreAge: 11, wear: [23, 21, 28, 26], temp: [92, 91, 96, 95],
-    fuel: 34.7, fuelLaps: 19.6, ers: 68, lap: 12, position: 4, sector: Math.min(3, 1 + Math.floor(x * 3)),
-    distance: x * 5891, lastLap: 91284, currentLap: 91000 * x, gap: 842, leaderGap: 3945,
+    fuel: 34.7, fuelLaps: 19.6, ers: 68, lap: 12, position: 4, sector: x < 0.29 ? 1 : x < 0.68 ? 2 : 3,
+    distance: x * 5891, lastLap: 91284, currentLap: point.elapsed, gap: 842, leaderGap: 3945,
   };
   return {
     mode: 'demo', connected: true, active: true, age: null, epoch,
     session: {
       type: scenario, track: 'Silverstone', totalLaps: scenario === 'Corrida' ? 26 : 0, trackLength: 5891,
-      airTemp: 24, trackTemp: 36, weather: 0, safety: safety ? 1 : 0,
+      airTemp: 24, trackTemp: 36, weather: 0, safety: safety ? 1 : 0, sectors: [1708, 4006],
       idealPit: 15, latestPit: 18, rejoin: 9, secondsLeft: 905,
     },
-    car, trace, bestTrace, map, history, timing, ahead: timing[2],
+    car, trace, bestTrace, bestTraceLap: 5, bestTraceTime: 90742, map, history, timing, ahead: timing[2],
     alerts: [...incidents, ...(scenario === 'Corrida' ? intro : [])],
     lastLap: 91284, best: 90742,
     setup: { frontWing: 27, rearWing: 24, differentialOn: 65, differentialOff: 50 },

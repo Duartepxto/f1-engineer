@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e12">
+  <meta name="theme-color" content="#1d2226">
   <title>F1 Engineer</title>
   <link rel="icon" href="/icons/activity.svg">
   <link rel="stylesheet" href="/style.css">
@@ -11,85 +11,93 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#painel" aria-label="F1 Engineer, painel">
-      <span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>F1<span class="brand-light"> ENGINEER</span></span>
-    </a>
-    <div class="top-divider"></div>
-    <span class="top-context">F1® 25 <span></span> Telemetria</span>
+    <a class="brand" href="#painel"><i class="icon" data-icon="activity"></i><span>F1 Engineer</span></a>
+    <nav aria-label="Navegação">
+      <a data-nav href="#painel">Telemetria</a><a data-nav href="#tempos">Tempos</a><a data-nav href="#radio">Rádio</a>
+    </nav>
     <div class="top-actions">
       <span id="connection" class="signal"><i></i><span>SIMULAÇÃO ATIVA</span></span>
+      <button class="layout-button" id="layoutOpen"><i class="icon" data-icon="layout-grid"></i><span>Layout</span></button>
       <button class="icon-button" id="fullscreen" title="Ecrã inteiro" aria-label="Ecrã inteiro"><i class="icon" data-icon="maximize"></i></button>
-      <button class="icon-button top-settings" data-settings title="Definições" aria-label="Definições"><i class="icon" data-icon="settings-2"></i></button>
+      <button class="icon-button" data-settings title="Definições" aria-label="Definições"><i class="icon" data-icon="settings-2"></i></button>
     </div>
   </header>
-  <aside class="rail" aria-label="Navegação">
-    <nav>
-      <a data-nav class="rail-link selected" href="#painel"><i class="icon" data-icon="layout-dashboard"></i><span>Painel</span></a>
-      <a data-nav class="rail-link" href="#telemetria"><i class="icon" data-icon="activity"></i><span>Dados</span></a>
-      <a data-nav class="rail-link" href="#tempos"><i class="icon" data-icon="timer"></i><span>Tempos</span></a>
-      <a data-nav class="rail-link" href="#radio"><i class="icon" data-icon="headphones"></i><span>Rádio</span></a>
-    </nav>
-    <div class="rail-bottom"><button class="rail-link" data-settings><i class="icon" data-icon="settings-2"></i><span>Definições</span></button><span class="rail-version">V0.1</span></div>
-  </aside>
   <main id="painel">
-    <section class="overview" aria-label="Sessão atual">
+    <header class="session-bar">
       <div>
-        <h1>Telemetria de sessão<span>.</span></h1>
-        <p class="session-caption"><i class="icon" data-icon="map-pin"></i><strong id="circuit">Silverstone</strong><span class="small-dot"></span><span id="sessionKind">Corrida</span><span class="small-dot"></span><span id="sessionEnvironment">Pista 36 °C</span></p>
+        <h1 id="circuit">Silverstone</h1>
+        <div class="session-meta"><span>F1 25</span><span id="sessionKind">Corrida</span><span id="sessionEnvironment">Pista 36 °C</span></div>
       </div>
-      <div class="overview-controls">
-        <div class="segmented source-control" role="group" aria-label="Origem da telemetria">
-          <button type="button" data-mode="demo" aria-pressed="true"><i class="icon" data-icon="flask-conical"></i>Simulação</button>
-          <button type="button" data-mode="live" aria-pressed="false"><i class="icon" data-icon="radio"></i>Ao vivo</button>
-        </div>
-        <button class="primary-button" id="radioJump"><i class="icon" data-icon="headphones"></i>Engenheiro<i class="icon arrow" data-icon="arrow-down-right"></i></button>
+      <dl class="session-data">
+        <div><dt>Posição</dt><dd id="position">P4</dd></div>
+        <div><dt>Volta</dt><dd id="lap">12 <small>/ 26</small></dd></div>
+        <div><dt>Melhor volta</dt><dd id="best">1:30.742</dd></div>
+        <div><dt>Última volta</dt><dd id="last">1:31.284</dd></div>
+        <div><dt>Intervalo à frente</dt><dd id="gap">+0.842 <small>s</small></dd></div>
+      </dl>
+      <div class="source-control" role="group" aria-label="Origem da telemetria">
+        <button data-mode="demo" aria-pressed="true">Simulação</button><button data-mode="live" aria-pressed="false">UDP ao vivo</button>
       </div>
-    </section>
+    </header>
     <div id="notice" role="status" hidden></div>
-    <section class="metrics panel" aria-label="Indicadores principais">
-      <div class="metric"><span class="metric-label">POSIÇÃO</span><div class="metric-value accent" id="position">P4</div><span class="metric-foot" id="positionFoot">na classificação</span></div>
-      <div class="metric"><span class="metric-label">VOLTA</span><div class="metric-value" id="lap">12 <small>/ 26</small></div><span class="metric-foot" id="sector">Setor 2 de 3</span></div>
-      <div class="metric"><span class="metric-label">MELHOR VOLTA</span><div class="metric-value purple" id="best">1:30.742</div><span class="metric-foot" id="bestFoot">Referência pessoal</span></div>
-      <div class="metric"><span class="metric-label">ÚLTIMA VOLTA</span><div class="metric-value" id="last">1:31.284</div><span class="metric-foot" id="lastFoot">+0.542 s vs. melhor</span></div>
-      <div class="metric"><span class="metric-label">CARRO À FRENTE</span><div class="metric-value" id="gap">+0.842 <small>s</small></div><span class="metric-foot" id="gapFoot">Charles Leclerc</span></div>
-      <div class="metric"><span class="metric-label">VELOCIDADE</span><div class="metric-value" id="speed">268 <small>km/h</small></div><span class="metric-foot" id="speedFoot">6.ª marcha · DRS fechado</span></div>
-    </section>
-    <div class="main-grid">
-      <section class="panel trace-panel" id="telemetria">
-        <div class="panel-head"><h2><i class="icon" data-icon="activity"></i>Curvas de telemetria</h2>
-          <div class="segmented channels" role="group" aria-label="Canal de telemetria">
-            <button data-channel="speed" aria-pressed="true">Velocidade</button><button data-channel="throttle" aria-pressed="false">Acelerador</button><button data-channel="brake" aria-pressed="false">Travão</button>
+    <div class="workspace">
+      <div class="workspace-left">
+        <section class="panel track-panel" aria-labelledby="mapTitle">
+          <header class="panel-head"><h2 id="mapTitle">Mapa de pista</h2><span class="tag" id="flag"><i></i>PISTA LIVRE</span></header>
+          <div class="map-info"><strong id="trackName">Silverstone</strong><span id="trackSize">5.891 km</span></div>
+          <div class="map-wrap"><canvas id="map" role="img" aria-label="Posição do carro e do cursor em pista"></canvas><p id="mapEmpty" class="empty" hidden>O traçado é registado ao percorreres o circuito.</p></div>
+          <div class="map-key"><span><i></i>Carro</span><span><i></i>Cursor</span><span id="mapStatus">Simulado</span></div>
+        </section>
+        <section class="panel laps-panel" aria-labelledby="lapsTitle">
+          <header class="panel-head"><h2 id="lapsTitle">Histórico de voltas</h2><span class="quiet-label" id="lapCount"></span></header>
+          <div class="table-wrap">
+            <table><thead><tr><th scope="col">Volta</th><th scope="col">Tempo</th><th scope="col">Δ melhor</th></tr></thead><tbody id="lapHistory"></tbody></table>
+            <p id="historyEmpty" class="table-empty" hidden>Os tempos aparecem ao completar voltas.</p>
           </div>
+        </section>
+      </div>
+      <section class="panel trace-panel" id="telemetria" aria-labelledby="traceTitle">
+        <header class="panel-head"><h2 id="traceTitle">Sobreposição de voltas</h2><div class="zoom-tools" aria-label="Zoom do gráfico">
+          <button id="zoomOut" class="icon-button" title="Afastar" aria-label="Afastar"><i class="icon" data-icon="minus"></i></button>
+          <button id="zoomIn" class="icon-button" title="Aproximar" aria-label="Aproximar"><i class="icon" data-icon="plus"></i></button>
+          <button id="zoomReset" class="icon-button" title="Volta completa" aria-label="Volta completa"><i class="icon" data-icon="scan-line"></i></button>
+        </div></header>
+        <div class="plot-legend">
+          <span><i></i><strong id="currentTraceName">Volta 12</strong></span>
+          <span><i></i><strong id="referenceTraceName">Referência · V05</strong></span>
+          <output id="plotValue" aria-label="Distância do cursor"></output>
         </div>
-        <div class="plot-legend"><span><i></i>Volta atual</span><span><i></i>Referência</span><output id="plotValue"></output></div>
-        <div class="plot"><canvas id="trace" tabindex="0" role="img" aria-label="Curvas de telemetria por distância de volta"></canvas><p id="traceEmpty" class="empty" hidden>À espera de amostras da volta.</p></div>
+        <div class="plot"><canvas id="trace" tabindex="0" role="img" aria-label="Velocidade, acelerador, travão, mudança e delta por distância"></canvas><p id="traceEmpty" class="empty" hidden>Entra em pista para começar a registar a volta.</p></div>
+        <div class="plot-footer"><span>Distância de volta</span><span>Rato ou ← → para inspecionar <span class="footer-extra">· Clica para fixar</span></span></div>
       </section>
-      <section class="panel track-panel" aria-label="Mapa do circuito">
-        <div class="panel-head"><h2><i class="icon" data-icon="route"></i>Mapa do circuito</h2><span class="tag" id="flag"><i></i>PISTA LIVRE</span></div>
-        <div class="track-copy"><strong id="trackName">Silverstone</strong><span id="trackSize">5.891 KM</span></div>
-        <div class="map-wrap"><canvas id="map" role="img" aria-label="Traçado e posição do piloto"></canvas><p id="mapEmpty" class="empty" hidden>O traçado é desenhado ao percorreres a pista.</p></div>
-        <div class="map-key"><span><i></i>O teu carro</span><span id="mapStatus">Traçado simulado</span></div>
-      </section>
+      <div class="workspace-right">
+        <section class="panel inspector" aria-labelledby="inspectorTitle">
+          <header class="panel-head"><h2 id="inspectorTitle">Leitura no cursor</h2><button id="follow" class="quiet-button" aria-pressed="true"><i class="icon" data-icon="locate"></i>Seguir</button></header>
+          <div class="inspector-position"><strong id="inspectDistance">—</strong><span id="inspectSector">Setor —</span></div>
+          <table class="readout"><thead><tr><th scope="col">Canal</th><th scope="col">Volta</th><th scope="col">Ref.</th></tr></thead><tbody id="channelReadout"></tbody></table>
+          <div class="inspect-delta"><span>Δ acumulado</span><strong id="inspectDelta">—</strong></div>
+        </section>
+        <section class="panel car-panel" aria-labelledby="carTitle">
+          <header class="panel-head"><h2 id="carTitle">Carro ao vivo</h2><span class="tyre-badge" id="compound"><i>M</i><span>MÉDIO</span></span></header>
+          <div class="car-line"><strong id="speed">—</strong><span id="speedFoot">—</span></div>
+          <div class="tyres" id="tyres"></div>
+          <div class="systems">
+            <div><span>Combustível</span><strong id="fuel">—</strong><small id="fuelLaps"></small></div>
+            <div><span>ERS</span><strong id="ers">—</strong><small class="meter"><i id="ersFill"></i></small></div>
+          </div>
+        </section>
+      </div>
     </div>
-    <div class="detail-grid">
+    <div class="secondary-grid">
       <section class="panel timing-panel" id="tempos">
-        <div class="panel-head"><h2><i class="icon" data-icon="timer"></i>Classificação</h2><span class="quiet-label" id="driverCount">6 PILOTOS</span></div>
+        <header class="panel-head"><h2>Classificação</h2><span class="quiet-label" id="driverCount">6 pilotos</span></header>
         <div class="table-wrap">
-          <table><thead><tr><th scope="col">POS</th><th scope="col">PILOTO</th><th scope="col">DIF. LÍDER</th><th scope="col">ÚLT. VOLTA</th></tr></thead><tbody id="timing"></tbody></table>
-          <p id="timingEmpty" class="table-empty" hidden>À espera de tempos.</p>
-        </div>
-      </section>
-      <section class="panel car-panel" aria-label="Estado do carro">
-        <div class="panel-head"><h2><i class="icon" data-icon="gauge"></i>Estado do carro</h2><span class="tyre-badge" id="compound"><i>M</i><span>MÉDIO</span></span></div>
-        <div class="tyres" id="tyres"></div>
-        <div class="systems">
-          <div><span><i class="icon" data-icon="fuel"></i> Combustível</span><strong id="fuel">34.7 kg</strong><small id="fuelLaps">19.6 voltas estimadas</small></div>
-          <div><span><i class="icon" data-icon="zap"></i> ERS</span><strong id="ers">68%</strong><small class="meter"><i id="ersFill"></i></small></div>
+          <table><thead><tr><th scope="col">Pos.</th><th scope="col">Piloto</th><th scope="col">Dif. líder</th><th scope="col">Últ. volta</th></tr></thead><tbody id="timing"></tbody></table>
+          <p id="timingEmpty" class="table-empty" hidden>À espera dos tempos do jogo.</p>
         </div>
       </section>
       <section class="panel radio-panel" id="radio">
-        <div class="panel-head"><h2><i class="icon" data-icon="headphones"></i>Rádio de corrida</h2><button class="quiet-button" id="audioToggle" aria-pressed="false"><i class="icon" data-icon="volume-x"></i><span>Som off</span></button></div>
+        <header class="panel-head"><h2>Rádio de corrida</h2><button class="quiet-button" id="audioToggle" aria-pressed="false"><i class="icon" data-icon="volume-x"></i><span>Som off</span></button></header>
         <div class="radio-log" id="radioLog" aria-label="Mensagens de rádio"></div>
         <p id="radioStatus" role="status" hidden></p>
         <form id="radioForm">
@@ -98,14 +106,22 @@
         </form>
       </section>
     </div>
-    <footer class="footer"><span><i class="icon" data-icon="network"></i><span id="footerSource">Dados simulados</span></span><span id="footerLink">Áudio local · PT-PT</span></footer>
+    <footer class="footer"><span id="footerSource">Dados simulados</span><span id="footerLink">Áudio local · PT-PT</span></footer>
   </main>
+  <dialog id="layout">
+    <div class="dialog-head"><h2>Personalizar painel</h2><form method="dialog"><button class="icon-button" aria-label="Fechar"><i class="icon" data-icon="x"></i></button></form></div>
+    <div class="settings-body">
+      <section><h3>Módulos</h3><div id="moduleControls"></div></section>
+      <section><h3>Canais do gráfico</h3><div id="channelControls"></div></section>
+      <section><button id="layoutReset" class="secondary-button" type="button">Repor layout</button></section>
+    </div>
+  </dialog>
   <dialog id="settings">
     <div class="dialog-head"><h2>Definições</h2><form method="dialog"><button class="icon-button" aria-label="Fechar"><i class="icon" data-icon="x"></i></button></form></div>
     <div class="settings-body">
-      <section><h3>Ligação ao jogo</h3><p>No F1 25, ativa a telemetria UDP. Define o IP <code>127.0.0.1</code>, a porta <code id="udpPort">20777</code>, formato <code>2025</code> e desativa o broadcast. Depois escolhe <strong>Ao vivo</strong>.</p></section>
+      <section><h3>Ligação ao jogo</h3><p>No F1 25, ativa a telemetria UDP. Define o IP <code>127.0.0.1</code>, a porta <code id="udpPort">20777</code>, formato <code>2025</code> e desativa o broadcast. Depois escolhe <strong>UDP ao vivo</strong>.</p></section>
       <section><h3>Voz local</h3><p id="voiceStatus"></p><p id="whisperStatus"></p><button id="testVoice" type="button" class="secondary-button"><i class="icon" data-icon="volume-2"></i>Testar voz</button></section>
-      <section><h3>Engenheiro OpenCode</h3><label class="check"><input id="cloud" type="checkbox"> Usar modelo gratuito em perguntas abertas</label><p id="cloudStatus"></p></section>
+      <section><h3>Engenheiro OpenCode</h3><label class="check"><input id="cloud" type="checkbox"> Conversar com o Big Pickle</label><p id="cloudStatus"></p></section>
       <section id="demoSettings"><h3>Controlos da simulação</h3><label for="demoSession">Sessão</label><div class="settings-row"><select id="demoSession"><option>Treino</option><option>Qualificação</option><option selected>Corrida</option></select><button id="incident" type="button" class="secondary-button">Introduzir Safety Car</button></div></section>
     </div>
   </dialog>

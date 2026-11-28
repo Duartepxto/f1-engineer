@@ -3,6 +3,7 @@ import test from 'node:test';
 import { decode, Telemetry } from '../server/telemetry.mjs';
 import { demoSnapshot, chooseScenario } from '../server/demo.mjs';
 import { respond } from '../server/engineer.mjs';
+import { sampleAt, sectors } from '../public/charts.js';
 
 function packet(id, length, { frame = 100, player = 3, uid = 17n } = {}) {
   const data = Buffer.alloc(length);
@@ -91,4 +92,43 @@ test('answers tyre and pit questions locally, guards inactive sessions and propo
   assert.match((await respond('E os pneus?', { ...state, active: false }, false)).text, /Sem telemetria ativa/);
   chooseScenario('Treino');
   assert.match((await respond('O carro subvira a meio da curva.', demoSnapshot(), false)).text, /asa dianteira.*1:30.742/);
+});
+
+test('aligns current and reference laps at the same physical distance', () => {
+  const state = demoSnapshot();
+  assert.equal(sectors(state).length, 4);
+  assert.equal(sampleAt(state.trace, 1, 'elapsed'), 91284);
+  assert.equal(sampleAt(state.bestTrace, 1, 'elapsed'), 90742);
+  const trace = [{ x: 0.2, elapsed: 15000, gear: 5 }, { x: 0.4, elapsed: 35000, gear: 7 }];
+  assert.ok(Math.abs(sampleAt(trace, 0.3, 'elapsed') - 25000) < 0.001);
+  assert.equal(sampleAt(trace, 0.3, 'gear'), 5);
+  assert.equal(sampleAt(trace, 0.7, 'elapsed'), null);
+});
+
+test('reads official sector distances and correlates position and elapsed time with lap telemetry', () => {
+  const game = new Telemetry();
+  const session = packet(1, 753);
+  session[35] = 15;
+  session.writeUInt16LE(5000, 33);
+  session.writeFloatLE(1500, 745);
+  session.writeFloatLE(3400, 749);
+  game.ingest(decode(session));
+  const lap = packet(2, 1285);
+  const slot = 29 + 3 * 57;
+  lap.writeUInt32LE(24000, slot + 4);
+  lap.writeFloatLE(1250, slot + 20);
+  lap[slot + 33] = 4;
+  game.ingest(decode(lap));
+  const telemetry = packet(6, 1352);
+  telemetry[29 + 3 * 60 + 15] = 6;
+  game.ingest(decode(telemetry));
+  const motion = packet(0, 1349);
+  motion.writeFloatLE(19, 29 + 3 * 60);
+  motion.writeFloatLE(31, 29 + 3 * 60 + 8);
+  game.ingest(decode(motion));
+  const state = game.snapshot();
+  assert.deepEqual(sectors(state), [0, 0.3, 0.68, 1]);
+  assert.deepEqual(state.map, [[19, 31, 0.25]]);
+  assert.equal(state.trace[0].elapsed, 24000);
+  assert.equal(state.trace[0].gear, 6);
 });

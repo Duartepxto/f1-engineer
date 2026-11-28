@@ -1,12 +1,24 @@
-const green = '#6af5c1';
-const purple = '#9a8ee0';
-const guide = '#26323d';
-const label = '#9baabd';
+export const channels = [
+  { key: 'speed', title: 'Velocidade', unit: 'km/h', min: 0, max: 360, divisions: 3, weight: 1.6 },
+  { key: 'throttle', title: 'Acelerador', unit: '%', min: 0, max: 100, divisions: 2, weight: 1 },
+  { key: 'brake', title: 'Travão', unit: '%', min: 0, max: 100, divisions: 2, weight: 1 },
+  { key: 'gear', title: 'Mudança', unit: '', min: -1, max: 8, divisions: 3, weight: 0.8 },
+  { key: 'delta', title: 'Δ de tempo', unit: 's', divisions: 2, weight: 1 },
+];
+
+const currentColor = '#f5a45a';
+const referenceColor = '#80c9e0';
+const grid = '#3d474e';
+const label = '#a9b7bd';
+const pale = '#e5eaec';
+const margins = { left: 77, right: 14, top: 20, bottom: 23 };
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function surface(canvas) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const scale = window.devicePixelRatio || 1;
+  if (!width || !height) return null;
   if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) {
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
@@ -14,150 +26,246 @@ function surface(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  ctx.font = '10px Plex, monospace';
+  ctx.font = '9px Plex, monospace';
   return { ctx, width, height };
 }
 
 function line(ctx, points) {
   ctx.beginPath();
-  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  points.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
 }
 
-export function drawTrace(canvas, state, channel, cursor) {
-  const { ctx, width, height } = surface(canvas);
-  if (!width || !height) return '';
-  const left = 43;
-  const top = 14;
-  const bottom = height - 29;
-  const right = width - 18;
-  const max = channel === 'speed' ? 360 : 100;
-  const km = state.session.trackLength / 1000;
-  const length = right - left;
-  const y = (n) => bottom - Math.max(0, Math.min(max, n)) / max * (bottom - top);
-  const x = (n) => left + n * length;
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++) {
-    const value = max / 4 * i;
-    const yPos = y(value);
-    ctx.strokeStyle = guide;
-    line(ctx, [[left, yPos], [right, yPos]]);
-    ctx.stroke();
-    ctx.textAlign = 'right';
-    ctx.fillStyle = label;
-    ctx.fillText(String(value), left - 8, yPos + 3);
+export function sampleAt(series, x, key) {
+  if (!series.length || !Number.isFinite(x) || x < series[0].x || x > series.at(-1).x) return null;
+  let lo = 0;
+  let hi = series.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (series[mid].x <= x) lo = mid;
+    else hi = mid;
   }
-  for (let i = 0; i <= 6; i++) {
-    const fraction = i / 6;
-    ctx.strokeStyle = guide;
-    line(ctx, [[x(fraction), top], [x(fraction), bottom]]);
-    ctx.stroke();
-    ctx.textAlign = i === 6 ? 'right' : 'center';
-    ctx.fillStyle = label;
-    const text = km ? (km * fraction).toFixed(1) + (i === 6 ? ' km' : '') : Math.round(fraction * 100) + '%';
-    ctx.fillText(text, x(fraction), height - 8);
-  }
-  const plot = (series) => series.filter((p) => Number.isFinite(p[channel])).map((p) => [x(p.x), y(p[channel])]);
-  const best = plot(state.bestTrace ?? []);
-  const current = plot(state.trace);
-  ctx.save();
+  const a = series[lo];
+  const b = series[hi];
+  if (!Number.isFinite(a[key])) return null;
+  if (x === a.x || a.x === b.x || key === 'gear') return x === b.x && Number.isFinite(b[key]) ? b[key] : a[key];
+  if (!Number.isFinite(b[key])) return null;
+  return a[key] + (b[key] - a[key]) * (x - a.x) / (b.x - a.x);
+}
+
+export function sectors(state) {
+  const length = state.session.trackLength;
+  const [s2, s3] = state.session.sectors ?? [];
+  return length > 0 && s2 > 0 && s3 > s2 && s3 < length ? [0, s2 / length, s3 / length, 1] : [0, 1];
+}
+
+export function pointerDistance(canvas, pixel, range) {
+  const fraction = clamp((pixel - margins.left) / (canvas.clientWidth - margins.left - margins.right), 0, 1);
+  return range[0] + fraction * (range[1] - range[0]);
+}
+
+function traceLine(ctx, series, key, px, py, stepped) {
   ctx.beginPath();
-  ctx.rect(left, top, length, bottom - top + 1);
-  ctx.clip();
-  if (current.length > 1) {
-    const gradient = ctx.createLinearGradient(0, top, 0, bottom);
-    gradient.addColorStop(0, '#4ace9c3b');
-    gradient.addColorStop(1, '#4ace9c05');
-    ctx.fillStyle = gradient;
-    line(ctx, current);
-    ctx.lineTo(current.at(-1)[0], bottom);
-    ctx.lineTo(current[0][0], bottom);
+  let previous = null;
+  for (const point of series) {
+    const value = point[key];
+    if (!Number.isFinite(value)) {
+      previous = null;
+      continue;
+    }
+    const x = px(point.x);
+    const y = py(value);
+    if (previous === null) ctx.moveTo(x, y);
+    else {
+      if (stepped) ctx.lineTo(x, previous);
+      ctx.lineTo(x, y);
+    }
+    previous = y;
+  }
+  ctx.stroke();
+}
+
+export function drawTrace(canvas, state, { cursor, range, visible }) {
+  const surfaceInfo = surface(canvas);
+  if (!surfaceInfo) return;
+  const { ctx, width, height } = surfaceInfo;
+  const left = margins.left;
+  const right = width - margins.right;
+  const top = margins.top;
+  const bottom = height - margins.bottom;
+  const px = (x) => left + (x - range[0]) / (range[1] - range[0]) * (right - left);
+  const current = state.trace;
+  const reference = state.bestTrace ?? [];
+  const displayed = channels.filter((item) => visible.has(item.key));
+  if (!displayed.length) return;
+  const delta = displayed.some((item) => item.key === 'delta') ? current.map(({ x, elapsed }) => {
+    const base = sampleAt(reference, x, 'elapsed');
+    return { x, delta: Number.isFinite(base) && Number.isFinite(elapsed) ? (elapsed - base) / 1000 : null };
+  }) : [];
+  const extent = Math.max(0.25, ...delta.filter((point) => point.x >= range[0] && point.x <= range[1])
+    .map((point) => Math.abs(point.delta ?? 0)));
+  const scale = Math.ceil(extent * 4) / 4;
+  const boundaries = sectors(state);
+  const totalWeight = displayed.reduce((sum, channel) => sum + channel.weight, 0);
+  const visibleCursor = Number.isFinite(cursor) && cursor >= range[0] && cursor <= range[1];
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#283237';
+  ctx.fillRect(left, 0, right - left, top);
+  if (boundaries.length > 2) {
+    boundaries.slice(0, -1).forEach((start, i) => {
+      const a = Math.max(start, range[0]);
+      const b = Math.min(boundaries[i + 1], range[1]);
+      if (b <= a) return;
+      ctx.fillStyle = i % 2 === 0 ? '#303b40' : '#2a3439';
+      ctx.fillRect(px(a), 0, px(b) - px(a), top);
+      ctx.fillStyle = pale;
+      ctx.fillText('S' + (i + 1), (px(a) + px(b)) / 2, top / 2);
+    });
+  }
+  let yTop = top;
+  for (const [index, channel] of displayed.entries()) {
+    const h = (bottom - top) * channel.weight / totalWeight;
+    const yBottom = yTop + h;
+    const min = channel.key === 'delta' ? -scale : channel.min;
+    const max = channel.key === 'delta' ? scale : channel.max;
+    const py = (value) => yBottom - 4 - (value - min) / (max - min) * (h - 8);
+    ctx.fillStyle = index % 2 ? '#242c30' : '#20282c';
+    ctx.fillRect(left, yTop, right - left, h);
+    ctx.fillStyle = '#2a3236';
+    ctx.fillRect(0, yTop, left, h);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pale;
+    ctx.font = '9px Inter, sans-serif';
+    ctx.fillText(channel.title, 7, yTop + h / 2 - (channel.unit ? 5 : 0));
+    if (channel.unit) {
+      ctx.font = '8px Plex, monospace';
+      ctx.fillStyle = label;
+      ctx.fillText(channel.unit, 7, yTop + h / 2 + 7);
+    }
+    ctx.font = '8px Plex, monospace';
+    ctx.textAlign = 'right';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= channel.divisions; i++) {
+      const value = min + (max - min) * i / channel.divisions;
+      const y = py(value);
+      ctx.fillStyle = label;
+      ctx.fillText(channel.key === 'delta' ? Number(value.toFixed(2)).toString() : String(value), left - 5, clamp(y, yTop + 5, yBottom - 5));
+      ctx.strokeStyle = value === 0 && channel.key === 'delta' ? '#69757a' : grid;
+      line(ctx, [[left, y], [right, y]]);
+      ctx.stroke();
+    }
+    const ticks = width < 480 ? 4 : 8;
+    for (let tick = 0; tick <= ticks; tick++) {
+      const x = left + (right - left) * tick / ticks;
+      ctx.strokeStyle = grid;
+      line(ctx, [[x, yTop], [x, yBottom]]);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#536067';
+    for (const cut of boundaries.slice(1, -1)) {
+      if (cut <= range[0] || cut >= range[1]) continue;
+      ctx.setLineDash([3, 3]);
+      line(ctx, [[px(cut), yTop], [px(cut), yBottom]]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, yTop, right - left, h);
+    ctx.clip();
+    if (channel.key !== 'delta') {
+      ctx.strokeStyle = referenceColor;
+      ctx.lineWidth = 1.05;
+      traceLine(ctx, reference, channel.key, px, py, channel.key === 'gear');
+    }
+    ctx.strokeStyle = currentColor;
+    ctx.lineWidth = 1.45;
+    traceLine(ctx, channel.key === 'delta' ? delta : current, channel.key, px, py, channel.key === 'gear');
+    if (visibleCursor) {
+      const x = px(cursor);
+      ctx.strokeStyle = '#f6f4dfcc';
+      ctx.lineWidth = 1;
+      line(ctx, [[x, yTop], [x, yBottom]]);
+      ctx.stroke();
+      const point = sampleAt(channel.key === 'delta' ? delta : current, cursor, channel.key);
+      if (Number.isFinite(point)) {
+        ctx.fillStyle = currentColor;
+        ctx.fillRect(x - 2, py(point) - 2, 4, 4);
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#56626a';
+    ctx.lineWidth = 1;
+    line(ctx, [[0, yBottom], [right, yBottom]]);
+    ctx.stroke();
+    yTop = yBottom;
+  }
+  const ticks = width < 480 ? 4 : 8;
+  ctx.fillStyle = label;
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= ticks; i++) {
+    const x = range[0] + (range[1] - range[0]) * i / ticks;
+    const km = state.session.trackLength ? (x * state.session.trackLength / 1000).toFixed(2) : Math.round(x * 100) + '%';
+    ctx.fillText(km, Math.min(right - 3, px(x)), bottom + 11);
+  }
+}
+
+function mapPoint(points, fraction) {
+  if (!Number.isFinite(fraction)) return null;
+  for (let i = points.length - 1; i > 0; i--) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a[2] > fraction || b[2] < fraction || b[2] - a[2] > 0.13) continue;
+    const ratio = b[2] === a[2] ? 0 : (fraction - a[2]) / (b[2] - a[2]);
+    return [a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio];
+  }
+  return null;
+}
+
+export function drawMap(canvas, state, cursor, progress) {
+  const surfaceInfo = surface(canvas);
+  if (!surfaceInfo || state.map.length < 2) return;
+  const { ctx, width, height } = surfaceInfo;
+  const map = state.map;
+  const xs = map.map((point) => point[0]);
+  const ys = map.map((point) => point[1]);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const dx = Math.max(1, Math.max(...xs) - minX);
+  const dy = Math.max(1, Math.max(...ys) - minY);
+  const zoom = Math.min((width - 40) / dx, (height - 34) / dy);
+  const scale = ([x, y]) => [(x - minX) * zoom + (width - dx * zoom) / 2, (y - minY) * zoom + (height - dy * zoom) / 2];
+  ctx.strokeStyle = '#929da5';
+  ctx.lineWidth = 2.3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  map.forEach((point, i) => {
+    const xy = scale(point);
+    if (!i || Math.abs(point[2] - map[i - 1][2]) > 0.12) ctx.moveTo(...xy);
+    else ctx.lineTo(...xy);
+  });
+  ctx.stroke();
+  const cuts = sectors(state);
+  cuts.slice(0, -1).forEach((from, i) => {
+    const point = mapPoint(map, (from + cuts[i + 1]) / 2);
+    if (!point || cuts.length < 3) return;
+    const [x, y] = scale(point);
+    ctx.fillStyle = label;
+    ctx.fillText('S' + (i + 1), clamp(x + 6, 0, width - 15), clamp(y - 7, 10, height - 4));
+  });
+  const cursorPoint = mapPoint(map, cursor);
+  if (cursorPoint) {
+    const [x, y] = scale(cursorPoint);
+    ctx.strokeStyle = referenceColor;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
+  }
+  const car = state.mapCar ?? mapPoint(map, progress);
+  if (car) {
+    const [x, y] = scale(car);
+    ctx.beginPath();
+    ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+    ctx.fillStyle = currentColor;
     ctx.fill();
   }
-  if (best.length > 1) {
-    ctx.strokeStyle = purple;
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 4]);
-    line(ctx, best);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  if (current.length > 1) {
-    ctx.strokeStyle = green;
-    ctx.lineWidth = 1.6;
-    line(ctx, current);
-    ctx.stroke();
-  }
-  let display = '';
-  if (cursor !== null && state.trace.length) {
-    const fraction = Math.max(0, Math.min(1, (cursor - left) / length));
-    const nearest = state.trace.reduce((a, b) => Math.abs(a.x - fraction) <= Math.abs(b.x - fraction) ? a : b);
-    if (Number.isFinite(nearest[channel])) {
-      line(ctx, [[x(nearest.x), top], [x(nearest.x), bottom]]);
-      ctx.strokeStyle = '#6af5c190';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x(nearest.x), y(nearest[channel]), 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = green;
-      ctx.fill();
-      display = Math.round(nearest[channel]) + (channel === 'speed' ? ' km/h' : '%');
-    }
-  }
-  ctx.restore();
-  return display;
-}
-
-export function drawMap(canvas, state) {
-  const { ctx, width, height } = surface(canvas);
-  if (!width || !height) return;
-  ctx.fillStyle = '#27333e';
-  for (let x = 8; x < width; x += 15) {
-    for (let y = 11; y < height; y += 15) ctx.fillRect(x, y, 1, 1);
-  }
-  if (state.map.length < 2) return;
-  const xValues = state.map.map((p) => p[0]);
-  const yValues = state.map.map((p) => p[1]);
-  const minX = Math.min(...xValues);
-  const minY = Math.min(...yValues);
-  const dx = Math.max(10, Math.max(...xValues) - minX);
-  const dy = Math.max(10, Math.max(...yValues) - minY);
-  const zoom = Math.min((width - 58) / dx, (height - 38) / dy);
-  const points = state.map.map(([x, y]) => [(x - minX) * zoom + (width - dx * zoom) / 2, (y - minY) * zoom + (height - dy * zoom) / 2]);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  line(ctx, points);
-  ctx.strokeStyle = '#304f48';
-  ctx.lineWidth = 9;
-  ctx.stroke();
-  const boundaries = [0, Math.ceil(points.length / 3), Math.ceil(points.length * 2 / 3), points.length];
-  if (state.mode === 'demo') {
-    ['#6af5c1', '#73b8b3', '#839fed'].forEach((color, i) => {
-      line(ctx, points.slice(Math.max(0, boundaries[i] - 1), boundaries[i + 1]));
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = color;
-      ctx.stroke();
-      const point = points[Math.floor((boundaries[i] + boundaries[i + 1] - 1) / 2)];
-      ctx.fillStyle = color;
-      ctx.fillText('S' + (i + 1), Math.min(width - 20, point[0] + 10), point[1] - 9);
-    });
-  } else {
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = green;
-    ctx.stroke();
-  }
-  const index = state.mode === 'demo'
-    ? Math.min(points.length - 1, Math.floor(state.car.distance / state.session.trackLength * points.length))
-    : points.length - 1;
-  const [x, y] = points[index];
-  ctx.beginPath();
-  ctx.arc(x, y, 8, 0, Math.PI * 2);
-  ctx.fillStyle = '#6af5c131';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(x, y, 4.3, 0, Math.PI * 2);
-  ctx.fillStyle = green;
-  ctx.fill();
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#e0fff2';
-  ctx.stroke();
 }

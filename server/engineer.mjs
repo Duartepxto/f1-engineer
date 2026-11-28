@@ -12,19 +12,20 @@ const whisperExe = process.env.WHISPER_EXE || resolve('tools/whisper/whisper-cli
 const whisperModel = process.env.WHISPER_MODEL || resolve('tools/whisper/ggml-small-q5_1.bin');
 const piperExe = resolve('tools/piper/piper.exe');
 const piperModel = resolve('tools/piper/tugao-v1.onnx');
-const model = process.env.OPENCODE_FREE_MODEL ?? 'opencode/hy4-flash-free';
+const model = process.env.OPENCODE_FREE_MODEL ?? 'opencode/big-pickle';
 const installedCli = [
   ...(process.env.PATH ?? '').split(delimiter).filter(Boolean).map((dir) => join(dir, 'opencode.exe')),
   process.env.APPDATA && join(process.env.APPDATA, 'npm', 'node_modules', '@opencode', 'cli', 'bin', 'opencode.exe'),
 ].find((candidate) => candidate && existsSync(candidate));
 const executable = process.env.OPENCODE_EXE || installedCli;
 const allowedModels = new Set([
-  'opencode/beam-free', 'opencode/hy4-flash-free', 'opencode/mimo-v2.6-flash-free',
+  'opencode/big-pickle', 'opencode/beam-free', 'opencode/hy4-flash-free', 'opencode/mimo-v2.6-flash-free',
 ]);
 export const capabilities = () => ({
   whisper: existsSync(whisperExe) && existsSync(whisperModel),
   piper: existsSync(piperExe) && existsSync(piperModel) && existsSync(piperModel + '.json'),
   cloud: Boolean(executable && existsSync(executable) && allowedModels.has(model)),
+  model,
 });
 
 let speaker;
@@ -170,22 +171,26 @@ function setupAnswer(question, state) {
   return 'Diz-me se o carro sai de frente ou de traseira e se acontece na entrada, a meio ou na saída da curva.';
 }
 
-async function askOpenCode(question, state) {
+async function askOpenCode(question, state, conversation) {
   const { session, car, setup, best, history } = state;
   const context = {
     simulated: state.mode === 'demo', session: session.type, weather: session.weather, lap: car.lap,
     totalLaps: session.totalLaps, safetyCar: session.safety, gamePitWindow: [session.idealPit, session.latestPit],
     compound: car.compound, wear: car.wear, temperature: car.temp, fuelLaps: car.fuelLaps,
     bestLapMs: best, recentValidLapsMs: history.filter((row) => row.valid).slice(-3).map((row) => row.time),
-    gapAheadMs: car.gap, setup,
+    gapAheadMs: car.gap, aheadLastLapMs: state.ahead?.lastLap, setup,
   };
-  const prompt = 'És um engenheiro de corrida de um simulador. Responde só em texto, português de Portugal, até 40 palavras e sem ferramentas. ' +
-    'Usa apenas os dados a seguir. Trata campos ausentes como indisponíveis e não inventes dados ou estratégia exata. ' +
-    'Para setup propõe uma alteração reversível a testar. Dados: ' + JSON.stringify(context) + ' Pergunta: ' + question;
+  const prompt = 'És o engenheiro do piloto, a falar num rádio de equipa durante uma sessão de F1 25. Responde em português de Portugal, ' +
+    'uma ou duas frases curtas, até 30 palavras. Lê decimais e unidades da forma como soam em voz alta. ' +
+    'Usa frases diretas e naturais, por exemplo «Entendido. Mantém o ritmo. O carro à frente está a oito décimas.» ' +
+    'Não coloques efeitos sonoros, nomes de locutores, marcações, formatação ou ferramentas na resposta. ' +
+    'Usa os dados atuais, indicando quando faltam. Não inventes eventos, números, posição ou janela de paragem. ' +
+    'Para setup propõe uma alteração reversível a testar. ' +
+    JSON.stringify({ telemetry: context, previousRadio: conversation, question });
   const dir = await mkdtemp(join(tmpdir(), 'f1-engineer-'));
   try {
-    const { stdout } = await run(executable, ['run', '--standalone', '--model', model, '--format', 'json', '--', prompt], {
-      timeout: 7500, maxBuffer: 256_000, windowsHide: true, cwd: dir,
+    const work = run(executable, ['run', '--standalone', '--model', model, '--format', 'json', '--', prompt], {
+      timeout: 18000, maxBuffer: 256_000, windowsHide: true, cwd: dir,
       env: {
         ...process.env, OPENCODE_CONFIG_DIR: dir, OPENCODE_DISABLE_PROJECT_CONFIG: 'true',
         OPENCODE_DISABLE_EXTERNAL_SKILLS: 'true',
@@ -195,25 +200,30 @@ async function askOpenCode(question, state) {
         }),
       },
     });
+    work.child.stdin.on('error', () => {});
+    work.child.stdin.end();
+    const { stdout } = await work;
     const text = stdout.split('\n').map((line) => {
       try { return JSON.parse(line); } catch { return null; }
-    }).filter((event) => event?.type === 'text').map((event) => event.part?.text ?? '').join(' ').trim();
+    }).filter((event) => event?.type === 'text').map((event) => event.part?.text ?? '').join(' ')
+      .replace(/[*_\x60]+/g, '').replace(/\s+/g, ' ').trim();
     return text.slice(0, 380) || null;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 }
 
-export async function respond(question, state, cloud) {
+export async function respond(question, state, cloud, conversation = []) {
   const baseline = localAnswer(question, state);
-  if (baseline) return { text: baseline, source: 'Local' };
-  const fallback = setupAnswer(question, state);
+  if (!state.active) return { text: baseline, source: 'Local' };
+  const fallback = baseline ?? setupAnswer(question, state);
   if (!cloud || !capabilities().cloud) return { text: fallback, source: 'Local' };
   try {
-    const reply = await askOpenCode(question, state);
-    if (reply) return { text: reply, source: 'OpenCode' };
-  } catch {
-    // Keep the local answer when the free tier is unavailable.
+    const reply = await askOpenCode(question, state, conversation);
+    if (reply) return { text: reply, source: model === 'opencode/big-pickle' ? 'Big Pickle' : 'OpenCode' };
+  } catch (error) {
+    const limited = /provider\.free-limit|"status":429/.test(error.stdout ?? '');
+    return { text: fallback, source: 'Local', modelUnavailable: limited ? 'quota' : 'unavailable' };
   }
-  return { text: fallback, source: 'Local' };
+  return { text: fallback, source: 'Local', modelUnavailable: 'unavailable' };
 }

@@ -6,7 +6,9 @@ Companheiro de corrida para o F1 25 no Windows. A app reúne telemetria, classif
 
 1. Clona este repositório no PC em que corres o jogo. Instala o Node.js 22.9 ou posterior.
 2. Abre `Start-F1-Engineer.cmd`. O painel abre numa janela dedicada do Edge quando disponível. Também podes correr `npm ci` e `npm start` e abrir `http://127.0.0.1:4785`.
-3. Arrasta a janela para o segundo monitor. A simulação permite experimentar os canais do gráfico, os modos de sessão e um Safety Car. Acede aos dois últimos nas definições.
+3. Arrasta a janela para o segundo monitor e ativa o ecrã inteiro na barra superior. Em **Layout**, escolhe canais e módulos, muda-os de zona e ajusta a ordem. As escolhas ficam guardadas neste browser. A simulação permite experimentar os modos de sessão e um Safety Car nas definições.
+
+O gráfico alinha velocidade, acelerador, travão, mudança e delta pela distância. Move o cursor para ler as duas voltas e ver o ponto no mapa. Clica no gráfico para fixar a posição, usa as setas para percorrer a volta ou seleciona **Seguir** para voltar ao carro. Os controlos acima do gráfico ajustam o zoom.
 
 ## Ligar ao jogo
 
@@ -20,7 +22,7 @@ Se a porta estiver em uso, define `UDP_PORT` num ficheiro `.env` e atualiza o jo
 
 Abre `Setup-Radio.cmd` na pasta do projeto no Windows x64. O instalador verifica os ficheiros e descarrega cerca de 285 MB, incluindo **Whisper Small quantizado** para transcrição e **Piper Tugão** para voz PT-PT. Depois de instalados, os dois funcionam offline. A app também consegue usar uma voz PT-PT local disponibilizada pelo browser quando o Piper está ausente.
 
-Abre as definições para testar a voz e liga o som. Clica no microfone para começar a gravar e clica de novo para terminar. Também podes escrever no campo do rádio. O áudio gravado segue apenas para o serviço local e o ficheiro temporário é eliminado depois da transcrição. O botão do microfone funciona na janela da app.
+Abre as definições para testar a voz e liga o som. Clica no microfone para começar a gravar e clica de novo para terminar. Também podes escrever no campo do rádio. O áudio gravado segue apenas para o serviço local e o ficheiro temporário é eliminado depois da transcrição. O botão do microfone funciona na janela da app. A voz do Piper é filtrada e comprimida e recebe um clique sintético de início e fim de transmissão.
 
 Experimenta «Como estão os pneus?», «Qual é o ritmo do carro à frente?», «Vale a pena parar agora?» ou, em treino, «O carro subvira a meio de curvas rápidas». Os conselhos de paragem usam a janela indicada pelo jogo. Os ajustes de setup são propostas para testar manualmente.
 
@@ -28,9 +30,9 @@ Experimenta «Como estão os pneus?», «Qual é o ritmo do carro à frente?», 
 
 ## OpenCode (opcional)
 
-Instala a CLI v2 do OpenCode e confirma a disponibilidade com `opencode models --standalone`. A app procura a instalação no PATH e na pasta global do npm. Se necessário, copia `.env.example` para `.env` e indica o executável nativo em `OPENCODE_EXE`. Reinicia o serviço e ativa a opção nas definições da app. O modelo inicial é `opencode/hy4-flash-free`. Podes usar `OPENCODE_FREE_MODEL` para selecionar `opencode/beam-free` ou `opencode/mimo-v2.6-flash-free`.
+Instala a CLI v2 do OpenCode e confirma a disponibilidade com `opencode models --standalone`. A app procura a instalação no PATH e na pasta global do npm. Se necessário, copia `.env.example` para `.env` e indica o executável nativo em `OPENCODE_EXE`. Reinicia o serviço e ativa **Conversar com o Big Pickle** nas definições. O modelo inicial é `opencode/big-pickle`.
 
-Apenas as perguntas abertas podem seguir para o modelo, em texto e com um resumo numérico da sessão. Perante demora, limite ou falha do fornecedor, entra a resposta local. O painel, o rádio prioritário e as perguntas suportadas localmente funcionam sem OpenCode.
+Com o Big Pickle ativo, as perguntas seguem em texto com as últimas quatro falas do diálogo e um resumo numérico da sessão. O áudio continua local. A disponibilidade da opção gratuita pode variar e a OpenCode indica que pode usar os dados para melhorar o Big Pickle. Perante demora, limite ou falha do fornecedor, entra a resposta local. O painel e os alertas de pista funcionam sem OpenCode.
 
 [Modelos e preços do OpenCode](https://opencode.ai/docs/console/models/)
 

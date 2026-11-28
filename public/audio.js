@@ -25,6 +25,8 @@ export class Radio {
     const active = this.playing;
     this.playing = null;
     if (active) active.stop();
+    this.transmission?.disconnect();
+    this.transmission = null;
     window.speechSynthesis?.cancel();
   }
 
@@ -44,6 +46,8 @@ export class Radio {
     this.current = item;
     const done = () => {
       if (this.current === item) {
+        this.transmission?.disconnect();
+        this.transmission = null;
         this.current = null;
         this.utterance = null;
         this.playing = null;
@@ -72,15 +76,55 @@ export class Radio {
       if (!response.ok) throw new Error('Voz local indisponível.');
       const audio = await this.context.decodeAudioData(await response.arrayBuffer());
       if (this.current !== item || performance.now() > item.expires) return done();
-      const source = this.context.createBufferSource();
+      const context = this.context;
+      const source = context.createBufferSource();
       source.buffer = audio;
-      source.connect(this.context.destination);
-      source.onended = done;
+      const transmission = context.createGain();
+      transmission.gain.value = 0.78;
+      this.transmission = transmission;
+      transmission.connect(context.destination);
+      const highpass = context.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 330;
+      const lowpass = context.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 2850;
+      const compressor = context.createDynamicsCompressor();
+      compressor.threshold.value = -25;
+      compressor.ratio.value = 6;
+      compressor.attack.value = 0.004;
+      source.connect(highpass).connect(lowpass).connect(compressor).connect(transmission);
+      const start = context.currentTime + 0.02;
+      this.keyClick(transmission, start, 0.095, 1220);
+      const end = start + 0.14 + audio.duration;
+      const tail = this.keyClick(transmission, end, 0.075, 750);
+      tail.onended = done;
       this.playing = source;
-      source.start();
+      source.start(start + 0.14);
     } finally {
       if (this.request === abort) this.request = null;
     }
+  }
+
+  keyClick(output, at, duration, frequency) {
+    const context = this.context;
+    const sound = context.createBuffer(1, Math.ceil(context.sampleRate * duration), context.sampleRate);
+    const samples = sound.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / context.sampleRate;
+      const envelope = Math.min(1, t / 0.003) * Math.exp(-t * 58);
+      const carrier = Math.sin(2 * Math.PI * frequency * t) * (t < 0.034 ? 0.18 : 0);
+      samples[i] = (carrier + (Math.random() * 2 - 1) * 0.31) * envelope;
+    }
+    const noise = context.createBufferSource();
+    noise.buffer = sound;
+    const band = context.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1800;
+    band.Q.value = 0.7;
+    noise.connect(band).connect(output);
+    noise.start(at);
+    return noise;
   }
 
   playWindows(item, done) {
