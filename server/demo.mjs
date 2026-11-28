@@ -61,8 +61,8 @@ let epoch = 0;
 let nextId = 3;
 let incidents = [];
 const intro = [
-  { id: 2, text: 'Leclerc à frente, oito décimas. Mantém o ritmo.', priority: 1, at: startedAt - 75_000 },
-  { id: 1, text: 'Pneus médios. Ritmo estável, vamos prolongar o stint.', priority: 1, at: startedAt - 140_000 },
+  { id: 2, text: 'Leclerc ahead, eight tenths. Keep this pace.', priority: 1, at: startedAt - 75_000 },
+  { id: 1, text: 'Mediums are holding up. We’ll extend this stint.', priority: 1, at: startedAt - 140_000 },
 ];
 
 export function chooseScenario(type) {
@@ -73,7 +73,7 @@ export function chooseScenario(type) {
 }
 
 export function demoIncident() {
-  incidents = [{ id: nextId++, text: 'Safety Car em pista. Confirma o delta no jogo.', priority: 3, at: Date.now() }];
+  incidents = [{ id: nextId++, text: 'Safety car deployed. Keep to the delta.', priority: 3, at: Date.now() }];
 }
 
 export function demoSnapshot() {

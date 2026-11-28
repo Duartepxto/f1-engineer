@@ -20,13 +20,13 @@ Se a porta estiver em uso, define `UDP_PORT` num ficheiro `.env` e atualiza o jo
 
 ## Rádio offline
 
-Abre `Setup-Radio.cmd` na pasta do projeto no Windows x64. O instalador verifica os ficheiros e descarrega cerca de 285 MB, incluindo **Whisper Small quantizado** para transcrição e **Piper Tugão** para voz PT-PT. Depois de instalados, os dois funcionam offline. A app também consegue usar uma voz PT-PT local disponibilizada pelo browser quando o Piper está ausente.
+Abre `Setup-Radio.cmd` na pasta do projeto no Windows x64. O instalador verifica os ficheiros e descarrega cerca de 285 MB, incluindo **Whisper Small quantizado** para transcrição em inglês e **Piper Alan** para voz britânica. Se já tinhas os restantes componentes, só descarrega a nova voz (cerca de 63 MB). A app também consegue usar uma voz inglesa local do browser quando o Piper está ausente.
 
 Abre as definições para testar a voz e liga o som. Clica no microfone para começar a gravar e clica de novo para terminar. Também podes escrever no campo do rádio. O áudio gravado segue apenas para o serviço local e o ficheiro temporário é eliminado depois da transcrição. O botão do microfone funciona na janela da app. A voz do Piper é filtrada e comprimida e recebe um clique sintético de início e fim de transmissão.
 
-Experimenta «Como estão os pneus?», «Qual é o ritmo do carro à frente?», «Vale a pena parar agora?» ou, em treino, «O carro subvira a meio de curvas rápidas». Os conselhos de paragem usam a janela indicada pelo jogo. Os ajustes de setup são propostas para testar manualmente.
+Experimenta «How are the tyres?», «What’s the gap ahead?», «Should we box now?» ou, em treino, «I have understeer in fast corners». Os conselhos de paragem usam a janela indicada pelo jogo. Os ajustes de setup são propostas para testar manualmente.
 
-[Whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Piper Tugão](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_PT/tug%C3%A3o/medium)
+[Whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Piper Alan](https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/en/en_GB/alan/medium)
 
 ## OpenCode (opcional)
 

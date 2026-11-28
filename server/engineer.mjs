@@ -5,13 +5,13 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, delimiter, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
-import { lapTime } from './telemetry.mjs';
+import { radioLapTime } from './telemetry.mjs';
 
 const run = promisify(execFile);
 const whisperExe = process.env.WHISPER_EXE || resolve('tools/whisper/whisper-cli.exe');
 const whisperModel = process.env.WHISPER_MODEL || resolve('tools/whisper/ggml-small-q5_1.bin');
 const piperExe = resolve('tools/piper/piper.exe');
-const piperModel = resolve('tools/piper/tugao-v1.onnx');
+const piperModel = resolve('tools/piper/alan-v1.onnx');
 const model = process.env.OPENCODE_FREE_MODEL ?? 'opencode/big-pickle';
 const installedCli = [
   ...(process.env.PATH ?? '').split(delimiter).filter(Boolean).map((dir) => join(dir, 'opencode.exe')),
@@ -102,11 +102,11 @@ export async function transcribe(wav) {
     const input = join(dir, 'question.wav');
     const output = join(dir, 'transcript');
     await writeFile(input, wav);
-    const vocabulary = 'Perguntas de um piloto de corrida sobre pneus, desgaste, combustível, ritmo, voltas, asa e paragem nas boxes.';
+    const vocabulary = 'Formula One team radio. Tyre wear, race pace, fuel, lap time, front wing, understeer, pit window and box this lap.';
     const threads = String(Math.min(6, Math.max(1, Math.floor(availableParallelism() / 2))));
     const duration = (wav.length - 44) / 32000;
     const contextFrames = String(Math.max(512, Math.ceil(duration * 50) + 100));
-    await run(whisperExe, ['-m', whisperModel, '-f', input, '-l', 'pt', '-t', threads, '-ac', contextFrames,
+    await run(whisperExe, ['-m', whisperModel, '-f', input, '-l', 'en', '-t', threads, '-ac', contextFrames,
       '--prompt', vocabulary, '-nt', '-np', '-otxt', '-of', output], {
       timeout: 18_000, maxBuffer: 64_000, windowsHide: true,
     });
@@ -121,54 +121,62 @@ export async function transcribe(wav) {
 function localAnswer(question, state) {
   const q = question.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
   const { car, session, ahead } = state;
-  if (!state.active) return 'Sem telemetria ativa. Volta à pista para eu confirmar os dados.';
-  if (/parar|boxes|pit stop|pitstop|undercut|overcut/.test(q)) {
-    if (session.type !== 'Corrida') return 'A janela de paragem só se aplica em corrida.';
-    if (!Number.isFinite(car.lap) || !session.idealPit) return 'Ainda não tenho uma janela de paragem do jogo.';
-    const window = 'A janela indicada pelo jogo é da volta ' + session.idealPit + ' à ' + session.latestPit + '.';
-    if (session.safety === 1 || session.safety === 2) return 'Safety Car ativo. Considera parar se tiveres pneus disponíveis. ' + window;
-    if (car.lap < session.idealPit) return 'Ainda estamos antes da janela de paragem. ' + window;
-    return window + ' Confirma o tráfego e o composto antes de entrar.';
+  if (!state.active) return 'No live data. Get back on track and I’ll check.';
+  if (/parar|\bbox(?:es)?\b|\bpit(?:\s?stop)?\b|undercut|overcut/.test(q)) {
+    if (session.type !== 'Corrida') return 'Pit windows are for race sessions.';
+    if (!Number.isFinite(car.lap) || !session.idealPit) return 'No pit window available yet.';
+    const window = session.latestPit >= session.idealPit
+      ? 'Window is lap ' + session.idealPit + ' to ' + session.latestPit + '.'
+      : 'Target stop is lap ' + session.idealPit + '.';
+    if (session.safety === 1 || session.safety === 2) return 'Safety car. Consider boxing if there’s a fresh set available. ' + window;
+    if (car.lap < session.idealPit) return 'Stay out for now. ' + window;
+    return window + ' Check traffic and compound before you box.';
   }
-  if (/pneus?|desgaste|composto/.test(q)) {
-    if (!car.wear?.every(Number.isFinite)) return 'Ainda não tenho os quatro valores de desgaste dos pneus.';
+  if (/pneus?|desgaste|composto|tyres?|tires?|wear|compound/.test(q)) {
+    if (!car.wear?.every(Number.isFinite)) return 'I don’t have all four tyre readings yet.';
     const worst = Math.max(...car.wear);
-    const corner = ['frente esquerda', 'frente direita', 'traseira esquerda', 'traseira direita'][car.wear.indexOf(worst)];
-    return (car.compound ? 'Composto ' + car.compound.toLowerCase() + '. ' : '') +
-      'O mais gasto é o pneu da ' + corner + ', com ' + worst + ' por cento de desgaste.';
+    const corner = ['front left', 'front right', 'rear left', 'rear right'][car.wear.indexOf(worst)];
+    const compound = { Macio: 'softs', Médio: 'mediums', Duro: 'hards', Intermédio: 'inters', Chuva: 'wets' }[car.compound];
+    return (compound ? 'You’re on ' + compound + '. ' : '') +
+      'Highest wear is the ' + corner + ' at ' + worst + ' per cent.';
   }
-  if (/ritmo|carro (a|da) frente|intervalo|diferenca/.test(q)) {
-    if (!ahead?.lastLap) return 'Ainda não tenho um tempo de volta válido para o carro à frente.';
-    const gap = car.gap > 0 ? ' Está a ' + (car.gap / 1000).toFixed(2).replace('.', ',') + ' segundos.' : '';
-    return 'O carro à frente fez a última volta em ' + lapTime(ahead.lastLap) + '.' + gap;
+  if (/\bbehind\b|carro atras/.test(q)) {
+    const behind = state.timing.find((row) => row.position === car.position + 1);
+    if (!(behind?.gap > 0)) return 'I don’t have a gap to the car behind yet.';
+    return 'Gap behind, ' + (behind.gap / 1000).toFixed(2) + ' seconds.';
   }
-  if (/combustivel|gasolina/.test(q)) {
+  if (/ritmo|carro (a|da) frente|intervalo|diferenca|pace|car ahead|\bgap\b/.test(q)) {
+    if (!ahead?.lastLap) return 'No lap time for the car ahead yet.';
+    const gap = car.gap > 0 ? ' Gap ahead, ' + (car.gap / 1000).toFixed(2) + ' seconds.' : '';
+    return 'Car ahead last lap, ' + radioLapTime(ahead.lastLap) + '.' + gap;
+  }
+  if (/combustivel|gasolina|fuel/.test(q)) {
     return Number.isFinite(car.fuelLaps)
-      ? 'A estimativa de combustível é de ' + car.fuelLaps.toFixed(1).replace('.', ',') + ' voltas.'
-      : 'Ainda não recebi a estimativa de combustível.';
+      ? 'Fuel estimate, ' + car.fuelLaps.toFixed(1) + ' laps remaining.'
+      : 'No fuel estimate yet.';
   }
-  if (/\bers\b|bateria/.test(q)) return Number.isFinite(car.ers) ? 'Bateria a ' + car.ers + ' por cento.' : 'Ainda não recebi a carga do ERS.';
-  if (/melhor volta|ultima volta/.test(q)) {
-    const best = q.includes('melhor');
+  if (/\bers\b|bateria|battery/.test(q)) return Number.isFinite(car.ers) ? 'Battery at ' + car.ers + ' per cent.' : 'No battery reading yet.';
+  if (/melhor volta|ultima volta|best lap|last lap/.test(q)) {
+    const best = /melhor|best/.test(q);
     const time = best ? state.best : state.lastLap;
-    return time ? (best ? 'Melhor volta: ' : 'Última volta: ') + lapTime(time) + '.' : 'Ainda não tenho esse tempo de volta.';
+    return time ? (best ? 'Best lap, ' : 'Last lap, ') + radioLapTime(time) + '.' : 'I don’t have that lap time yet.';
   }
   return null;
 }
 
 function setupAnswer(question, state) {
-  if (state.session.type !== 'Treino') return 'Nos treinos consigo comparar alterações de setup. Diz-me em que fase da curva sentes o problema.';
+  if (state.session.type !== 'Treino') return 'I can compare setup changes in practice. Tell me what the car’s doing.';
   const q = question.toLowerCase();
-  const baseline = state.best ? ' Usa ' + lapTime(state.best) + ' como referência, em condições semelhantes.' : ' Regista uma volta de referência primeiro.';
-  if (/subvir|frente foge|falta de frente/.test(q)) {
+  const baseline = state.best ? ' Compare it to your ' + radioLapTime(state.best) + ' in similar conditions.' : ' Set a baseline lap first.';
+  if (/subvir|frente foge|falta de frente|understeer|front end/.test(q)) {
     const wing = state.setup?.frontWing;
-    return 'Se a frente foge a meio de curvas rápidas, testa mais um ponto de asa dianteira' +
-      (wing ? ', atualmente em ' + wing : '') + '.' + baseline;
+    return 'If it’s mid-corner understeer at high speed, try one click more front wing' +
+      (wing ? ', up from ' + wing : '') + '.' + baseline;
   }
-  if (/sobrevir|traseira foge|perco a traseira/.test(q)) {
-    return 'Se a traseira foge ao acelerar, testa baixar um passo no diferencial em aceleração e compara a saída da mesma curva.' + baseline;
+  if (/sobrevir|traseira foge|perco a traseira|oversteer|rear steps out/.test(q)) {
+    return 'If the rear steps out on throttle, try one step less on-throttle differential. Compare the same corner exit.' + baseline;
   }
-  return 'Diz-me se o carro sai de frente ou de traseira e se acontece na entrada, a meio ou na saída da curva.';
+  return 'Is it understeer or oversteer? Tell me if it’s on entry, mid-corner or on exit.';
 }
 
 async function askOpenCode(question, state, conversation) {
@@ -180,12 +188,12 @@ async function askOpenCode(question, state, conversation) {
     bestLapMs: best, recentValidLapsMs: history.filter((row) => row.valid).slice(-3).map((row) => row.time),
     gapAheadMs: car.gap, aheadLastLapMs: state.ahead?.lastLap, setup,
   };
-  const prompt = 'És o engenheiro do piloto, a falar num rádio de equipa durante uma sessão de F1 25. Responde em português de Portugal, ' +
-    'uma ou duas frases curtas, até 30 palavras. Lê decimais e unidades da forma como soam em voz alta. ' +
-    'Usa frases diretas e naturais, por exemplo «Entendido. Mantém o ritmo. O carro à frente está a oito décimas.» ' +
-    'Não coloques efeitos sonoros, nomes de locutores, marcações, formatação ou ferramentas na resposta. ' +
-    'Usa os dados atuais, indicando quando faltam. Não inventes eventos, números, posição ou janela de paragem. ' +
-    'Para setup propõe uma alteração reversível a testar. ' +
+  const prompt = 'You are the driver’s race engineer on team radio in F1 25. Always reply in British English, ' +
+    'one or two short sentences, at most 30 words. Write numbers and units as they should sound aloud. ' +
+    'Use natural, direct calls such as “Copy. Keep it up. Gap ahead, eight tenths.” ' +
+    'Output plain speech only, without sound effects, speaker labels, formatting or tools. ' +
+    'Use the supplied telemetry and admit missing data. Never invent events, readings, positions or pit windows. ' +
+    'For setup suggest one reversible change to test. ' +
     JSON.stringify({ telemetry: context, previousRadio: conversation, question });
   const dir = await mkdtemp(join(tmpdir(), 'f1-engineer-'));
   try {

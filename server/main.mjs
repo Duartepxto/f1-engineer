@@ -142,7 +142,7 @@ const server = createServer(async (req, res) => {
 });
 server.listen(port, ip, () => console.log('F1 Engineer · ' + origin + ' · UDP ' + udpPort));
 if (capabilities().piper) {
-  for (const text of ['Rádio ligado.', 'Safety Car em pista.', 'Safety Car Virtual.', 'Bandeira vermelha.']) {
+  for (const text of ['Radio check. Engineer here.', 'Safety car deployed.', 'Virtual safety car.', 'Red flag.']) {
     synthesize(text).catch(() => {});
   }
 }

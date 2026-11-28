@@ -107,9 +107,11 @@ export function decode(packet) {
   return { ...base, value };
 }
 
-export function lapTime(ms) {
-  if (!ms || ms < 0) return '—';
-  return Math.floor(ms / 60000) + ':' + (ms % 60000 / 1000).toFixed(3).padStart(6, '0');
+export function radioLapTime(ms) {
+  const minutes = Math.floor(ms / 60000);
+  const seconds = Math.floor(ms % 60000 / 1000);
+  const digits = String(ms % 1000).padStart(3, '0').split('').join(' ');
+  return (minutes ? minutes + ' minute' + (minutes === 1 ? ' ' : 's ') : '') + seconds + ' point ' + digits;
 }
 
 const empty = () => ({
@@ -175,7 +177,7 @@ export class Telemetry {
     const state = this.data;
     if (id === 1) {
       if (value.safety !== state.session.safety && (value.safety === 1 || value.safety === 2)) {
-        this.alert(value.safety === 1 ? 'Safety Car em pista.' : 'Safety Car Virtual.', 3);
+        this.alert(value.safety === 1 ? 'Safety car deployed.' : 'Virtual safety car.', 3);
       }
       state.session = { ...value, finished: state.session.finished };
     } else if (id === 2) {
@@ -204,15 +206,15 @@ export class Telemetry {
       state.ahead = entries.find((row) => row.position === me.position - 1) ?? null;
       if (state.session.type === 'Qualificação' && me.drivingStatus === 1 && me.invalid && this.invalidLap !== me.lap) {
         this.invalidLap = me.lap;
-        this.alert('Volta invalidada. Prepara a próxima tentativa.', 2);
+        this.alert('Lap deleted. Reset for the next run.', 2);
       }
       if (state.session.type === 'Corrida' && state.session.idealPit && me.lap === state.session.idealPit &&
           me.pitStops === 0 && !this.pitWindowCall) {
         this.pitWindowCall = true;
-        this.alert('Abriu a janela de paragem. Confirma o tráfego antes de entrar.', 1);
+        this.alert('Pit window is open. Check traffic before you box.', 1);
       }
       if (previousLap && me.lap > previousLap && me.lastLap && state.session.type !== 'Corrida') {
-        this.alert('Última volta: ' + lapTime(me.lastLap) + '.', 1);
+        this.alert('Last lap, ' + radioLapTime(me.lastLap) + '.', 1);
       }
     } else if (id === 3) {
       if (value.code === 'FLBK') {
@@ -222,14 +224,14 @@ export class Telemetry {
       }
       if (value.code === 'SEND') state.session = { ...state.session, finished: true };
       if (value.code === 'SSTA') state.session = { ...state.session, finished: false };
-      if (value.code === 'RDFL') this.alert('Bandeira vermelha.', 3);
+      if (value.code === 'RDFL') this.alert('Red flag.', 3);
       if (value.code === 'PENA' && value.data[2] === player) {
         const seconds = value.data[4];
-        this.alert(seconds ? 'Penalização de ' + seconds + ' segundos.' : 'Recebeste uma penalização. Consulta o jogo.', 3);
+        this.alert(seconds ? 'Time penalty, ' + seconds + ' seconds.' : 'Penalty received. Check the game message.', 3);
       }
       if (value.code === 'SCAR' && value.data[1] === 0) {
-        if (value.data[0] === 1) this.alert('Safety Car em pista.', 3);
-        if (value.data[0] === 2) this.alert('Safety Car Virtual.', 3);
+        if (value.data[0] === 1) this.alert('Safety car deployed.', 3);
+        if (value.data[0] === 2) this.alert('Virtual safety car.', 3);
       }
     } else if (id === 4) {
       this.names = value;
@@ -256,13 +258,13 @@ export class Telemetry {
         const margin = value.fuelLaps - (state.session.totalLaps - state.car.lap + 1);
         if (margin < -0.55 && !this.fuelWarning) {
           this.fuelWarning = true;
-          this.alert('Combustível abaixo da estimativa para o fim. Poupa onde puderes.', 2);
+          this.alert('Fuel is tight to the end. Save fuel where you can.', 2);
         } else if (margin > 0.35) {
           this.fuelWarning = false;
         }
       }
       if (id === 10 && value.wingDamage >= 25) {
-        if (!this.wingWarning) this.alert('Danos na asa dianteira. Confirma o equilíbrio do carro.', 2);
+        if (!this.wingWarning) this.alert('Front wing damage. Let me know how the balance feels.', 2);
         this.wingWarning = true;
       } else if (id === 10) {
         this.wingWarning = false;

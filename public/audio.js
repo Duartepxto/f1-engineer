@@ -1,5 +1,8 @@
-export const voice = () => window.speechSynthesis?.getVoices()
-  .find((item) => item.localService && /^pt[-_]pt$/i.test(item.lang));
+export const voice = () => {
+  const voices = window.speechSynthesis?.getVoices().filter((item) => item.localService) ?? [];
+  return voices.find((item) => /^en[-_]gb$/i.test(item.lang)) ??
+    voices.find((item) => /^en(?:[-_]|$)/i.test(item.lang));
+};
 
 export class Radio {
   enabled = false;
@@ -132,7 +135,7 @@ export class Radio {
     if (!localVoice || performance.now() > item.expires) return done();
     const utterance = new SpeechSynthesisUtterance(item.text);
     utterance.voice = localVoice;
-    utterance.lang = 'pt-PT';
+    utterance.lang = localVoice.lang;
     utterance.rate = 1.04;
     this.utterance = utterance;
     utterance.onend = done;

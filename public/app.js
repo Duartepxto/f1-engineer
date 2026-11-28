@@ -238,6 +238,7 @@ function renderRadio() {
     when.textContent = date.toLocaleTimeString('pt-PT');
     head.append(message.label, when);
     const p = document.createElement('p');
+    p.lang = 'en';
     p.textContent = message.text;
     row.append(head, p);
     return row;
@@ -360,7 +361,7 @@ function render(data) {
   show('trackName', activeSession ? session.track : 'Circuito —');
   show('trackSize', activeSession && session.trackLength ? (session.trackLength / 1000).toFixed(3) + ' KM' : '— KM');
   const flag = $('flag');
-  const red = data.connected && data.alerts.some((a) => a.text === 'Bandeira vermelha.' && Date.now() - a.at < 12000);
+  const red = data.connected && data.alerts.some((a) => a.text === 'Red flag.' && Date.now() - a.at < 12000);
   const caution = activeSession && [1, 2].includes(session.safety);
   flag.dataset.state = !activeSession ? 'idle' : red ? 'red' : caution ? 'caution' : 'green';
   flag.lastChild.textContent = !activeSession ? 'SEM DADOS' : red ? 'BANDEIRA VERMELHA' : caution
@@ -379,9 +380,9 @@ function render(data) {
   $('ersFill').style.width = (car.ers ?? 0) + '%';
   show('footerSource', mode === 'demo' ? 'Dados simulados' : 'F1 25 · UDP ' + (data.udpPort ?? 20777));
   if (mode === 'live') {
-    show('footerLink', data.connected && data.age !== null ? 'Último pacote · ' + data.age + ' ms' : 'Áudio local · PT-PT');
+    show('footerLink', data.connected && data.age !== null ? 'Último pacote · ' + data.age + ' ms' : 'Rádio local · EN-GB');
   } else {
-    show('footerLink', 'Áudio local · PT-PT');
+    show('footerLink', 'Rádio local · EN-GB');
   }
   renderRadio();
   draw();
@@ -494,7 +495,7 @@ function status(message = '') {
 }
 function toggleVoice(enable) {
   if (enable && !radio.ready()) {
-    status('Instala a voz local PT-PT. Consulta as definições.');
+    status('Instala uma voz local em inglês. Consulta as definições.');
     return false;
   }
   radio.enabled = enable;
@@ -507,15 +508,15 @@ function toggleVoice(enable) {
   return true;
 }
 $('audioToggle').addEventListener('click', () => {
-  if (toggleVoice(!radio.enabled) && radio.enabled) radio.say('Rádio ligado.', 0);
+  if (toggleVoice(!radio.enabled) && radio.enabled) radio.say('Radio check. Engineer here.', 0);
 });
 
 function syncSettings() {
   const localVoice = voice();
   radio.piper = Boolean(config.piper);
-  show('voiceStatus', config.piper ? 'Piper local disponível em português de Portugal.' :
+  show('voiceStatus', config.piper ? 'Piper local disponível em inglês britânico.' :
     localVoice ? 'Voz instalada: ' + localVoice.name + '.' :
-      'Para adicionar a voz PT-PT, abre Setup-Radio.cmd na pasta do projeto.');
+      'Para adicionar a voz britânica, abre Setup-Radio.cmd na pasta do projeto.');
   show('whisperStatus', config.whisper ? 'Whisper local disponível para o microfone.' :
     'Microfone: abre Setup-Radio.cmd na pasta do projeto para instalar o Whisper local.');
   show('cloudStatus', config.cloud ? 'Modelo: ' + (config.model ?? 'opencode/big-pickle').replace('opencode/', '') +
@@ -533,7 +534,7 @@ document.querySelectorAll('[data-settings]').forEach((button) => button.addEvent
 }));
 window.speechSynthesis?.addEventListener('voiceschanged', syncSettings);
 $('testVoice').addEventListener('click', () => {
-  if (toggleVoice(true)) radio.say('Rádio a postos. Boa volta. Mantém este ritmo.', 1);
+  if (toggleVoice(true)) radio.say('Radio check. Good lap. Keep this pace.', 1);
 });
 $('cloud').checked = localStorage.getItem('f1-big-pickle') === 'on';
 $('cloud').addEventListener('change', () => localStorage.setItem('f1-big-pickle', $('cloud').checked ? 'on' : 'off'));

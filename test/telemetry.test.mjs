@@ -80,18 +80,18 @@ test('only alerts on penalties for the local player and deduplicates Safety Car 
   session[153] = 1;
   game.ingest(decode(session));
   assert.deepEqual(game.snapshot().alerts.map(({ text, priority }) => [text, priority]), [
-    ['Safety Car em pista.', 3], ['Penalização de 5 segundos.', 3],
+    ['Safety car deployed.', 3], ['Time penalty, 5 seconds.', 3],
   ]);
 });
 
 test('answers tyre and pit questions locally, guards inactive sessions and proposes a practice setup test', async () => {
   chooseScenario('Corrida');
   const state = demoSnapshot();
-  assert.match((await respond('Como estão os pneus?', state, false)).text, /28 por cento/);
-  assert.match((await respond('Vale a pena parar agora?', state, false)).text, /volta 15 à 18/);
-  assert.match((await respond('E os pneus?', { ...state, active: false }, false)).text, /Sem telemetria ativa/);
+  assert.match((await respond('How are the tyres?', state, false)).text, /28 per cent/);
+  assert.match((await respond('Should we box now?', state, false)).text, /lap 15 to 18/);
+  assert.match((await respond('How are the tyres?', { ...state, active: false }, false)).text, /No live data/);
   chooseScenario('Treino');
-  assert.match((await respond('O carro subvira a meio da curva.', demoSnapshot(), false)).text, /asa dianteira.*1:30.742/);
+  assert.match((await respond('I have mid-corner understeer.', demoSnapshot(), false)).text, /front wing.*1 minute 30 point 7 4 2/);
 });
 
 test('aligns current and reference laps at the same physical distance', () => {

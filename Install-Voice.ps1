@@ -49,13 +49,13 @@ try {
         Get-ChildItem -LiteralPath $source.DirectoryName | Copy-Item -Destination $piperTarget -Recurse -Force
     }
 
-    $voiceRoot = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_PT/tug%C3%A3o/medium/pt_PT-tug%C3%A3o-medium.onnx'
-    $voice = Join-Path $piperTarget 'tugao-v1.onnx'
+    $voiceRoot = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_GB/alan/medium/en_GB-alan-medium.onnx'
+    $voice = Join-Path $piperTarget 'alan-v1.onnx'
     if (-not (Test-Path -LiteralPath $voice)) {
-        Move-Item -LiteralPath (Get-VerifiedFile $voiceRoot 'tugao-v1.onnx' '223a7aaca69a155c61897e8ada7c3b13bc306e16c72dbb9c2fed733e2b0927d4') -Destination $voice
+        Move-Item -LiteralPath (Get-VerifiedFile $voiceRoot 'alan-v1.onnx' '0a309668932205e762801f1efc2736cd4b0120329622adf62be09e56339d3330') -Destination $voice
     }
     if (-not (Test-Path -LiteralPath "$voice.json")) {
-        Move-Item -LiteralPath (Get-VerifiedFile "$voiceRoot.json" 'tugao-v1.onnx.json' 'fe0918dfc0f1a89264a6eea4afe8e95d8e9fed3cc6c81b5c2f87fcb2b50c7320') -Destination "$voice.json"
+        Move-Item -LiteralPath (Get-VerifiedFile "$voiceRoot.json" 'alan-v1.onnx.json' 'c0f0d124e5895c00e7c03b35dcc8287f319a6998a365b182deb5c8e752ee8c1e') -Destination "$voice.json"
     }
     Write-Host 'Whisper e Piper instalados. Reabre as definicoes do F1 Engineer e testa a voz.'
 } finally {
