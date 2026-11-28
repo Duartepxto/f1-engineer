@@ -24,6 +24,14 @@ Se a porta estiver em uso, define `UDP_PORT` num ficheiro `.env` e atualiza o jo
 
 [Especificação oficial da EA](https://forums.ea.com/blog/f1-games-game-info-hub-en/ea-sports%E2%84%A2-f1%C2%AE25-2026-season-pack-udp-specification/12187347)
 
+## Garagem e upgrades
+
+Em **Garagem**, a app mostra a equipa e o número detetados, o setup recebido por UDP, a velocidade máxima amostrada na sessão, os tempos de volta e o estado dos componentes. Distingue as pressões alvo do setup das leituras com o carro em pista. Se o pacote de setup deixar de chegar, o último setup recebido nessa sessão fica identificado como tal.
+
+Cria um perfil para nome do carro, motor, upgrades instalados por área e notas de condução. Podes associá-lo à equipa e ao número recebidos por UDP para só o usar com esse carro. As notas e os upgrades são entradas manuais, guardadas no browser. O jogo fornece leituras de desempenho, desgaste e setup. O UDP 2025 não inclui a lista dos upgrades de carreira.
+
+Pergunta por exemplo «What’s my rear wing setting?», «What’s the front wing damage?», «What’s our average pace?» ou «Which aero upgrades do I have?». O engenheiro local consulta o perfil e o setup registado. Para incluir o perfil nas perguntas que seguem para o Big Pickle, ativa a opção de partilha na Garagem.
+
 ## Rádio offline
 
 Abre `Setup-Radio.cmd` na pasta do projeto no Windows x64. O instalador verifica os ficheiros e descarrega cerca de 285 MB, incluindo **Whisper Small quantizado** para transcrição em inglês e **Piper Alan** para voz britânica. Se já tinhas os restantes componentes, só descarrega a nova voz (cerca de 63 MB). A app também consegue usar uma voz inglesa local do browser quando o Piper está ausente.

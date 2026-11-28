@@ -183,6 +183,29 @@ dialog::backdrop{background:#151819a8}
 .settings-body p,.settings-body label{font-size:11px;line-height:1.5;color:var(--muted)}
 .settings-body p+p{margin-top:3px}
 .settings-body code{font:10px var(--mono);color:var(--ref)}
+#garage{width:min(94vw,880px)}
+.garage-source{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 13px;border-bottom:1px solid var(--rule)}
+.garage-source strong{font:15px var(--mono);color:var(--accent)}
+.garage-source span,#profileStatus,#garageSetupStatus{font-size:11px;color:var(--muted)}
+.garage-columns{display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:start}
+.garage-data,.garage-profile{padding:11px 13px 14px;min-width:0}
+.garage-profile{border-left:1px solid var(--rule)}
+.garage-columns h3{font-size:12px;margin:0 0 7px}
+.garage-data section+section{margin-top:13px}
+.garage-readings{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:10px;margin:7px 0 0}
+.garage-readings dt,.garage-readings dd{border-bottom:1px solid var(--rule);padding:4px 5px}
+.garage-readings dt{color:var(--muted)}
+.garage-readings dd{text-align:right;font:10px var(--mono)}
+.garage-picker{display:grid;grid-template-columns:1fr auto;gap:4px 7px;margin-bottom:6px}
+.garage-picker label{grid-column:1/-1}
+#garageForm{margin-top:8px;display:grid;gap:8px}
+.garage-picker label,#garageForm label,#garageForm legend{font-size:11px;color:var(--muted)}
+#garageForm label:not(.check){display:grid;gap:4px}
+#garageForm input:not([type="checkbox"]),#garageForm textarea{width:100%;min-width:0;padding:6px;border:1px solid var(--rule);background:var(--dark);font-size:11px}
+#garageForm textarea{resize:vertical}
+.garage-upgrades{margin:0;border:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:7px}
+#garageForm>button{justify-self:start}
+@media(max-width:650px){.garage-columns{grid-template-columns:1fr}.garage-profile{border-left:0;border-top:1px solid var(--rule)}}
 .settings-body .secondary-button,.settings-row{margin-top:5px}
 .settings-row,.check{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 select{border:1px solid var(--rule);background:var(--paper);padding:4px;font-size:11px}
@@ -267,4 +290,4 @@ select{border:1px solid var(--rule);background:var(--paper);padding:4px;font-siz
   .plot{height:360px}
   .dashboard{grid-template-columns:1fr}
 }
-@media(max-width:390px){.topbar nav a:first-child{display:none}}
+@media(max-width:440px){.topbar nav{display:none}}

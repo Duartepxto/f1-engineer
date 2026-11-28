@@ -3,6 +3,7 @@ import test from 'node:test';
 import { decode, Telemetry } from '../server/telemetry.mjs';
 import { demoSnapshot, chooseScenario } from '../server/demo.mjs';
 import { respond } from '../server/engineer.mjs';
+import { cleanProfile } from '../server/garage.mjs';
 import { sampleAt, sectors } from '../public/charts.js';
 
 function packet(id, length, { frame = 100, player = 3, uid = 17n } = {}) {
@@ -28,6 +29,7 @@ test('decodes the player selected by the packet header and orders tyre readings 
   data.set([95, 94, 92, 91], car + 30);
   assert.deepEqual(decode(data).value, {
     speed: 308, throttle: 97, brake: 8, gear: 7, rpm: 0, drs: true, temp: [92, 91, 95, 94],
+    innerTemp: [0, 0, 0, 0], engineTemp: 0, pressures: [0, 0, 0, 0],
   });
   assert.equal(decode(data.subarray(0, -1)), null);
   data.writeUInt16LE(2026);
@@ -177,4 +179,37 @@ test('uses the player team or custom livery from the participants packet', () =>
   assert.deepEqual(game.snapshot().teamTheme, { name: 'My Team', color: '#38ae5a' });
   game.ingest(decode(packet(1, 753, { uid: 18n })));
   assert.equal(game.snapshot().teamTheme, undefined);
+});
+
+test('decodes the full player setup and keeps a blank packet separate from the last known setup', async () => {
+  const game = new Telemetry();
+  const data = packet(5, 1133);
+  const car = 29 + 3 * 50;
+  data.set([27, 24, 65, 50], car);
+  data.writeFloatLE(-3.25, car + 4);
+  data[car + 27] = 55;
+  data[car + 28] = 60;
+  data.writeFloatLE(22, car + 29);
+  data.writeFloatLE(22.5, car + 33);
+  data.writeFloatLE(24, car + 37);
+  data.writeFloatLE(24.5, car + 41);
+  game.ingest(decode(data));
+  const { setup } = game.snapshot();
+  assert.equal(setup.frontCamber, -3.25);
+  assert.equal(setup.engineBraking, 60);
+  assert.deepEqual(setup.tyrePressures, [24, 24.5, 22, 22.5]);
+  game.ingest(decode(packet(5, 1133, { frame: 101 })));
+  assert.equal(game.snapshot().setup, null);
+  assert.equal(game.snapshot().recordedSetup.brakeBias, 55);
+  assert.match((await respond('What is my brake bias?', game.snapshot(), false)).text, /Last recorded setup.*55 per cent/);
+});
+
+test('the engineer reads recorded upgrades from the matching garage profile, including offline', async () => {
+  const input = { name: 'Career S2', upgrades: { aero: 'Front wing upgrade' }, binding: { teamId: 8, number: 4 } };
+  assert.equal(cleanProfile(input, { teamId: 1, number: 4 }), null);
+  const profile = cleanProfile(input, { teamId: 8, number: 4 });
+  assert.equal(profile.share, false);
+  const state = { ...demoSnapshot(), active: false };
+  assert.match((await respond('Which aero upgrades do I have?', state, false, [], profile)).text, /Front wing upgrade/);
+  assert.match((await respond('Which aero upgrades do I have?', state, false)).text, /don’t have any confirmed upgrades/);
 });

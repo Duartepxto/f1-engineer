@@ -1,6 +1,7 @@
 import { channels, drawMap, drawTrace, pointerDistance, sampleAt, sectors } from './charts.js';
 import { Radio, recorder, voice } from './audio.js';
 import { mountLayout } from './layout.js';
+import { mountGarage } from './garage.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id, value) => { $(id).textContent = value; };
@@ -212,7 +213,7 @@ function render(data) {
     pinned = false;
     range = [0, 1];
   }
-  if (!data.active) radio.clear();
+  if (!data.active && state?.active) radio.clear();
   const newAlerts = data.alerts.filter((a) => !heard.has(a.id)).sort((a, b) => b.priority - a.priority || a.id - b.id);
   for (const alert of newAlerts) {
     const recent = Date.now() - alert.at < 6500;
@@ -222,6 +223,7 @@ function render(data) {
   }
   if (heard.size > 100) heard = new Set(data.alerts.map((a) => a.id));
   state = data;
+  garage.update(data);
   layout.setTeam(data.connected ? data.teamTheme : null);
   const { session } = data;
   const car = data.connected ? data.car : {};
@@ -461,21 +463,23 @@ async function ask(question) {
   asking = true;
   const which = generation;
   const key = radioKey;
-  const history = radioMessages.slice(0, 4).reverse().map(({ kind, text }) => ({ kind, text: text.slice(0, 260) }));
+  const profile = garage.profile();
+  const history = radioMessages.filter(({ profileId }) => !profileId || profile?.share && profile.id === profileId)
+    .slice(0, 4).reverse().map(({ kind, text }) => ({ kind, text: text.slice(0, 260) }));
   $('send').disabled = true;
   $('mic').disabled = true;
   $('question').value = '';
-  radioMessages.unshift({ kind: 'pilot', label: 'PILOTO', text: question, at: Date.now(), priority: 0 });
+  radioMessages.unshift({ kind: 'pilot', label: 'PILOTO', text: question, at: Date.now(), priority: 0, profileId: profile?.id });
   radioMessages.length = Math.min(radioMessages.length, 20);
   renderRadio();
   status('Engenheiro a responder…');
   try {
-    const reply = await request('/api/ask', { question, mode, cloud: $('cloud').checked && config.cloud, history });
+    const reply = await request('/api/ask', { question, mode, cloud: $('cloud').checked && config.cloud, history, profile });
     if (which !== generation || key !== radioKey) {
       status('A sessão mudou. Repete a pergunta.');
       return;
     }
-    radioMessages.unshift({ kind: 'engineer', label: 'ENGENHEIRO · ' + reply.source.toUpperCase(), text: reply.text, at: Date.now(), priority: 1 });
+    radioMessages.unshift({ kind: 'engineer', label: 'ENGENHEIRO · ' + reply.source.toUpperCase(), text: reply.text, at: Date.now(), priority: 1, profileId: profile?.id });
     renderRadio();
     radio.say(reply.text, 1);
     const modelStatus = { quota: 'Limite gratuito do OpenCode atingido. Resposta local.', unavailable: 'OpenCode sem resposta. Resposta local.' };
@@ -544,6 +548,7 @@ $('mic').addEventListener('click', async () => {
 });
 
 makeTyres();
+const garage = mountGarage();
 const layout = mountLayout(channels, draw);
 updateNav();
 updateMode();

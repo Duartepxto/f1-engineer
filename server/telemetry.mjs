@@ -77,23 +77,32 @@ export function decode(packet) {
       value = atEachCar(30, 57, (o) => {
         const colours = Array.from({ length: Math.min(packet[o + 44], 4) }, (_, i) =>
           Array.from(packet.subarray(o + 45 + i * 3, o + 48 + i * 3)));
-        return { name: name(o + 7), number: packet[o + 5], theme: packet[29] ? participantTheme(packet[o + 3], colours) : null };
+        return {
+          name: name(o + 7), number: packet[o + 5], teamId: packet[o + 3], myTeam: packet[o + 4] === 1,
+          techLevel: u16(o + 41) || null, theme: packet[29] ? participantTheme(packet[o + 3], colours) : null,
+        };
       });
       break;
     case 5:
       p = HEADER + player * 50;
-      value = {
+      value = packet.subarray(p, p + 50).some(Boolean) ? {
         frontWing: packet[p], rearWing: packet[p + 1], differentialOn: packet[p + 2],
-        differentialOff: packet[p + 3], frontSuspension: packet[p + 20], rearSuspension: packet[p + 21],
-        frontAntiRoll: packet[p + 22], rearAntiRoll: packet[p + 23], brakeBias: packet[p + 27],
-      };
+        differentialOff: packet[p + 3], frontCamber: f32(p + 4), rearCamber: f32(p + 8),
+        frontToe: f32(p + 12), rearToe: f32(p + 16), frontSuspension: packet[p + 20], rearSuspension: packet[p + 21],
+        frontAntiRoll: packet[p + 22], rearAntiRoll: packet[p + 23],
+        frontRideHeight: packet[p + 24], rearRideHeight: packet[p + 25],
+        brakePressure: packet[p + 26], brakeBias: packet[p + 27], engineBraking: packet[p + 28],
+        tyrePressures: wheels.map((w) => f32(p + 29 + w * 4)),
+        ballast: packet[p + 45], fuelLoad: f32(p + 46),
+      } : null;
       break;
     case 6:
       p = HEADER + player * 60;
       value = {
         speed: u16(p), throttle: pct(f32(p + 2) * 100), brake: pct(f32(p + 10) * 100),
         gear: packet.readInt8(p + 15), rpm: u16(p + 16), drs: Boolean(packet[p + 18]),
-        temp: wheels.map((w) => packet[p + 30 + w]),
+        temp: wheels.map((w) => packet[p + 30 + w]), innerTemp: wheels.map((w) => packet[p + 34 + w]),
+        engineTemp: u16(p + 38), pressures: wheels.map((w) => f32(p + 40 + w * 4)),
       };
       break;
     case 7:
@@ -102,12 +111,24 @@ export function decode(packet) {
         fuel: f32(p + 5), fuelLaps: f32(p + 13), maxRpm: u16(p + 17),
         compound: compounds[packet[p + 26]] ?? null, tyreAge: packet[p + 27],
         ers: f32(p + 37) === null ? null : pct(f32(p + 37) / 40000),
-        flag: packet.readInt8(p + 28),
+        flag: packet.readInt8(p + 28), powerIceW: f32(p + 29), powerMgukW: f32(p + 33),
       };
       break;
     case 10:
       p = HEADER + player * 46;
-      value = { wear: wheels.map((w) => pct(f32(p + w * 4))), wingDamage: Math.max(packet[p + 28], packet[p + 29]) };
+      value = {
+        wear: wheels.map((w) => pct(f32(p + w * 4))),
+        wingDamage: Math.max(packet[p + 28], packet[p + 29]),
+        damage: {
+          frontLeftWing: packet[p + 28], frontRightWing: packet[p + 29], rearWing: packet[p + 30],
+          floor: packet[p + 31], diffuser: packet[p + 32], sidepod: packet[p + 33],
+          gearbox: packet[p + 36], engine: packet[p + 37],
+        },
+        engineWear: {
+          'MGU-H': packet[p + 38], ES: packet[p + 39], CE: packet[p + 40],
+          ICE: packet[p + 41], 'MGU-K': packet[p + 42], TC: packet[p + 43],
+        },
+      };
       break;
     case 11: {
       if (packet[29] !== player) return null;
@@ -142,9 +163,9 @@ const empty = () => ({
 const streams = { session: [1, 1800], timing: [2, 1000], inputs: [6, 1000], systems: [7, 1000], tyres: [10, 1500], motion: [0, 1000], setup: [5, 1800] };
 const liveFields = {
   timing: ['lastLap', 'currentLap', 'gap', 'leaderGap', 'distance', 'position', 'lap', 'pit', 'pitStops', 'sector', 'invalid', 'drivingStatus', 'result'],
-  inputs: ['speed', 'throttle', 'brake', 'gear', 'rpm', 'drs', 'temp'],
-  systems: ['fuel', 'fuelLaps', 'maxRpm', 'compound', 'tyreAge', 'ers', 'flag'],
-  tyres: ['wear', 'wingDamage'],
+  inputs: ['speed', 'throttle', 'brake', 'gear', 'rpm', 'drs', 'temp', 'innerTemp', 'engineTemp', 'pressures'],
+  systems: ['fuel', 'fuelLaps', 'maxRpm', 'compound', 'tyreAge', 'ers', 'flag', 'powerIceW', 'powerMgukW'],
+  tyres: ['wear', 'wingDamage', 'damage', 'engineWear'],
 };
 
 export class Telemetry {
@@ -203,6 +224,7 @@ export class Telemetry {
     if (slot.inputs && now - this.lastTraceAt >= 95 &&
         (!previous || (x > previous.x && lap.currentLap > previous.elapsed))) {
       const { speed, throttle, brake, gear } = slot.inputs;
+      state.peakSpeed = Math.max(speed, state.peakSpeed ?? 0);
       state.trace.push({ x, speed, throttle, brake, gear, elapsed: lap.currentLap });
       this.lastTraceAt = now;
       if (state.trace.length > 1600) state.trace.shift();
@@ -302,9 +324,19 @@ export class Telemetry {
       }
     } else if (id === 4) {
       this.names = value;
-      state.teamTheme = value[player]?.theme ?? null;
+      const vehicle = value[player];
+      state.teamTheme = vehicle?.theme ?? null;
+      if (vehicle?.number || vehicle?.theme || vehicle?.myTeam) {
+        state.identity = {
+          teamId: vehicle.teamId, number: vehicle.number || null, techLevel: vehicle.techLevel,
+          team: vehicle.myTeam || vehicle.teamId === 104 ? 'My Team' : vehicle.theme?.name ?? null,
+        };
+      } else state.identity = null;
     } else if (id === 5) {
-      state.setup = value;
+      if (value) {
+        state.setup = value;
+        state.setupRecordedAt = now;
+      } else this.received.delete(id);
     } else if (id === 6) {
       Object.assign(state.car, value);
     } else if (id === 7 || id === 10) {
@@ -334,7 +366,9 @@ export class Telemetry {
     const { session } = this.data;
     return {
       ...this.data, car, quality, timing: quality.timing ? this.data.timing : [],
-      ahead: quality.timing ? this.data.ahead : null, setup: quality.setup ? this.data.setup : null,
+      ahead: quality.timing ? this.data.ahead : null,
+      setup: quality.setup && now - (this.data.setupRecordedAt ?? -Infinity) < streams.setup[1] ? this.data.setup : null,
+      recordedSetup: this.data.setup ?? null,
       lastLap: quality.timing ? this.data.lastLap : null, mapCar: quality.motion ? this.data.mapCar : null,
       traceValid: this.traceValid,
       bestTrace: this.bestTrace ?? [], bestTraceLap: this.bestTraceLap,

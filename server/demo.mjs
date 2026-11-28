@@ -90,11 +90,16 @@ export function demoSnapshot() {
     maxRpm: 12500, drs: !safety && point.throttle > 90 && speed > 280,
     compound: 'Médio', tyreAge: 11, wear: [23, 21, 28, 26], temp: [92, 91, 96, 95],
     fuel: 34.7, fuelLaps: 19.6, ers: 68, lap: 12, position: 4, sector: x < 0.29 ? 1 : x < 0.68 ? 2 : 3,
+    pressures: [24.1, 24, 22.8, 22.9], engineTemp: 105,
+    damage: { frontLeftWing: 2, frontRightWing: 0, rearWing: 0, floor: 0, diffuser: 0, sidepod: 0, gearbox: 0, engine: 0 },
+    engineWear: { 'MGU-H': 4, ES: 2, CE: 2, ICE: 7, 'MGU-K': 5, TC: 6 },
     distance: x * 5891, lastLap: 91284, currentLap: point.elapsed, gap: 842, leaderGap: 3945,
   };
   return {
     mode: 'demo', connected: true, active: true, age: null, epoch,
     teamTheme: { name: 'McLaren (simulação)', color: '#ff9f42' },
+    identity: { teamId: 8, number: 4, team: 'McLaren', techLevel: null },
+    peakSpeed: Math.round(Math.max(...trace.map((sample) => sample.speed))),
     session: {
       type: scenario, track: 'Silverstone', totalLaps: scenario === 'Corrida' ? 26 : 0, trackLength: 5891,
       airTemp: 24, trackTemp: 36, weather: 0, safety: safety ? 1 : 0, sectors: [1708, 4006],
@@ -103,6 +108,11 @@ export function demoSnapshot() {
     car, trace, bestTrace, bestTraceLap: 5, bestTraceTime: 90742, map, history, timing, ahead: timing[2],
     alerts: [...incidents, ...(scenario === 'Corrida' ? intro : [])],
     lastLap: 91284, best: 90742,
-    setup: { frontWing: 27, rearWing: 24, differentialOn: 65, differentialOff: 50 },
+    setup: {
+      frontWing: 27, rearWing: 24, differentialOn: 65, differentialOff: 50, frontCamber: -3.2, rearCamber: -1.7,
+      frontToe: 0.05, rearToe: 0.12, frontSuspension: 35, rearSuspension: 7, frontAntiRoll: 10, rearAntiRoll: 6,
+      frontRideHeight: 24, rearRideHeight: 49, brakePressure: 100, brakeBias: 55, engineBraking: 60,
+      tyrePressures: [23.0, 23.0, 21.4, 21.4], fuelLoad: 48.2, ballast: 0,
+    },
   };
 }

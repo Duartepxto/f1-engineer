@@ -19,6 +19,7 @@
       <span id="connection" class="signal"><i></i><span>SIMULAÇÃO ATIVA</span></span>
       <button class="layout-button" id="layoutOpen" aria-label="Configurar painel"><i class="icon" data-icon="layout-grid"></i><span>Painel</span></button>
       <button class="layout-button" id="layoutEdit" aria-pressed="false" aria-label="Editar posição e tamanho"><i class="icon" data-icon="move"></i><span>Editar</span></button>
+      <button class="layout-button" id="garageOpen" type="button" aria-label="Garagem"><i class="icon" data-icon="wrench"></i><span>Garagem</span></button>
       <button class="icon-button" id="fullscreen" title="Ecrã inteiro" aria-label="Ecrã inteiro"><i class="icon" data-icon="maximize"></i></button>
       <button class="icon-button" data-settings title="Definições" aria-label="Definições"><i class="icon" data-icon="settings-2"></i></button>
     </div>
@@ -103,6 +104,36 @@
     </div>
     <footer class="footer"><span id="footerSource">Dados simulados</span><span id="layoutHelp" hidden>Arrasta pelo cabeçalho · Redimensiona pelo canto · Esc para sair</span><span id="footerLink">Rádio local · EN-GB</span></footer>
   </main>
+  <dialog id="garage" aria-labelledby="garageTitle">
+    <div class="dialog-head"><h2 id="garageTitle">Garagem</h2><form method="dialog"><button class="icon-button" aria-label="Fechar"><i class="icon" data-icon="x"></i></button></form></div>
+    <div class="garage-source"><strong id="garageIdentity">À espera do carro</strong><span id="garageSource"></span></div>
+    <div class="garage-columns">
+      <div class="garage-data">
+        <section><h3>Setup do jogo</h3><p id="garageSetupStatus"></p><dl id="garageSetup" class="garage-readings"></dl></section>
+        <section><h3>Desempenho na sessão</h3><dl id="garagePerformance" class="garage-readings"></dl></section>
+        <section><h3>Estado do carro</h3><dl id="garageCondition" class="garage-readings"></dl></section>
+      </div>
+      <section class="garage-profile">
+        <h3>Perfil de carreira</h3>
+        <div class="garage-picker"><label for="profileSelect">Perfil usado no rádio</label><select id="profileSelect"><option value="">Sem perfil</option></select><button id="profileNew" class="secondary-button" type="button">Novo</button></div>
+        <p id="profileStatus" role="status"></p>
+        <form id="garageForm">
+          <label>Carro ou nome do perfil<input name="name" maxlength="64" required placeholder="Ex. McLaren · Carreira S2"></label>
+          <label>Motor<input name="engine" maxlength="72" placeholder="Ex. Mercedes"></label>
+          <fieldset class="garage-upgrades"><legend>Upgrades instalados</legend>
+            <label>Aerodinâmica<textarea name="aero" maxlength="250" rows="2"></textarea></label>
+            <label>Chassis<textarea name="chassis" maxlength="250" rows="2"></textarea></label>
+            <label>Unidade motriz<textarea name="power" maxlength="250" rows="2"></textarea></label>
+            <label>Durabilidade<textarea name="durability" maxlength="250" rows="2"></textarea></label>
+          </fieldset>
+          <label>Notas sobre setup ou comportamento<textarea name="notes" maxlength="500" rows="2"></textarea></label>
+          <label class="check"><input name="bind" type="checkbox"> Associar ao carro detetado por UDP</label>
+          <label class="check"><input name="share" type="checkbox"> Partilhar este perfil com Big Pickle nas perguntas por rádio</label>
+          <button type="submit" class="secondary-button">Guardar perfil</button>
+        </form>
+      </section>
+    </div>
+  </dialog>
   <dialog id="layout">
     <div class="dialog-head"><h2>Personalizar painel</h2><form method="dialog"><button class="icon-button" aria-label="Fechar"><i class="icon" data-icon="x"></i></button></form></div>
     <div class="settings-body">

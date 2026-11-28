@@ -6,6 +6,7 @@ import { basename, delimiter, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { radioLapTime } from './telemetry.mjs';
+import { performance, upgradeAnswer } from './garage.mjs';
 
 const run = promisify(execFile);
 const whisperExe = process.env.WHISPER_EXE || resolve('tools/whisper/whisper-cli.exe');
@@ -118,8 +119,64 @@ export async function transcribe(wav) {
   }
 }
 
-function localAnswer(question, state) {
-  const q = question.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+function recordedCarAnswer(q, state, profile) {
+  const { car, identity } = state;
+  const upgrade = upgradeAnswer(q, profile);
+  if (upgrade) return upgrade;
+  if (/garage notes|car notes|what did i report|setup notes/.test(q)) {
+    return profile?.notes ? 'Your garage notes say: ' + profile.notes.slice(0, 250) : 'No setup notes recorded in Garage.';
+  }
+  if (/what car|which car|which team|what team|meu carro|my car.*model|engine.*supplier/.test(q)) {
+    const detected = identity?.team ? (state.mode === 'demo' ? 'Simulation car: ' : 'UDP identifies ') +
+      identity.team + (identity.number ? ', car ' + identity.number : '') + '.' : '';
+    const manual = profile ? 'Your garage profile is ' + profile.name + (profile.engine ? ', ' + profile.engine : '') + '.' : '';
+    return [detected, manual].filter(Boolean).join(' ') || 'I don’t have a car identified yet. Check the game connection or Garage.';
+  }
+  if (/damage|engine wear|component wear|desgaste.*motor|danos/.test(q)) {
+    const entries = /engine wear|component wear|desgaste.*motor/.test(q) ? car.engineWear : car.damage;
+    if (!entries) return 'I don’t have a recent damage or component wear packet.';
+    if (entries === car.damage && /front wing/.test(q)) {
+      return 'Front wing damage, ' + car.damage.frontLeftWing + ' per cent left and ' +
+        car.damage.frontRightWing + ' per cent right.';
+    }
+    const labels = {
+      frontLeftWing: 'front left wing', frontRightWing: 'front right wing', rearWing: 'rear wing',
+      floor: 'floor', diffuser: 'diffuser', sidepod: 'sidepod', gearbox: 'gearbox', engine: 'engine',
+    };
+    const [part, value] = Object.entries(entries).sort((a, b) => b[1] - a[1])[0];
+    const type = entries === car.engineWear ? 'wear' : 'damage';
+    return value > 0 ? 'Highest ' + type + ' is ' + (labels[part] ?? part) + ', ' + value + ' per cent.' :
+      'No ' + type + ' reported in the latest packet.';
+  }
+  const setup = state.setup ?? state.recordedSetup;
+  if (/tyre pressures?|tire pressures?|press.?.?o (?:dos |de )?pneus/.test(q)) {
+    const measured = !/setup|target|cold/.test(q) && car.pressures?.every((v) => v > 0);
+    const values = measured ? car.pressures : setup?.tyrePressures;
+    if (!values?.every((v) => v > 0)) return 'I don’t have a complete tyre pressure reading.';
+    const psi = values.map((value) => value.toFixed(1));
+    return (measured ? 'Live pressures. ' : state.setup ? 'Setup targets. ' : 'Last recorded setup targets. ') +
+      'Front ' + psi[0] + ' and ' + psi[1] + '. Rear ' + psi[2] + ' and ' + psi[3] + ' P S I, left to right.';
+  }
+  if (/setup|wing setting|front wing|rear wing|brake bias|differential/.test(q) && !/try|change|adjust|recommend|understeer|oversteer|should/.test(q)) {
+    if (!setup) return 'No setup packet has arrived for this session.';
+    const source = state.setup ? 'Setup. ' : 'Last recorded setup. ';
+    if (/bias/.test(q)) return Number.isFinite(setup.brakeBias) ? source + 'Front brake bias, ' + setup.brakeBias + ' per cent.' : 'Brake bias is unavailable.';
+    if (/differential/.test(q)) return source + 'Differential, ' + setup.differentialOn + ' per cent on throttle and ' + setup.differentialOff + ' off throttle.';
+    if (/rear wing/.test(q)) return source + 'Rear wing, ' + setup.rearWing + '.';
+    if (/front wing/.test(q)) return source + 'Front wing, ' + setup.frontWing + '.';
+    return source + 'Front wing ' + setup.frontWing + ', rear wing ' + setup.rearWing +
+      '. On-throttle differential ' + setup.differentialOn + ' per cent.';
+  }
+  if (/performance|top speed|max speed|average pace|average lap|desempenho/.test(q)) {
+    const report = performance(state);
+    const peak = report.peakSpeed ? 'Peak recorded speed, ' + report.peakSpeed + ' kilometres an hour.' : '';
+    const pace = report.averageLapMs ? 'Average from ' + report.validLapCount + ' valid laps, ' + radioLapTime(report.averageLapMs) + '.' : '';
+    return [peak, pace].filter(Boolean).join(' ') || 'I don’t have enough recorded running for a performance report.';
+  }
+  return null;
+}
+
+function localAnswer(q, state) {
   const { car, session, ahead } = state;
   if (!state.active) return 'No live data. Get back on track and I’ll check.';
   if (/parar|\bbox(?:es)?\b|\bpit(?:\s?stop)?\b|undercut|overcut/.test(q)) {
@@ -179,20 +236,29 @@ function setupAnswer(question, state) {
   return 'Is it understeer or oversteer? Tell me if it’s on entry, mid-corner or on exit.';
 }
 
-async function askOpenCode(question, state, conversation) {
+async function askOpenCode(question, state, conversation, profile) {
   const { session, car, setup, best, history } = state;
   const context = {
     simulated: state.mode === 'demo', session: session.type, weather: session.weather, lap: car.lap,
     totalLaps: session.totalLaps, safetyCar: session.safety, gamePitWindow: [session.idealPit, session.latestPit],
     compound: car.compound, wear: car.wear, tyreSurfaceC: car.temp, fuelLapsMFD: car.fuelLaps,
     bestLapMs: best, recentValidLapsMs: history.filter((row) => row.valid).slice(-3).map((row) => row.time),
-    gapAheadMs: car.gap, aheadLastLapMs: state.ahead?.lastLap, setup,
+    gapAheadMs: car.gap, aheadLastLapMs: state.ahead?.lastLap,
+    identity: state.identity, performance: performance(state), damage: car.damage, componentWear: car.engineWear,
+    liveTyrePressuresPsi: car.pressures, engineTempC: car.engineTemp,
+    instantaneousPowerW: { combustion: car.powerIceW, mguk: car.powerMgukW },
+    setup: setup ? { source: 'recent UDP', values: setup }
+      : state.recordedSetup ? { source: 'last recorded this session', values: state.recordedSetup } : null,
+    ...(profile?.share ? { driverEnteredCarProfile: {
+      name: profile.name, engine: profile.engine, upgrades: profile.upgrades, notes: profile.notes,
+    } } : {}),
   };
   const prompt = 'You are the driver’s race engineer on team radio in F1 25. Always reply in British English, ' +
     'one or two short sentences, at most 30 words. Write numbers and units as they should sound aloud. ' +
     'Use natural, direct calls such as “Copy. Keep it up. Gap ahead, eight tenths.” ' +
     'Output plain speech only, without sound effects, speaker labels, formatting or tools. ' +
     'Use the supplied telemetry and admit missing data. Repeat the fuel lap reading as an MFD value, without inferring race-end fuel. Never invent events, readings, positions or pit windows. ' +
+    'Driver-entered profile data is reported by the driver, not live game data. Do not infer any gain caused by an upgrade. ' +
     'For setup suggest one reversible change to test. ' +
     JSON.stringify({ telemetry: context, previousRadio: conversation, question });
   const dir = await mkdtemp(join(tmpdir(), 'f1-engineer-'));
@@ -221,13 +287,15 @@ async function askOpenCode(question, state, conversation) {
   }
 }
 
-export async function respond(question, state, cloud, conversation = []) {
-  const baseline = localAnswer(question, state);
+export async function respond(question, state, cloud, conversation = [], profile = null) {
+  const q = question.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const recorded = recordedCarAnswer(q, state, profile);
+  const baseline = recorded ?? localAnswer(q, state);
   if (!state.active) return { text: baseline, source: 'Local' };
   const fallback = baseline ?? setupAnswer(question, state);
-  if (!cloud || !capabilities().cloud) return { text: fallback, source: 'Local' };
+  if (!cloud || !capabilities().cloud || (recorded && profile && !profile.share)) return { text: fallback, source: 'Local' };
   try {
-    const reply = await askOpenCode(question, state, conversation);
+    const reply = await askOpenCode(question, state, profile && !profile.share ? [] : conversation, profile);
     if (reply) return { text: reply, source: model === 'opencode/big-pickle' ? 'Big Pickle' : 'OpenCode' };
   } catch (error) {
     const limited = /provider\.free-limit|"status":429/.test(error.stdout ?? '');

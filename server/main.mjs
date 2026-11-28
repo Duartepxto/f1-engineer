@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { Telemetry, decode } from './telemetry.mjs';
 import { capabilities, respond, synthesize, transcribe } from './engineer.mjs';
+import { cleanProfile } from './garage.mjs';
 import { chooseScenario, demoIncident, demoSnapshot } from './demo.mjs';
 
 const ip = '127.0.0.1';
@@ -44,6 +45,7 @@ const stateFor = (mode) => mode === 'live' ? {
 const files = new Map([
   ['/', 'public/index.html'], ['/app.js', 'public/app.js'], ['/charts.js', 'public/charts.js'],
   ['/layout.js', 'public/layout.js'],
+  ['/garage.js', 'public/garage.js'],
   ['/audio.js', 'public/audio.js'], ['/pcm.js', 'public/pcm.js'], ['/style.css', 'public/style.css'],
   ['/inter.woff2', 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'],
   ['/mono.woff2', 'node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2'],
@@ -98,7 +100,7 @@ const server = createServer(async (req, res) => {
       }
     }
     if (!['/api/ask', '/api/demo', '/api/speak'].includes(route)) return send(res, 404, { error: 'Recurso indisponível.' });
-    const input = JSON.parse((await body(req, 4096)).toString('utf8'));
+    const input = JSON.parse((await body(req, route === '/api/ask' ? 12288 : 4096)).toString('utf8'));
     if (route === '/api/speak') {
       if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 400) {
         return send(res, 400, { error: 'Mensagem de áudio inválida.' });
@@ -128,7 +130,8 @@ const server = createServer(async (req, res) => {
         if (!entry || !['pilot', 'engineer'].includes(entry.kind) || typeof entry.text !== 'string') return [];
         return [{ kind: entry.kind, text: entry.text.slice(0, 260) }];
       }) : [];
-      const answer = await respond(question, state, input.cloud === true, history);
+      const profile = cleanProfile(input.profile, state.mode === 'live' && state.connected ? state.identity : null);
+      const answer = await respond(question, state, input.cloud === true, history, profile);
       const latest = stateFor(input.mode);
       if (state.epoch !== latest.epoch || (state.active && !latest.active)) {
         return send(res, 409, { error: 'A sessão mudou. Repete a pergunta.' });
