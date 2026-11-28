@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1d2226">
+  <meta name="theme-color" content="#09090b">
   <title>F1 Engineer</title>
   <link rel="icon" href="/icons/activity.svg">
   <link rel="stylesheet" href="/style.css">
@@ -17,7 +17,8 @@
     </nav>
     <div class="top-actions">
       <span id="connection" class="signal"><i></i><span>SIMULAÇÃO ATIVA</span></span>
-      <button class="layout-button" id="layoutOpen"><i class="icon" data-icon="layout-grid"></i><span>Layout</span></button>
+      <button class="layout-button" id="layoutOpen" aria-label="Configurar painel"><i class="icon" data-icon="layout-grid"></i><span>Painel</span></button>
+      <button class="layout-button" id="layoutEdit" aria-pressed="false" aria-label="Editar posição e tamanho"><i class="icon" data-icon="move"></i><span>Editar</span></button>
       <button class="icon-button" id="fullscreen" title="Ecrã inteiro" aria-label="Ecrã inteiro"><i class="icon" data-icon="maximize"></i></button>
       <button class="icon-button" data-settings title="Definições" aria-label="Definições"><i class="icon" data-icon="settings-2"></i></button>
     </div>
@@ -40,8 +41,7 @@
       </div>
     </header>
     <div id="notice" role="status" hidden></div>
-    <div class="workspace">
-      <div class="workspace-left">
+    <div id="dashboard" class="dashboard" aria-label="Mesa de telemetria">
         <section class="panel track-panel" aria-labelledby="mapTitle">
           <header class="panel-head"><h2 id="mapTitle">Mapa de pista</h2><span class="tag" id="flag"><i></i>PISTA LIVRE</span></header>
           <div class="map-info"><strong id="trackName">Silverstone</strong><span id="trackSize">5.891 km</span></div>
@@ -55,7 +55,6 @@
             <p id="historyEmpty" class="table-empty" hidden>Os tempos aparecem ao completar voltas.</p>
           </div>
         </section>
-      </div>
       <section class="panel trace-panel" id="telemetria" aria-labelledby="traceTitle">
         <header class="panel-head"><h2 id="traceTitle">Sobreposição de voltas</h2><div class="zoom-tools" aria-label="Zoom do gráfico">
           <button id="zoomOut" class="icon-button" title="Afastar" aria-label="Afastar"><i class="icon" data-icon="minus"></i></button>
@@ -70,7 +69,6 @@
         <div class="plot"><canvas id="trace" tabindex="0" role="img" aria-label="Velocidade, acelerador, travão, mudança e delta por distância"></canvas><p id="traceEmpty" class="empty" hidden>Entra em pista para começar a registar a volta.</p></div>
         <div class="plot-footer"><span>Distância de volta</span><span>Rato ou ← → para inspecionar <span class="footer-extra">· Clica para fixar</span></span></div>
       </section>
-      <div class="workspace-right">
         <section class="panel inspector" aria-labelledby="inspectorTitle">
           <header class="panel-head"><h2 id="inspectorTitle">Leitura no cursor</h2><button id="follow" class="quiet-button" aria-pressed="true"><i class="icon" data-icon="locate"></i>Seguir</button></header>
           <div class="inspector-position"><strong id="inspectDistance">—</strong><span id="inspectSector">Setor —</span></div>
@@ -86,9 +84,6 @@
             <div><span>ERS</span><strong id="ers">—</strong><small class="meter"><i id="ersFill"></i></small></div>
           </div>
         </section>
-      </div>
-    </div>
-    <div class="secondary-grid">
       <section class="panel timing-panel" id="tempos">
         <header class="panel-head"><h2>Classificação</h2><span class="quiet-label" id="driverCount">6 pilotos</span></header>
         <div class="table-wrap">
@@ -106,14 +101,16 @@
         </form>
       </section>
     </div>
-    <footer class="footer"><span id="footerSource">Dados simulados</span><span id="footerLink">Rádio local · EN-GB</span></footer>
+    <footer class="footer"><span id="footerSource">Dados simulados</span><span id="layoutHelp" hidden>Arrasta pelo cabeçalho · Redimensiona pelo canto · Esc para sair</span><span id="footerLink">Rádio local · EN-GB</span></footer>
   </main>
   <dialog id="layout">
     <div class="dialog-head"><h2>Personalizar painel</h2><form method="dialog"><button class="icon-button" aria-label="Fechar"><i class="icon" data-icon="x"></i></button></form></div>
     <div class="settings-body">
       <section><h3>Módulos</h3><div id="moduleControls"></div></section>
+      <section id="moduleGeometry" hidden></section>
       <section><h3>Canais do gráfico</h3><div id="channelControls"></div></section>
-      <section><button id="layoutReset" class="secondary-button" type="button">Repor layout</button></section>
+      <section><h3>Dados no cabeçalho</h3><div id="metricControls"></div></section>
+      <section class="layout-actions"><label>Acento <select id="layoutAccent"><option value="red">Vermelho</option><option value="amber">Âmbar</option><option value="ice">Azul</option></select></label><button id="layoutReset" class="secondary-button" type="button">Repor painel</button></section>
     </div>
   </dialog>
   <dialog id="settings">

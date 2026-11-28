@@ -1,5 +1,6 @@
 import { channels, drawMap, drawTrace, pointerDistance, sampleAt, sectors } from './charts.js';
 import { Radio, recorder, voice } from './audio.js';
+import { mountLayout } from './layout.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id, value) => { $(id).textContent = value; };
@@ -30,126 +31,6 @@ let asking = false;
 let capturing = false;
 let finishRecording = null;
 let stopTimer;
-
-const moduleDefinitions = [
-  { key: 'track', selector: '.track-panel', title: 'Mapa de pista', slot: 'left' },
-  { key: 'laps', selector: '.laps-panel', title: 'Histórico de voltas', slot: 'left' },
-  { key: 'readout', selector: '.inspector', title: 'Leitura no cursor', slot: 'right' },
-  { key: 'car', selector: '.car-panel', title: 'Carro ao vivo', slot: 'right' },
-  { key: 'timing', selector: '.timing-panel', title: 'Classificação', slot: 'bottom' },
-  { key: 'radio', selector: '.radio-panel', title: 'Rádio de corrida', slot: 'bottom' },
-];
-const slots = { left: '.workspace-left', right: '.workspace-right', bottom: '.secondary-grid' };
-const slotNames = { left: 'Esquerda', right: 'Direita', bottom: 'Inferior' };
-const layoutKey = 'f1-layout-v2';
-const defaultLayout = () => ({
-  modules: moduleDefinitions.map(({ key, slot }) => ({ key, slot, enabled: true })),
-  channels: channels.map(({ key }) => key),
-});
-
-function loadLayout() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(layoutKey));
-    if (!saved || !Array.isArray(saved.modules) || !Array.isArray(saved.channels)) return defaultLayout();
-    const allowed = defaultLayout();
-    const savedModules = allowed.modules.map((original) => {
-      const item = saved.modules.find((candidate) => candidate?.key === original.key);
-      const slot = Object.hasOwn(slots, item?.slot) ? item.slot : original.slot;
-      return { key: original.key, slot, enabled: item?.enabled !== false };
-    });
-    const order = saved.modules.map((item) => item?.key);
-    const rank = (key) => order.includes(key) ? order.indexOf(key) : order.length;
-    const sorted = savedModules.sort((a, b) => rank(a.key) - rank(b.key));
-    const savedChannels = allowed.channels.filter((key) => saved.channels.includes(key));
-    return { modules: sorted, channels: savedChannels.length ? savedChannels : allowed.channels };
-  } catch {
-    return defaultLayout();
-  }
-}
-let layout = loadLayout();
-
-function applyLayout() {
-  for (const item of layout.modules) {
-    const definition = moduleDefinitions.find((candidate) => candidate.key === item.key);
-    const panel = document.querySelector(definition.selector);
-    panel.hidden = !item.enabled;
-    document.querySelector(slots[item.slot]).append(panel);
-    if (['timing', 'radio'].includes(item.key)) {
-      const id = item.key === 'timing' ? 'tempos' : 'radio';
-      document.querySelector('[data-nav][href="#' + id + '"]').hidden = !item.enabled;
-    }
-  }
-  localStorage.setItem(layoutKey, JSON.stringify(layout));
-  draw();
-}
-
-function layoutControls() {
-  const rows = layout.modules.map((item) => {
-    const definition = moduleDefinitions.find((candidate) => candidate.key === item.key);
-    const row = document.createElement('div');
-    row.className = 'module-row';
-    const label = document.createElement('label');
-    const check = document.createElement('input');
-    check.type = 'checkbox';
-    check.checked = item.enabled;
-    check.addEventListener('change', () => { item.enabled = check.checked; applyLayout(); });
-    label.append(check, definition.title);
-    const position = document.createElement('select');
-    position.setAttribute('aria-label', 'Posição de ' + definition.title);
-    for (const [slot, name] of Object.entries(slotNames)) position.add(new Option(name, slot));
-    position.value = item.slot;
-    position.addEventListener('change', () => {
-      item.slot = position.value;
-      applyLayout();
-      layoutControls();
-      $('moduleControls').querySelector('[data-key="' + item.key + '"] select')?.focus();
-    });
-    const earlier = document.createElement('button');
-    const siblings = layout.modules.filter((candidate) => candidate.slot === item.slot);
-    const siblingIndex = siblings.indexOf(item);
-    earlier.type = 'button';
-    earlier.className = 'icon-button';
-    earlier.setAttribute('aria-label', 'Subir ' + definition.title);
-    earlier.disabled = siblingIndex < 1;
-    const arrow = document.createElement('i');
-    arrow.className = 'icon';
-    icon(arrow, 'arrow-up');
-    earlier.append(arrow);
-    earlier.addEventListener('click', () => {
-      const from = layout.modules.indexOf(item);
-      const to = layout.modules.indexOf(siblings[siblingIndex - 1]);
-      [layout.modules[from], layout.modules[to]] = [layout.modules[to], layout.modules[from]];
-      applyLayout();
-      layoutControls();
-      const updated = $('moduleControls').querySelector('[data-key="' + item.key + '"]');
-      (updated.querySelector('button:not(:disabled)') ?? updated.querySelector('select')).focus();
-    });
-    row.dataset.key = item.key;
-    row.append(label, position, earlier);
-    return row;
-  });
-  $('moduleControls').replaceChildren(...rows);
-  const toggles = channels.map(({ key, title }) => {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.checked = layout.channels.includes(key);
-    input.disabled = input.checked && layout.channels.length === 1;
-    input.dataset.channel = key;
-    label.append(input, title);
-    input.addEventListener('change', () => {
-      layout.channels = input.checked ? [...layout.channels, key] : layout.channels.filter((entry) => entry !== key);
-      applyLayout();
-      layoutControls();
-      $('channelControls').querySelector('[data-channel="' + key + '"]')?.focus();
-    });
-    return label;
-  });
-  $('channelControls').replaceChildren(...toggles);
-}
-
-$('layoutOpen').addEventListener('click', () => { layoutControls(); $('layout').showModal(); });
-$('layoutReset').addEventListener('click', () => { layout = defaultLayout(); applyLayout(); layoutControls(); });
 
 function metric(id, value, suffix) {
   const target = $(id);
@@ -642,7 +523,7 @@ $('mic').addEventListener('click', async () => {
 });
 
 makeTyres();
-applyLayout();
+const layout = mountLayout(channels, draw);
 updateNav();
 updateMode();
 syncSettings();

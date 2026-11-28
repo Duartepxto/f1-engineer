@@ -6,7 +6,9 @@ Companheiro de corrida para o F1 25 no Windows. A app reúne telemetria, classif
 
 1. Clona este repositório no PC em que corres o jogo. Instala o Node.js 22.9 ou posterior.
 2. Abre `Start-F1-Engineer.cmd`. O painel abre numa janela dedicada do Edge quando disponível. Também podes correr `npm ci` e `npm start` e abrir `http://127.0.0.1:4785`.
-3. Arrasta a janela para o segundo monitor e ativa o ecrã inteiro na barra superior. Em **Layout**, escolhe canais e módulos, muda-os de zona e ajusta a ordem. As escolhas ficam guardadas neste browser. A simulação permite experimentar os modos de sessão e um Safety Car nas definições.
+3. Arrasta a janela para o segundo monitor e ativa o ecrã inteiro na barra superior. Em **Editar**, arrasta qualquer módulo pelo cabeçalho e redimensiona-o pelo canto inferior direito. Os botões de mover e redimensionar também aceitam as setas. Em **Painel**, podes introduzir posição e tamanho, escolher módulos, canais e dados do cabeçalho, mudar o acento ou repor a configuração. A arrumação fica guardada neste browser. A simulação permite experimentar os modos de sessão e um Safety Car nas definições.
+
+A grelha de secretária usa 24 colunas e 16 linhas. Em janelas estreitas, os módulos empilham para continuarem legíveis. As coordenadas guardadas voltam a aplicar-se quando alargas a janela.
 
 O gráfico alinha velocidade, acelerador, travão, mudança e delta pela distância. Move o cursor para ler as duas voltas e ver o ponto no mapa. Clica no gráfico para fixar a posição, usa as setas para percorrer a volta ou seleciona **Seguir** para voltar ao carro. Os controlos acima do gráfico ajustam o zoom.
 

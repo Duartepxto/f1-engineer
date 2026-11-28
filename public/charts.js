@@ -6,11 +6,11 @@ export const channels = [
   { key: 'delta', title: 'Δ de tempo', unit: 's', divisions: 2, weight: 1 },
 ];
 
-const currentColor = '#f5a45a';
 const referenceColor = '#80c9e0';
-const grid = '#3d474e';
-const label = '#a9b7bd';
-const pale = '#e5eaec';
+const grid = '#2b2b34';
+const label = '#a9a9b5';
+const pale = '#e5e5eb';
+const currentColor = (canvas) => getComputedStyle(canvas).getPropertyValue('--trace-current').trim() || '#ff6b66';
 const margins = { left: 77, right: 14, top: 20, bottom: 23 };
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -88,6 +88,7 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
   const surfaceInfo = surface(canvas);
   if (!surfaceInfo) return;
   const { ctx, width, height } = surfaceInfo;
+  const primary = currentColor(canvas);
   const left = margins.left;
   const right = width - margins.right;
   const top = margins.top;
@@ -109,14 +110,14 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
   const visibleCursor = Number.isFinite(cursor) && cursor >= range[0] && cursor <= range[1];
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#283237';
+  ctx.fillStyle = '#1b1b21';
   ctx.fillRect(left, 0, right - left, top);
   if (boundaries.length > 2) {
     boundaries.slice(0, -1).forEach((start, i) => {
       const a = Math.max(start, range[0]);
       const b = Math.min(boundaries[i + 1], range[1]);
       if (b <= a) return;
-      ctx.fillStyle = i % 2 === 0 ? '#303b40' : '#2a3439';
+      ctx.fillStyle = i % 2 === 0 ? '#23232a' : '#1b1b21';
       ctx.fillRect(px(a), 0, px(b) - px(a), top);
       ctx.fillStyle = pale;
       ctx.fillText('S' + (i + 1), (px(a) + px(b)) / 2, top / 2);
@@ -129,9 +130,9 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
     const min = channel.key === 'delta' ? -scale : channel.min;
     const max = channel.key === 'delta' ? scale : channel.max;
     const py = (value) => yBottom - 4 - (value - min) / (max - min) * (h - 8);
-    ctx.fillStyle = index % 2 ? '#242c30' : '#20282c';
+    ctx.fillStyle = index % 2 ? '#141419' : '#101015';
     ctx.fillRect(left, yTop, right - left, h);
-    ctx.fillStyle = '#2a3236';
+    ctx.fillStyle = '#19191f';
     ctx.fillRect(0, yTop, left, h);
     ctx.textAlign = 'left';
     ctx.fillStyle = pale;
@@ -161,7 +162,7 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
       line(ctx, [[x, yTop], [x, yBottom]]);
       ctx.stroke();
     }
-    ctx.strokeStyle = '#536067';
+    ctx.strokeStyle = '#494953';
     for (const cut of boundaries.slice(1, -1)) {
       if (cut <= range[0] || cut >= range[1]) continue;
       ctx.setLineDash([3, 3]);
@@ -178,7 +179,7 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
       ctx.lineWidth = 1.05;
       traceLine(ctx, reference, channel.key, px, py, channel.key === 'gear');
     }
-    ctx.strokeStyle = currentColor;
+    ctx.strokeStyle = primary;
     ctx.lineWidth = 1.45;
     traceLine(ctx, channel.key === 'delta' ? delta : current, channel.key, px, py, channel.key === 'gear');
     if (visibleCursor) {
@@ -189,12 +190,12 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
       ctx.stroke();
       const point = sampleAt(channel.key === 'delta' ? delta : current, cursor, channel.key);
       if (Number.isFinite(point)) {
-        ctx.fillStyle = currentColor;
+        ctx.fillStyle = primary;
         ctx.fillRect(x - 2, py(point) - 2, 4, 4);
       }
     }
     ctx.restore();
-    ctx.strokeStyle = '#56626a';
+    ctx.strokeStyle = '#42424b';
     ctx.lineWidth = 1;
     line(ctx, [[0, yBottom], [right, yBottom]]);
     ctx.stroke();
@@ -265,7 +266,7 @@ export function drawMap(canvas, state, cursor, progress) {
     const [x, y] = scale(car);
     ctx.beginPath();
     ctx.arc(x, y, 3.4, 0, Math.PI * 2);
-    ctx.fillStyle = currentColor;
+    ctx.fillStyle = currentColor(canvas);
     ctx.fill();
   }
 }

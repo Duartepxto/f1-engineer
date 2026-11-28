@@ -43,6 +43,7 @@ const stateFor = (mode) => mode === 'live' ? {
 
 const files = new Map([
   ['/', 'public/index.html'], ['/app.js', 'public/app.js'], ['/charts.js', 'public/charts.js'],
+  ['/layout.js', 'public/layout.js'],
   ['/audio.js', 'public/audio.js'], ['/pcm.js', 'public/pcm.js'], ['/style.css', 'public/style.css'],
   ['/inter.woff2', 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'],
   ['/mono.woff2', 'node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2'],
