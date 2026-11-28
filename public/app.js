@@ -5,7 +5,7 @@ import { mountLayout } from './layout.js';
 const $ = (id) => document.getElementById(id);
 const show = (id, value) => { $(id).textContent = value; };
 const radio = new Radio();
-const miles = (ms) => ms > 0 ? '+' + (ms / 1000).toFixed(3) : '—';
+const gapTime = (ms) => ms >= 100 ? '+' + (ms / 1000).toFixed(1) : ms > 0 ? '<0.1' : '—';
 const lapTime = (ms) => ms > 0 ? Math.floor(ms / 60000) + ':' + (ms % 60000 / 1000).toFixed(3).padStart(6, '0') : '—';
 const number = (value, digits = 0) => Number.isFinite(value) ? value.toFixed(digits) : '—';
 const icon = (element, name) => { element.style.setProperty('--icon', 'url("/icons/' + name + '.svg")'); };
@@ -74,8 +74,8 @@ function renderTyres(car) {
   });
 }
 
-function renderTiming(rows) {
-  const key = JSON.stringify(rows.map(({ position, name, leaderGap, lastLap, me }) => [position, name, leaderGap, lastLap, me]));
+function renderTiming(rows, race) {
+  const key = JSON.stringify([race, rows.map(({ position, name, leaderGap, lastLap, me }) => [position, name, leaderGap, lastLap, me])]);
   if (key === timingKey) return;
   timingKey = key;
   $('timingEmpty').hidden = Boolean(rows.length);
@@ -92,7 +92,7 @@ function renderTiming(rows) {
     if (driver.color) marker.style.setProperty('--team', driver.color);
     display.append(marker, driver.name);
     pilot.append(display);
-    tr.insertCell().textContent = miles(driver.leaderGap);
+    tr.insertCell().textContent = race ? gapTime(driver.leaderGap) : '—';
     tr.insertCell().textContent = lapTime(driver.lastLap);
     return tr;
   });
@@ -162,8 +162,9 @@ function renderInspection(data, at) {
   $('follow').setAttribute('aria-pressed', String(!pinned));
   const cur = sampleAt(data.trace, at, 'elapsed');
   const ref = sampleAt(data.bestTrace ?? [], at, 'elapsed');
-  const delta = Number.isFinite(cur) && Number.isFinite(ref) ? (cur - ref) / 1000 : null;
-  show('inspectDelta', delta === null ? '—' : (delta >= 0 ? '+' : '−') + Math.abs(delta).toFixed(3) + ' s');
+  const delta = data.traceValid !== false && Number.isFinite(cur) && Number.isFinite(ref) ? (cur - ref) / 1000 : null;
+  const rounded = delta === null ? null : Math.round(delta * 10) / 10;
+  show('inspectDelta', rounded === null ? '—' : (rounded > 0 ? '+' : rounded < 0 ? '−' : '') + Math.abs(rounded).toFixed(1) + ' s');
   $('inspectDelta').dataset.direction = delta === null || delta === 0 ? '' : delta > 0 ? 'loss' : 'gain';
   const rows = channels.filter(({ key }) => key !== 'delta' && layout.channels.includes(key)).map(({ key, title, unit }) => {
     const row = document.createElement('tr');
@@ -183,11 +184,17 @@ function draw() {
   const { distance } = data.car;
   progress = Number.isFinite(distance) && distance >= 0 && data.session.trackLength
     ? Math.min(1, distance / data.session.trackLength) : null;
-  const at = cursor ?? (data.mode === 'demo' ? progress : data.trace.at(-1)?.x ?? progress);
+  const liveAt = data.quality?.inputs && data.quality?.timing ? data.trace.at(-1)?.x ?? null : null;
+  const at = cursor ?? (data.mode === 'demo' ? progress : liveAt);
   drawTrace($('trace'), data, { cursor: at, range, visible: new Set(layout.channels) });
   drawMap($('map'), data, at, progress);
   renderInspection(data, at);
   $('traceEmpty').hidden = data.trace.length >= 2;
+  if (!$('traceEmpty').hidden && data.connected && data.mode === 'live') {
+    show('traceEmpty', 'À espera de amostras sincronizadas da tua volta.');
+  } else {
+    show('traceEmpty', 'Entra em pista para começar a registar a volta.');
+  }
   $('mapEmpty').hidden = data.map.length >= 2;
   $('zoomOut').disabled = range[1] - range[0] >= 0.999;
   $('zoomReset').disabled = $('zoomOut').disabled;
@@ -208,24 +215,29 @@ function render(data) {
   if (!data.active) radio.clear();
   const newAlerts = data.alerts.filter((a) => !heard.has(a.id)).sort((a, b) => b.priority - a.priority || a.id - b.id);
   for (const alert of newAlerts) {
+    const recent = Date.now() - alert.at < 6500;
+    if (!data.active && recent) continue;
     heard.add(alert.id);
-    if (data.active && Date.now() - alert.at < 6500) radio.say(alert.text, alert.priority);
+    if (data.active && recent) radio.say(alert.text, alert.priority);
   }
   if (heard.size > 100) heard = new Set(data.alerts.map((a) => a.id));
   state = data;
   layout.setTeam(data.connected ? data.teamTheme : null);
   const { session } = data;
   const car = data.connected ? data.car : {};
-  const activeSession = data.connected && Boolean(session.type);
+  const activeSession = data.connected && (mode === 'demo' || data.quality?.session) && Boolean(session.type);
   const waiting = mode === 'live' && !data.active;
-  $('connection').dataset.state = waiting ? 'waiting' : 'ready';
+  const partial = mode === 'live' && data.active && data.quality &&
+    ['timing', 'inputs', 'systems', 'tyres'].some((key) => !data.quality[key]);
+  $('connection').dataset.state = waiting || partial ? 'waiting' : 'ready';
   $('connection').lastElementChild.textContent = mode === 'demo' ? 'SIMULAÇÃO ATIVA'
-    : (data.active ? 'UDP AO VIVO' : (data.connected ? 'UDP EM ESPERA' : 'SEM SINAL UDP'));
+    : (data.active ? (partial ? 'UDP PARCIAL' : 'UDP AO VIVO') : (data.connected ? 'UDP EM ESPERA' : 'SEM SINAL UDP'));
   $('notice').hidden = !waiting;
   if (waiting) {
     show('notice', data.udpError || (data.unsupported
       ? 'Formato UDP ' + data.unsupported + ' recebido. Seleciona 2025 nas definições do jogo.'
-      : (data.connected ? 'Sessão em pausa, terminada ou em modo espectador.' :
+      : (data.connected ? (!data.quality?.session || (!data.quality?.timing && !data.quality?.inputs)
+        ? 'UDP a chegar, sem leituras recentes da sessão ou do carro.' : 'Sessão em pausa, terminada ou em modo espectador.') :
         'À espera de dados do F1 25 em 127.0.0.1:' + (data.udpPort ?? 20777) + '.')));
   }
   show('circuit', activeSession ? session.track : 'À espera do jogo');
@@ -235,8 +247,8 @@ function render(data) {
   metric('lap', car.lap > 0 ? String(car.lap) : '—', activeSession && session.totalLaps > 0 ? '/ ' + session.totalLaps : '');
   show('best', lapTime(data.connected ? data.best : 0));
   show('last', lapTime(data.connected ? data.lastLap : 0));
-  metric('gap', miles(car.gap), 's');
-  $('gap').title = data.connected && data.ahead ? data.ahead.name : '';
+  metric('gap', session.type === 'Corrida' ? gapTime(car.gap) : '—', 's');
+  $('gap').title = car.gap > 0 && data.ahead?.lap === car.lap ? data.ahead?.name ?? '' : '';
   metric('speed', number(car.speed), 'km/h');
   const gear = Number.isFinite(car.gear) ? (car.gear > 0 ? car.gear + '.ª relação' : (car.gear === 0 ? 'Neutro' : 'Marcha-atrás')) : 'Relação —';
   show('speedFoot', gear + (typeof car.drs === 'boolean' ? ' · DRS ' + (car.drs ? 'aberto' : 'fechado') : ''));
@@ -245,24 +257,32 @@ function render(data) {
   const flag = $('flag');
   const red = data.connected && data.alerts.some((a) => a.text === 'Red flag.' && Date.now() - a.at < 12000);
   const caution = activeSession && [1, 2].includes(session.safety);
-  flag.dataset.state = !activeSession ? 'idle' : red ? 'red' : caution ? 'caution' : 'green';
+  const yellow = activeSession && car.flag === 3;
+  const blue = activeSession && car.flag === 2;
+  const flagAvailable = activeSession && (red || caution || Number.isFinite(car.flag) && car.flag >= 0 || mode === 'demo');
+  flag.dataset.state = !flagAvailable ? 'idle' : red ? 'red' : caution || yellow ? 'caution' : blue ? 'blue' : 'green';
   flag.lastChild.textContent = !activeSession ? 'SEM DADOS' : red ? 'BANDEIRA VERMELHA' : caution
-    ? (session.safety === 2 ? 'SAFETY CAR VIRTUAL' : 'SAFETY CAR') : 'PISTA LIVRE';
+    ? (session.safety === 2 ? 'SAFETY CAR VIRTUAL' : 'SAFETY CAR') : yellow ? 'AMARELA' : blue ? 'AZUL'
+    : flagAvailable ? (mode === 'demo' || car.flag === 1 ? 'VERDE' : 'SEM AVISO NO CARRO') : 'BANDEIRA —';
   show('mapStatus', mode === 'demo' ? 'Simulado' : 'UDP');
-  show('currentTraceName', data.mode === 'demo' ? 'Volta 12 · simulada' : car.lap ? 'Volta ' + car.lap : 'Volta atual');
+  show('currentTraceName', data.mode === 'demo' ? 'Volta 12 · simulada'
+    : car.lap ? 'Volta ' + car.lap + (car.invalid ? ' · inválida' : '') : 'Volta atual');
   show('referenceTraceName', data.connected && data.bestTraceLap
     ? 'Ref. V' + String(data.bestTraceLap).padStart(2, '0') + ' · ' + lapTime(data.bestTraceTime)
     : 'Sem referência');
-  renderTiming(data.connected ? data.timing : []);
+  renderTiming(data.connected ? data.timing : [], session.type === 'Corrida');
   renderHistory(data.connected ? data.history : [], data.best);
   renderTyres(car);
   show('fuel', Number.isFinite(car.fuel) ? number(car.fuel, 1) + ' kg' : '—');
-  show('fuelLaps', Number.isFinite(car.fuelLaps) ? number(car.fuelLaps, 1) + ' voltas estimadas' : 'Estimativa —');
+  show('fuelLaps', Number.isFinite(car.fuelLaps) ? number(car.fuelLaps, 1) + ' voltas · MFD' : 'MFD —');
   show('ers', Number.isFinite(car.ers) ? car.ers + '%' : '—');
   $('ersFill').style.width = (car.ers ?? 0) + '%';
   show('footerSource', mode === 'demo' ? 'Dados simulados' : 'F1 25 · UDP ' + (data.udpPort ?? 20777));
   if (mode === 'live') {
-    show('footerLink', data.connected && data.age !== null ? 'Último pacote · ' + data.age + ' ms' : 'Rádio local · EN-GB');
+    const stale = data.connected && data.quality ? [['timing', 'Tempos'], ['inputs', 'Pedais'], ['systems', 'Sistemas'], ['tyres', 'Desgaste']]
+      .filter(([key]) => !data.quality[key]).map(([, name]) => name) : [];
+    show('footerLink', stale.length ? 'Sem leitura recente · ' + stale.join(', ')
+      : data.connected && data.age !== null ? 'Idade do último UDP · ' + data.age + ' ms' : 'Rádio local · EN-GB');
   } else {
     show('footerLink', 'Rádio local · EN-GB');
   }

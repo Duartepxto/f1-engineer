@@ -99,10 +99,11 @@ test('aligns current and reference laps at the same physical distance', () => {
   assert.equal(sectors(state).length, 4);
   assert.equal(sampleAt(state.trace, 1, 'elapsed'), 91284);
   assert.equal(sampleAt(state.bestTrace, 1, 'elapsed'), 90742);
-  const trace = [{ x: 0.2, elapsed: 15000, gear: 5 }, { x: 0.4, elapsed: 35000, gear: 7 }];
-  assert.ok(Math.abs(sampleAt(trace, 0.3, 'elapsed') - 25000) < 0.001);
-  assert.equal(sampleAt(trace, 0.3, 'gear'), 5);
+  const trace = [{ x: 0.2, elapsed: 15000, gear: 5 }, { x: 0.204, elapsed: 15300, gear: 7 }];
+  assert.ok(Math.abs(sampleAt(trace, 0.202, 'elapsed') - 15150) < 0.001);
+  assert.equal(sampleAt(trace, 0.202, 'gear'), 5);
   assert.equal(sampleAt(trace, 0.7, 'elapsed'), null);
+  assert.equal(sampleAt([{ x: 0.2, elapsed: 15000 }, { x: 0.205, elapsed: 16000 }], 0.202, 'elapsed'), null);
 });
 
 test('reads official sector distances and correlates position and elapsed time with lap telemetry', () => {
@@ -128,9 +129,37 @@ test('reads official sector distances and correlates position and elapsed time w
   game.ingest(decode(motion));
   const state = game.snapshot();
   assert.deepEqual(sectors(state), [0, 0.3, 0.68, 1]);
-  assert.deepEqual(state.map, [[19, 31, 0.25]]);
+  assert.deepEqual(state.map, [[19, 31, 0.25, 100]]);
   assert.equal(state.trace[0].elapsed, 24000);
   assert.equal(state.trace[0].gear, 6);
+});
+
+test('does not combine mismatched frames and expires only the silent streams', () => {
+  const game = new Telemetry();
+  const session = packet(1, 753);
+  session[35] = 15;
+  session.writeUInt16LE(5000, 33);
+  game.ingest(decode(session));
+  const inputs = packet(6, 1352, { frame: 101 });
+  inputs.writeUInt16LE(280, 29 + 3 * 60);
+  game.ingest(decode(inputs));
+  const lap = packet(2, 1285, { frame: 100 });
+  const position = 29 + 3 * 57;
+  lap.writeFloatLE(1250, position + 20);
+  lap.writeUInt32LE(21000, position + 4);
+  lap[position + 33] = 2;
+  game.ingest(decode(lap));
+  assert.equal(game.snapshot().trace.length, 0);
+  lap.writeUInt32LE(101, 23);
+  game.ingest(decode(lap));
+  assert.equal(game.snapshot().trace[0].speed, 280);
+  const later = game.lastAt + 1100;
+  game.received.set(2, later - 20);
+  const state = game.snapshot(later);
+  assert.equal(state.active, true);
+  assert.equal(state.quality.inputs, false);
+  assert.equal(state.car.speed, undefined);
+  assert.equal(state.car.lap, 2);
 });
 
 test('uses the player team or custom livery from the participants packet', () => {

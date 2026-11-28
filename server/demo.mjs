@@ -5,8 +5,9 @@ const speedProfile = [
 ];
 
 function makeTrace(reference = false) {
-  const points = Array.from({ length: 361 }, (_, i) => {
-    const x = i / 360;
+  const segments = 600;
+  const points = Array.from({ length: segments + 1 }, (_, i) => {
+    const x = i / segments;
     const local = reference ? x + 0.005 * Math.sin(x * Math.PI * 4) : x;
     const index = local * (speedProfile.length - 1);
     const a = speedProfile[Math.floor(index)];
@@ -21,7 +22,7 @@ function makeTrace(reference = false) {
   });
   let elapsed = 0;
   points.forEach((point, i) => {
-    if (i) elapsed += 5891 / 360 / point.speed * 3600;
+    if (i) elapsed += 5891 / segments / point.speed * 3600;
     point.elapsed = elapsed;
   });
   const targetTime = reference ? 90742 : 91284;

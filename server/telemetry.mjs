@@ -139,11 +139,20 @@ const empty = () => ({
   alerts: [], lastLap: null, best: null, ahead: null,
 });
 
+const streams = { session: [1, 1800], timing: [2, 1000], inputs: [6, 1000], systems: [7, 1000], tyres: [10, 1500], motion: [0, 1000], setup: [5, 1800] };
+const liveFields = {
+  timing: ['lastLap', 'currentLap', 'gap', 'leaderGap', 'distance', 'position', 'lap', 'pit', 'pitStops', 'sector', 'invalid', 'drivingStatus', 'result'],
+  inputs: ['speed', 'throttle', 'brake', 'gear', 'rpm', 'drs', 'temp'],
+  systems: ['fuel', 'fuelLaps', 'maxRpm', 'compound', 'tyreAge', 'ers', 'flag'],
+  tyres: ['wear', 'wingDamage'],
+};
+
 export class Telemetry {
   data = empty();
   seen = new Map();
+  received = new Map();
+  frames = new Map();
   lastAt = 0;
-  lastDrivingAt = 0;
   alertId = 0;
   revision = 0;
   epoch = 0;
@@ -155,9 +164,10 @@ export class Telemetry {
     this.epoch++;
     this.data = empty();
     this.seen.clear();
+    this.received.clear();
+    this.frames.clear();
     this.names = [];
     this.lastAt = 0;
-    this.lastDrivingAt = 0;
     this.minFrame = null;
     this.lastTraceAt = 0;
     this.lastMapAt = 0;
@@ -165,11 +175,48 @@ export class Telemetry {
     this.bestTraceTime = null;
     this.bestTraceLap = null;
     this.wingWarning = false;
-    this.fuelWarning = false;
     this.pitWindowCall = false;
     this.invalidLap = null;
     this.traceLap = null;
     this.traceValid = null;
+  }
+
+  alignFrame(id, frame, player, value, now) {
+    const state = this.data;
+    const slot = this.frames.get(frame) ?? {};
+    if (id === 0) {
+      if (!value[player].every(Number.isFinite)) return;
+      state.mapCar = value[player];
+      slot.motion = value[player];
+    }
+    if (id === 2) slot.lap = value[player];
+    if (id === 6) slot.inputs = value;
+    this.frames.set(frame, slot);
+    if (this.frames.size > 64) this.frames.delete(this.frames.keys().next().value);
+    const lap = slot.lap;
+    const length = state.session.trackLength;
+    if (!length || !lap || lap.lap !== this.traceLap || lap.lap < 1 ||
+        !Number.isFinite(lap.distance) || lap.distance < 0 || !lap.currentLap) return;
+    const x = lap.distance / length;
+    if (x > 1) return;
+    const previous = state.trace.at(-1);
+    if (slot.inputs && now - this.lastTraceAt >= 95 &&
+        (!previous || (x > previous.x && lap.currentLap > previous.elapsed))) {
+      const { speed, throttle, brake, gear } = slot.inputs;
+      state.trace.push({ x, speed, throttle, brake, gear, elapsed: lap.currentLap });
+      this.lastTraceAt = now;
+      if (state.trace.length > 1600) state.trace.shift();
+    }
+    if (slot.motion && now - this.lastMapAt >= 140) {
+      const last = state.map.at(-1);
+      if (last && frame <= last[3]) return;
+      const [worldX, worldZ] = slot.motion;
+      if (!last || Math.hypot(worldX - last[0], worldZ - last[1]) > 2) {
+        state.map.push([worldX, worldZ, x, frame]);
+        if (state.map.length > 1800) state.map.shift();
+      }
+      this.lastMapAt = now;
+    }
   }
 
   alert(text, priority = 1) {
@@ -191,8 +238,8 @@ export class Telemetry {
     if (this.minFrame !== null && frame < this.minFrame) return;
     if (frame < this.seen.get(id)) return;
     this.seen.set(id, frame);
+    this.received.set(id, now);
     this.lastAt = now;
-    if (id === 2 || id === 6) this.lastDrivingAt = now;
     this.revision++;
     const state = this.data;
     if (id === 1) {
@@ -260,64 +307,41 @@ export class Telemetry {
       state.setup = value;
     } else if (id === 6) {
       Object.assign(state.car, value);
-      const { distance } = state.car;
-      if (now - this.lastTraceAt >= 95 && Number.isFinite(distance) && distance >= 0 && state.session.trackLength) {
-        const x = distance / state.session.trackLength;
-        if (x <= 1.02 && x >= (state.trace.at(-1)?.x ?? 0)) {
-          state.trace.push({
-            x, speed: value.speed, throttle: value.throttle, brake: value.brake, gear: value.gear,
-            elapsed: state.car.currentLap,
-          });
-          this.lastTraceAt = now;
-          if (state.trace.length > 1600) state.trace.shift();
-        }
-      }
     } else if (id === 7 || id === 10) {
       Object.assign(state.car, value);
-      if (id === 7 && state.session.type === 'Corrida' && state.session.totalLaps && state.car.lap &&
-          Number.isFinite(value.fuelLaps) && value.fuelLaps > 0) {
-        const margin = value.fuelLaps - (state.session.totalLaps - state.car.lap + 1);
-        if (margin < -0.55 && !this.fuelWarning) {
-          this.fuelWarning = true;
-          this.alert('Fuel is tight to the end. Save fuel where you can.', 2);
-        } else if (margin > 0.35) {
-          this.fuelWarning = false;
-        }
-      }
       if (id === 10 && value.wingDamage >= 25) {
         if (!this.wingWarning) this.alert('Front wing damage. Let me know how the balance feels.', 2);
         this.wingWarning = true;
       } else if (id === 10) {
         this.wingWarning = false;
       }
-    } else if (id === 0 && now - this.lastMapAt >= 140) {
-      const point = value[player];
-      const distance = state.car.distance;
-      if (point.every(Number.isFinite) && state.session.trackLength && Number.isFinite(distance) && distance >= 0) {
-        const progress = distance / state.session.trackLength;
-        const last = state.map.at(-1);
-        state.mapCar = point;
-        if (progress <= 1.02 && (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 2)) {
-          state.map.push([...point, progress]);
-          if (state.map.length > 1800) state.map.shift();
-        }
-      }
-      this.lastMapAt = now;
     } else if (id === 11) {
       state.best = value.best || null;
       state.history = value.laps;
     }
+    if (id === 0 || id === 2 || id === 6) this.alignFrame(id, frame, player, value, now);
   }
 
-  snapshot() {
-    const age = this.lastAt ? Date.now() - this.lastAt : null;
+  snapshot(now = Date.now()) {
+    const age = this.lastAt ? now - this.lastAt : null;
     const live = age !== null && age < 2200;
+    const quality = Object.fromEntries(Object.entries(streams).map(([key, [id, limit]]) =>
+      [key, now - (this.received.get(id) ?? -Infinity) < limit]));
+    const car = { ...this.data.car };
+    for (const [key, fields] of Object.entries(liveFields)) {
+      if (!quality[key]) fields.forEach((field) => delete car[field]);
+    }
+    const { session } = this.data;
     return {
-      ...this.data, bestTrace: this.bestTrace ?? [], bestTraceLap: this.bestTraceLap,
+      ...this.data, car, quality, timing: quality.timing ? this.data.timing : [],
+      ahead: quality.timing ? this.data.ahead : null, setup: quality.setup ? this.data.setup : null,
+      lastLap: quality.timing ? this.data.lastLap : null, mapCar: quality.motion ? this.data.mapCar : null,
+      traceValid: this.traceValid,
+      bestTrace: this.bestTrace ?? [], bestTraceLap: this.bestTraceLap,
       bestTraceTime: this.bestTraceTime, mode: 'live',
       connected: live, age, revision: this.revision, epoch: this.epoch,
-      active: live && Date.now() - this.lastDrivingAt < 2200 && Boolean(this.data.session.type) && !this.data.session.paused &&
-        !this.data.session.spectating && !this.data.session.finished,
+      active: live && quality.session && (quality.timing || quality.inputs) && Boolean(session.type) &&
+        !session.paused && !session.spectating && !session.finished,
     };
   }
 }

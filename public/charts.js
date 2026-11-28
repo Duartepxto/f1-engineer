@@ -3,7 +3,7 @@ export const channels = [
   { key: 'throttle', title: 'Acelerador', unit: '%', min: 0, max: 100, divisions: 2, weight: 1 },
   { key: 'brake', title: 'Travão', unit: '%', min: 0, max: 100, divisions: 2, weight: 1 },
   { key: 'gear', title: 'Mudança', unit: '', min: -1, max: 8, divisions: 3, weight: 0.8 },
-  { key: 'delta', title: 'Δ de tempo', unit: 's', divisions: 2, weight: 1 },
+  { key: 'delta', title: 'Δ estimado', unit: 's', divisions: 2, weight: 1 },
 ];
 
 const referenceColor = '#80c9e0';
@@ -35,6 +35,11 @@ function line(ctx, points) {
   points.forEach(([x, y], i) => { if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
 }
 
+function neighbouring(a, b) {
+  const elapsed = b.elapsed - a.elapsed;
+  return b.x > a.x && b.x - a.x <= 0.012 && Number.isFinite(elapsed) && elapsed > 0 && elapsed <= 500;
+}
+
 export function sampleAt(series, x, key) {
   if (!series.length || !Number.isFinite(x) || x < series[0].x || x > series.at(-1).x) return null;
   let lo = 0;
@@ -46,9 +51,10 @@ export function sampleAt(series, x, key) {
   }
   const a = series[lo];
   const b = series[hi];
-  if (!Number.isFinite(a[key])) return null;
-  if (x === a.x || a.x === b.x || key === 'gear') return x === b.x && Number.isFinite(b[key]) ? b[key] : a[key];
-  if (!Number.isFinite(b[key])) return null;
+  if (x === a.x) return Number.isFinite(a[key]) ? a[key] : null;
+  if (x === b.x) return Number.isFinite(b[key]) ? b[key] : null;
+  if (!Number.isFinite(a[key]) || !Number.isFinite(b[key]) || !neighbouring(a, b)) return null;
+  if (key === 'gear') return a[key];
   return a[key] + (b[key] - a[key]) * (x - a.x) / (b.x - a.x);
 }
 
@@ -74,12 +80,12 @@ function traceLine(ctx, series, key, px, py, stepped) {
     }
     const x = px(point.x);
     const y = py(value);
-    if (previous === null) ctx.moveTo(x, y);
+    if (!previous || !neighbouring(previous, point)) ctx.moveTo(x, y);
     else {
-      if (stepped) ctx.lineTo(x, previous);
+      if (stepped) ctx.lineTo(x, py(previous[key]));
       ctx.lineTo(x, y);
     }
-    previous = y;
+    previous = point;
   }
   ctx.stroke();
 }
@@ -99,9 +105,9 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
   const reference = state.bestTrace ?? [];
   const displayed = channels.filter((item) => visible.has(item.key));
   if (!displayed.length) return;
-  const delta = displayed.some((item) => item.key === 'delta') ? current.map(({ x, elapsed }) => {
+  const delta = state.traceValid !== false && displayed.some((item) => item.key === 'delta') ? current.map(({ x, elapsed }) => {
     const base = sampleAt(reference, x, 'elapsed');
-    return { x, delta: Number.isFinite(base) && Number.isFinite(elapsed) ? (elapsed - base) / 1000 : null };
+    return { x, elapsed, delta: Number.isFinite(base) && Number.isFinite(elapsed) ? (elapsed - base) / 1000 : null };
   }) : [];
   const extent = Math.max(0.25, ...delta.filter((point) => point.x >= range[0] && point.x <= range[1])
     .map((point) => Math.abs(point.delta ?? 0)));
@@ -214,12 +220,12 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
   }
 }
 
-function mapPoint(points, fraction) {
+function mapPoint(points, fraction, maxGap) {
   if (!Number.isFinite(fraction)) return null;
   for (let i = points.length - 1; i > 0; i--) {
     const a = points[i - 1];
     const b = points[i];
-    if (a[2] > fraction || b[2] < fraction || b[2] - a[2] > 0.13) continue;
+    if (a[2] > fraction || b[2] < fraction || b[2] - a[2] > maxGap) continue;
     const ratio = b[2] === a[2] ? 0 : (fraction - a[2]) / (b[2] - a[2]);
     return [a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio];
   }
@@ -231,6 +237,7 @@ export function drawMap(canvas, state, cursor, progress) {
   if (!surfaceInfo || state.map.length < 2) return;
   const { ctx, width, height } = surfaceInfo;
   const map = state.map;
+  const maxGap = state.mode === 'demo' ? 0.12 : 0.025;
   const xs = map.map((point) => point[0]);
   const ys = map.map((point) => point[1]);
   const minX = Math.min(...xs);
@@ -245,26 +252,26 @@ export function drawMap(canvas, state, cursor, progress) {
   ctx.beginPath();
   map.forEach((point, i) => {
     const xy = scale(point);
-    if (!i || Math.abs(point[2] - map[i - 1][2]) > 0.12) ctx.moveTo(...xy);
+    if (!i || Math.abs(point[2] - map[i - 1][2]) > maxGap) ctx.moveTo(...xy);
     else ctx.lineTo(...xy);
   });
   ctx.stroke();
   const cuts = sectors(state);
   cuts.slice(0, -1).forEach((from, i) => {
-    const point = mapPoint(map, (from + cuts[i + 1]) / 2);
+    const point = mapPoint(map, (from + cuts[i + 1]) / 2, maxGap);
     if (!point || cuts.length < 3) return;
     const [x, y] = scale(point);
     ctx.fillStyle = label;
     ctx.fillText('S' + (i + 1), clamp(x + 6, 0, width - 15), clamp(y - 7, 10, height - 4));
   });
-  const cursorPoint = mapPoint(map, cursor);
+  const cursorPoint = mapPoint(map, cursor, maxGap);
   if (cursorPoint) {
     const [x, y] = scale(cursorPoint);
     ctx.strokeStyle = referenceColor;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
   }
-  const car = state.mapCar ?? mapPoint(map, progress);
+  const car = state.mode === 'demo' ? mapPoint(map, progress, maxGap) : state.mapCar;
   if (car) {
     const [x, y] = scale(car);
     ctx.beginPath();

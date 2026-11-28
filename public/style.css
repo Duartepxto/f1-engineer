@@ -76,6 +76,7 @@ h1{font-size:clamp(25px,2.45vw,38px);line-height:1.04;letter-spacing:-.048em;fon
 .tag[data-state="idle"]{color:var(--muted)}
 .tag[data-state="red"]{color:var(--danger)}
 .tag[data-state="caution"]{color:var(--amber)}
+.tag[data-state="blue"]{color:var(--ref)}
 .map-info{display:flex;justify-content:space-between;align-items:baseline;gap:7px;padding:10px 9px 0}
 .map-info strong{font-size:12px}
 .map-info>span,.map-key{font:9px var(--mono);color:var(--muted)}

@@ -152,7 +152,7 @@ function localAnswer(question, state) {
   }
   if (/combustivel|gasolina|fuel/.test(q)) {
     return Number.isFinite(car.fuelLaps)
-      ? 'Fuel estimate, ' + car.fuelLaps.toFixed(1) + ' laps remaining.'
+      ? 'Fuel readout, ' + car.fuelLaps.toFixed(1) + ' laps on the MFD.'
       : 'No fuel estimate yet.';
   }
   if (/\bers\b|bateria|battery/.test(q)) return Number.isFinite(car.ers) ? 'Battery at ' + car.ers + ' per cent.' : 'No battery reading yet.';
@@ -184,7 +184,7 @@ async function askOpenCode(question, state, conversation) {
   const context = {
     simulated: state.mode === 'demo', session: session.type, weather: session.weather, lap: car.lap,
     totalLaps: session.totalLaps, safetyCar: session.safety, gamePitWindow: [session.idealPit, session.latestPit],
-    compound: car.compound, wear: car.wear, temperature: car.temp, fuelLaps: car.fuelLaps,
+    compound: car.compound, wear: car.wear, tyreSurfaceC: car.temp, fuelLapsMFD: car.fuelLaps,
     bestLapMs: best, recentValidLapsMs: history.filter((row) => row.valid).slice(-3).map((row) => row.time),
     gapAheadMs: car.gap, aheadLastLapMs: state.ahead?.lastLap, setup,
   };
@@ -192,7 +192,7 @@ async function askOpenCode(question, state, conversation) {
     'one or two short sentences, at most 30 words. Write numbers and units as they should sound aloud. ' +
     'Use natural, direct calls such as “Copy. Keep it up. Gap ahead, eight tenths.” ' +
     'Output plain speech only, without sound effects, speaker labels, formatting or tools. ' +
-    'Use the supplied telemetry and admit missing data. Never invent events, readings, positions or pit windows. ' +
+    'Use the supplied telemetry and admit missing data. Repeat the fuel lap reading as an MFD value, without inferring race-end fuel. Never invent events, readings, positions or pit windows. ' +
     'For setup suggest one reversible change to test. ' +
     JSON.stringify({ telemetry: context, previousRadio: conversation, question });
   const dir = await mkdtemp(join(tmpdir(), 'f1-engineer-'));

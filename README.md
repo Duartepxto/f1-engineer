@@ -14,6 +14,8 @@ Em **Painel → Acento → Equipa**, a app identifica o teu carro através do UD
 
 O gráfico alinha velocidade, acelerador, travão, mudança e delta pela distância. Move o cursor para ler as duas voltas e ver o ponto no mapa. Clica no gráfico para fixar a posição, usa as setas para percorrer a volta ou seleciona **Seguir** para voltar ao carro. Os controlos acima do gráfico ajustam o zoom.
 
+Em UDP ao vivo, o gráfico e a trajetória associam os pacotes pelo identificador de frame do jogo. O delta é uma estimativa à décima e fica em branco numa volta inválida ou perante lacunas no registo. O painel também esconde cada grupo de leituras quando os seus pacotes deixam de chegar e indica **UDP parcial**. Os tempos oficiais de volta mantêm a precisão do jogo. O valor de combustível em voltas é a leitura do MFD.
+
 ## Ligar ao jogo
 
 Ativa o UDP no F1 25, usa IP `127.0.0.1`, porta `20777`, formato `2025`, broadcast desligado e frequência inicial de 20 Hz. Seleciona **Ao vivo**. A app desenha o traçado à medida que percorres a pista. A referência do gráfico é a melhor volta válida com amostras suficientes registadas pela app. O melhor tempo no topo vem do histórico do jogo.

@@ -73,7 +73,7 @@
           <header class="panel-head"><h2 id="inspectorTitle">Leitura no cursor</h2><button id="follow" class="quiet-button" aria-pressed="true"><i class="icon" data-icon="locate"></i>Seguir</button></header>
           <div class="inspector-position"><strong id="inspectDistance">—</strong><span id="inspectSector">Setor —</span></div>
           <table class="readout"><thead><tr><th scope="col">Canal</th><th scope="col">Volta</th><th scope="col">Ref.</th></tr></thead><tbody id="channelReadout"></tbody></table>
-          <div class="inspect-delta"><span>Δ acumulado</span><strong id="inspectDelta">—</strong></div>
+          <div class="inspect-delta"><span title="Interpolado entre amostras comparáveis de duas voltas">Δ estimado</span><strong id="inspectDelta">—</strong></div>
         </section>
         <section class="panel car-panel" aria-labelledby="carTitle">
           <header class="panel-head"><h2 id="carTitle">Carro ao vivo</h2><span class="tyre-badge" id="compound"><i>M</i><span>MÉDIO</span></span></header>
@@ -87,7 +87,7 @@
       <section class="panel timing-panel" id="tempos">
         <header class="panel-head"><h2>Classificação</h2><span class="quiet-label" id="driverCount">6 pilotos</span></header>
         <div class="table-wrap">
-          <table><thead><tr><th scope="col">Pos.</th><th scope="col">Piloto</th><th scope="col">Dif. líder</th><th scope="col">Últ. volta</th></tr></thead><tbody id="timing"></tbody></table>
+          <table><thead><tr><th scope="col">Pos.</th><th scope="col">Piloto</th><th scope="col">Dif. líder (s)</th><th scope="col">Últ. volta</th></tr></thead><tbody id="timing"></tbody></table>
           <p id="timingEmpty" class="table-empty" hidden>À espera dos tempos do jogo.</p>
         </div>
       </section>
