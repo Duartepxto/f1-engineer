@@ -1,0 +1,113 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { fileURLToPath } from 'node:url';
+import manifest from '../package.json' with { type: 'json' };
+
+const { version } = manifest;
+const root = fileURLToPath(new URL('../', import.meta.url));
+const cache = join(root, 'tools/release-cache');
+const output = join(root, 'tools/release');
+const name = 'F1-Engineer-' + version + '-Windows-x64';
+const stageParent = join(cache, randomUUID());
+const stage = join(stageParent, name);
+const nodeVersion = '24.22.3';
+const openCodeVersion = '2.4.2';
+
+async function digest(path, algorithm, encoding) {
+  const hash = createHash(algorithm);
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  return hash.digest(encoding);
+}
+
+async function cached(url, filename, algorithm, expected, encoding = 'hex') {
+  const path = join(cache, filename);
+  if (await digest(path, algorithm, encoding).catch(() => '') === expected) return path;
+  console.log('A obter ' + filename);
+  const response = await fetch(url, { signal: AbortSignal.timeout(180000) });
+  if (!response.ok || !response.body) throw new Error('Download falhou: ' + filename + ' (' + response.status + ')');
+  const temp = path + '.' + randomUUID() + '.part';
+  try {
+    await pipeline(Readable.fromWeb(response.body), createWriteStream(temp, { flags: 'wx' }));
+    if (await digest(temp, algorithm, encoding) !== expected) throw new Error('Checksum inválido: ' + filename);
+    await rename(temp, path);
+    return path;
+  } finally { await rm(temp, { force: true }); }
+}
+
+function run(command, args, cwd = root) {
+  const result = spawnSync(command, args, { stdio: 'inherit', windowsHide: true, cwd });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(command + ' terminou com código ' + result.status);
+}
+
+async function build() {
+  await mkdir(stage, { recursive: true });
+  await mkdir(output, { recursive: true });
+  const archives = await Promise.all([
+    cached('https://nodejs.org/dist/v' + nodeVersion + '/node-v' + nodeVersion + '-win-x64.zip',
+      'node-v' + nodeVersion + '-win-x64.zip', 'sha256', 'e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f'),
+    cached('https://registry.npmjs.org/@opencode/cli-windows-x64-baseline/-/cli-windows-x64-baseline-' + openCodeVersion + '.tgz',
+      'opencode-windows-x64-baseline-' + openCodeVersion + '.tgz', 'sha512',
+      'j/vMPQ0g7DOemDv1s1cFva9KNfek1NTPJvNASB5h4KOrvCSldT0VDaCXHlYCcYP4jZXO3oEU3ZFvnVYvT3VPbg==', 'base64'),
+  ]);
+  const files = ['public', 'server', 'package.json', 'package-lock.json',
+    'Install-F1-Engineer.cmd', 'Install-Voice.ps1', 'Start-F1-Engineer.cmd', 'Setup-Radio.cmd',
+    'Ligar-F1-25.cmd', 'README.md'];
+  await Promise.all(files.map((entry) => cp(join(root, entry), join(stage, entry), { recursive: true })));
+  await mkdir(join(stage, 'scripts'), { recursive: true });
+  for (const script of ['launch-windows.mjs', 'install-windows.mjs', 'Configure-F1.ps1']) {
+    await cp(join(root, 'scripts', script), join(stage, 'scripts', script));
+  }
+  run('cmd.exe', ['/d', '/c', 'npm.cmd ci --omit=dev --ignore-scripts --no-audit --no-fund'], stage);
+
+  const unpackedNode = join(stageParent, 'node');
+  const unpackedOpenCode = join(stageParent, 'opencode');
+  await Promise.all([unpackedNode, unpackedOpenCode, join(stage, 'runtime/opencode')].map((path) => mkdir(path, { recursive: true })));
+  run('tar.exe', ['-xf', archives[0], '-C', unpackedNode]);
+  run('tar.exe', ['-xf', archives[1], '-C', unpackedOpenCode]);
+  const nodeBundle = join(unpackedNode, 'node-v' + nodeVersion + '-win-x64');
+  await cp(join(nodeBundle, 'node.exe'), join(stage, 'runtime/node.exe'));
+  await cp(join(nodeBundle, 'LICENSE'), join(stage, 'runtime/Node-LICENSE.txt'));
+  await cp(join(unpackedOpenCode, 'package/bin/opencode.exe'), join(stage, 'runtime/opencode/opencode.exe'));
+  try {
+    await cp(join(unpackedOpenCode, 'package/LICENSE'), join(stage, 'runtime/opencode/LICENSE'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const license = await fetch('https://raw.githubusercontent.com/anomalyco/opencode/v' + openCodeVersion + '/LICENSE', { signal: AbortSignal.timeout(12000) });
+    if (!license.ok) throw new Error('Licença do OpenCode indisponível: ' + license.status);
+    await writeFile(join(stage, 'runtime/opencode/LICENSE'), await license.text());
+  }
+  await writeFile(join(stage, 'INSTALAR.txt'), [
+    'F1 Engineer ' + version + ' (Windows x64)',
+    '',
+    '1. Extrai todos os ficheiros deste ZIP.',
+    '2. Abre Install-F1-Engineer.cmd. O atalho aparece no Ambiente de Trabalho.',
+    '3. Com o F1 25 fechado, abre Ligar-F1-25.cmd para configurar o UDP local.',
+    '   Se for a primeira vez que abres o jogo, arranca-o uma vez e fecha-o antes.',
+    '4. Abre o jogo, entra numa sessao e escolhe UDP ao vivo no F1 Engineer.',
+    '5. Nas Definicoes, usa Testar voz. O Big Pickle pode ser ativado no mesmo menu.',
+    '',
+    'A primeira instalacao da voz descarrega cerca de 285 MB. Depois funciona offline.',
+    'Podes repetir Setup-Radio.cmd se a transferencia for interrompida.',
+    'Manual UDP: 127.0.0.1, porta 20777, formato 2025, 20 Hz, broadcast desligado.',
+    'O OpenCode gratuito pode ter limites. O engenheiro local continua disponivel.',
+    '',
+  ].join('\r\n'));
+  const zip = join(output, name + '.zip');
+  run('tar.exe', ['-a', '-cf', zip, '-C', stageParent, name]);
+  const sha = await digest(zip, 'sha256', 'hex');
+  await writeFile(zip + '.sha256', sha + '  ' + name + '.zip\n');
+  console.log(zip);
+}
+
+try {
+  await build();
+} finally {
+  const stagePath = resolve(stageParent);
+  if (dirname(stagePath) === resolve(cache)) await rm(stagePath, { recursive: true, force: true });
+}

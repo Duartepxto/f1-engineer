@@ -5,6 +5,7 @@ import { extname, resolve } from 'node:path';
 import { Telemetry, decode } from './telemetry.mjs';
 import { capabilities, respond, synthesize, transcribe } from './engineer.mjs';
 import { cleanProfile } from './garage.mjs';
+import { default as manifest } from '../package.json' with { type: 'json' };
 import { chooseScenario, demoIncident, demoSnapshot } from './demo.mjs';
 
 const ip = '127.0.0.1';
@@ -76,7 +77,7 @@ const server = createServer(async (req, res) => {
     const route = url.pathname;
     if (req.method === 'GET') {
       if (route === '/api/state') return send(res, 200, stateFor(url.searchParams.get('mode')));
-      if (route === '/api/config') return send(res, 200, { ...capabilities(), udpPort });
+      if (route === '/api/config') return send(res, 200, { app: 'f1-engineer', version: manifest.version, ...capabilities(), udpPort, udpError });
       const icon = route.match(/^\/icons\/([a-z][a-z0-9-]{1,40})\.svg$/);
       const file = icon ? 'node_modules/lucide-static/icons/' + icon[1] + '.svg' : files.get(route);
       if (file) {
@@ -89,6 +90,14 @@ const server = createServer(async (req, res) => {
     }
     if (req.method !== 'POST') return send(res, 404, { error: 'Recurso indisponível.' });
     if (req.headers.origin !== origin) return send(res, 403, { error: 'Origem inválida.' });
+    if (route === '/api/stop') {
+      const token = process.env.F1_CONTROL_TOKEN;
+      if (!token || req.headers.authorization !== 'Bearer ' + token) return send(res, 403, { error: 'Acesso recusado.' });
+      send(res, 200, { stopped: true });
+      server.close();
+      setTimeout(() => process.exit(0), 150);
+      return;
+    }
     if (route === '/api/transcribe') {
       if (audioBusy) return send(res, 409, { error: 'Já estou a transcrever uma pergunta.' });
       audioBusy = true;

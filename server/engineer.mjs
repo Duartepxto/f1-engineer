@@ -9,12 +9,14 @@ import { radioLapTime } from './telemetry.mjs';
 import { performance, upgradeAnswer } from './garage.mjs';
 
 const run = promisify(execFile);
-const whisperExe = process.env.WHISPER_EXE || resolve('tools/whisper/whisper-cli.exe');
-const whisperModel = process.env.WHISPER_MODEL || resolve('tools/whisper/ggml-small-q5_1.bin');
-const piperExe = resolve('tools/piper/piper.exe');
-const piperModel = resolve('tools/piper/alan-v1.onnx');
+const dataDir = resolve(process.env.F1_DATA_DIR || 'tools');
+const whisperExe = process.env.WHISPER_EXE || join(dataDir, 'whisper/whisper-cli.exe');
+const whisperModel = process.env.WHISPER_MODEL || join(dataDir, 'whisper/ggml-small-q5_1.bin');
+const piperExe = join(dataDir, 'piper/piper.exe');
+const piperModel = join(dataDir, 'piper/alan-v1.onnx');
 const model = process.env.OPENCODE_FREE_MODEL ?? 'opencode/big-pickle';
 const installedCli = [
+  resolve('runtime/opencode/opencode.exe'),
   ...(process.env.PATH ?? '').split(delimiter).filter(Boolean).map((dir) => join(dir, 'opencode.exe')),
   process.env.APPDATA && join(process.env.APPDATA, 'npm', 'node_modules', '@opencode', 'cli', 'bin', 'opencode.exe'),
 ].find((candidate) => candidate && existsSync(candidate));
@@ -263,10 +265,12 @@ async function askOpenCode(question, state, conversation, profile) {
     JSON.stringify({ telemetry: context, previousRadio: conversation, question });
   const dir = await mkdtemp(join(tmpdir(), 'f1-engineer-'));
   try {
+    const environment = { ...process.env };
+    delete environment.F1_CONTROL_TOKEN;
     const work = run(executable, ['run', '--standalone', '--model', model, '--format', 'json', '--', prompt], {
       timeout: 18000, maxBuffer: 256_000, windowsHide: true, cwd: dir,
       env: {
-        ...process.env, OPENCODE_CONFIG_DIR: dir, OPENCODE_DISABLE_PROJECT_CONFIG: 'true',
+        ...environment, OPENCODE_CONFIG_DIR: dir, OPENCODE_DISABLE_PROJECT_CONFIG: 'true',
         OPENCODE_DISABLE_EXTERNAL_SKILLS: 'true',
         OPENCODE_CONFIG_CONTENT: JSON.stringify({
           permission: { '*': 'deny' },

@@ -4,9 +4,14 @@ Companheiro de corrida para o F1 25 no Windows. A app reúne telemetria, classif
 
 ## Arrancar no PC de secretária
 
-1. Clona este repositório no PC em que corres o jogo. Instala o Node.js 22.9 ou posterior.
-2. Abre `Start-F1-Engineer.cmd`. O painel abre numa janela dedicada do Edge quando disponível. Também podes correr `npm ci` e `npm start` e abrir `http://127.0.0.1:4785`.
-3. Arrasta a janela para o segundo monitor e ativa o ecrã inteiro na barra superior. Em **Editar**, arrasta qualquer módulo pelo cabeçalho e redimensiona-o pelo canto inferior direito. Os botões de mover e redimensionar também aceitam as setas. Em **Painel**, podes introduzir posição e tamanho, escolher módulos, canais e dados do cabeçalho, mudar o acento ou repor a configuração. A arrumação fica guardada neste browser. A simulação permite experimentar os modos de sessão e um Safety Car nas definições.
+1. No PC em que corres o jogo, descarrega e extrai o pacote **Windows x64** das [releases do repositório](https://github.com/Duartepxto/f1-engineer/releases).
+2. Abre `Install-F1-Engineer.cmd`. Instala na conta atual, cria o atalho **F1 Engineer** e prepara o rádio. O pacote inclui Node.js e OpenCode. A primeira preparação da voz necessita de internet.
+3. Fecha o jogo e abre `Ligar-F1-25.cmd` para configurar o UDP. O utilitário guarda uma cópia do XML original. Se o F1 25 ainda não tiver criado o ficheiro, abre o jogo uma vez e fecha-o, ou configura o UDP no menu do jogo.
+4. Abre o F1 Engineer pelo atalho e inicia uma sessão no jogo. Escolhe **UDP ao vivo**. A janela dedicada do Edge abre quando disponível.
+
+Para correr a partir do código, instala Node.js 22.9 ou posterior, abre `Start-F1-Engineer.cmd` ou corre `npm ci` e `npm start` e abre `http://127.0.0.1:4785`.
+
+Arrasta a janela para o segundo monitor e ativa o ecrã inteiro na barra superior. Em **Editar**, arrasta qualquer módulo pelo cabeçalho e redimensiona-o pelo canto inferior direito. Os botões de mover e redimensionar também aceitam as setas. Em **Painel**, podes introduzir posição e tamanho, escolher módulos, canais e dados do cabeçalho, mudar o acento ou repor a configuração. A arrumação fica guardada neste browser. A simulação permite experimentar os modos de sessão e um Safety Car nas definições.
 
 A grelha de secretária usa 24 colunas e 16 linhas. Em janelas estreitas, os módulos empilham para continuarem legíveis. As coordenadas guardadas voltam a aplicar-se quando alargas a janela.
 
@@ -44,7 +49,7 @@ Experimenta «How are the tyres?», «What’s the gap ahead?», «Should we box
 
 ## OpenCode (opcional)
 
-Instala a CLI v2 do OpenCode e confirma a disponibilidade com `opencode models --standalone`. A app procura a instalação no PATH e na pasta global do npm. Se necessário, copia `.env.example` para `.env` e indica o executável nativo em `OPENCODE_EXE`. Reinicia o serviço e ativa **Conversar com o Big Pickle** nas definições. O modelo inicial é `opencode/big-pickle`.
+O pacote Windows já inclui a CLI v2 do OpenCode. Em desenvolvimento, a app também procura a instalação no PATH e na pasta global do npm. Se necessário, indica o executável nativo em `OPENCODE_EXE` usando `.env` na cópia de desenvolvimento ou `%LOCALAPPDATA%\F1Engineer\settings.env` na app instalada. Reinicia o serviço e ativa **Conversar com o Big Pickle** nas definições. O modelo inicial é `opencode/big-pickle`.
 
 Com o Big Pickle ativo, as perguntas seguem em texto com as últimas quatro falas do diálogo e um resumo numérico da sessão. O áudio continua local. A disponibilidade da opção gratuita pode variar e a OpenCode indica que pode usar os dados para melhorar o Big Pickle. Perante demora, limite ou falha do fornecedor, entra a resposta local. O painel e os alertas de pista funcionam sem OpenCode.
 

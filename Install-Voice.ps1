@@ -1,6 +1,7 @@
+param([string]$TargetRoot = (Join-Path $PSScriptRoot 'tools'))
 $ErrorActionPreference = 'Stop'
-$target = Join-Path $PSScriptRoot 'tools/whisper'
-$piperTarget = Join-Path $PSScriptRoot 'tools/piper'
+$target = Join-Path $TargetRoot 'whisper'
+$piperTarget = Join-Path $TargetRoot 'piper'
 New-Item -ItemType Directory -Force -Path $target | Out-Null
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('f1-voice-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $scratch | Out-Null
