@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { cp, mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -63,14 +63,28 @@ async function build() {
   for (const script of ['launch-windows.mjs', 'install-windows.mjs', 'Configure-F1.ps1']) {
     await cp(join(root, 'scripts', script), join(stage, 'scripts', script));
   }
-  run('cmd.exe', ['/d', '/c', 'npm.cmd ci --omit=dev --ignore-scripts --no-audit --no-fund --prefer-offline'], stage);
+  const html = await readFile(join(stage, 'public/index.html'), 'utf8');
+  const iconNames = new Set([...html.matchAll(/data-icon="([a-z0-9-]+)"/g)].map((match) => match[1]));
+  for (const icon of ['activity', 'minimize', 'maximize', 'volume-x', 'volume-2']) iconNames.add(icon);
+  const assets = [
+    '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+    '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
+    '@fontsource-variable/inter/LICENSE', '@fontsource/ibm-plex-mono/LICENSE', 'lucide-static/LICENSE',
+    ...Array.from(iconNames, (icon) => 'lucide-static/icons/' + icon + '.svg'),
+  ];
+  for (const file of assets) {
+    const destination = join(stage, 'node_modules', file);
+    await mkdir(dirname(destination), { recursive: true });
+    await cp(join(root, 'node_modules', file), destination);
+  }
 
   const unpackedNode = join(stageParent, 'node');
   const unpackedOpenCode = join(stageParent, 'opencode');
   await Promise.all([unpackedNode, unpackedOpenCode, join(stage, 'runtime/opencode')].map((path) => mkdir(path, { recursive: true })));
-  run('tar.exe', ['-xf', archives[0], '-C', unpackedNode]);
+  const nodeEntry = 'node-v' + nodeVersion + '-win-x64';
+  run('tar.exe', ['-xf', archives[0], '-C', unpackedNode, nodeEntry + '/node.exe', nodeEntry + '/LICENSE']);
   run('tar.exe', ['-xf', archives[1], '-C', unpackedOpenCode]);
-  const nodeBundle = join(unpackedNode, 'node-v' + nodeVersion + '-win-x64');
+  const nodeBundle = join(unpackedNode, nodeEntry);
   await cp(join(nodeBundle, 'node.exe'), join(stage, 'runtime/node.exe'));
   await cp(join(nodeBundle, 'LICENSE'), join(stage, 'runtime/Node-LICENSE.txt'));
   await cp(join(unpackedOpenCode, 'package/bin/opencode.exe'), join(stage, 'runtime/opencode/opencode.exe'));
