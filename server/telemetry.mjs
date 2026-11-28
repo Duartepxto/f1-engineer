@@ -1,0 +1,267 @@
+const HEADER = 29;
+const PACKET_SIZES = [1349, 753, 1285, 45, 1284, 1133, 1352, 1239, 1042, 954, 1041, 1460];
+const tracks = {
+  0: 'Albert Park', 2: 'Shanghai', 3: 'Bahrain', 4: 'Barcelona', 5: 'Monaco',
+  6: 'Montréal', 7: 'Silverstone', 9: 'Hungaroring', 10: 'Spa-Francorchamps',
+  11: 'Monza', 12: 'Suzuka', 13: 'Yas Marina', 14: 'Austin', 15: 'Interlagos',
+  16: 'Red Bull Ring', 17: 'Singapura', 19: 'México', 20: 'Baku', 26: 'Zandvoort',
+  27: 'Imola', 29: 'Jeddah', 30: 'Miami', 31: 'Las Vegas', 32: 'Lusail',
+};
+const compounds = { 7: 'Intermédio', 8: 'Chuva', 16: 'Macio', 17: 'Médio', 18: 'Duro' };
+const wheels = [2, 3, 0, 1]; // EA order is RL, RR, FL, FR.
+export const validNumber = (value) => Number.isFinite(value) ? value : null;
+const pct = (value) => Number.isFinite(value) ? Math.round(Math.max(0, Math.min(100, value))) : null;
+const sessionName = (type) => {
+  if (type >= 1 && type <= 4) return 'Treino';
+  if (type >= 5 && type <= 14) return 'Qualificação';
+  if (type >= 15 && type <= 17) return 'Corrida';
+  return type === 18 ? 'Contrarrelógio' : 'Sessão';
+};
+const atEachCar = (start, stride, read) => Array.from({ length: 22 }, (_, i) => read(start + i * stride, i));
+
+export function decode(packet) {
+  if (packet.length < HEADER || packet.readUInt16LE(0) !== 2025 || packet[5] !== 1) return null;
+  const id = packet[6];
+  const player = packet[27];
+  if (!PACKET_SIZES[id] || packet.length !== PACKET_SIZES[id] || player >= 22) return null;
+  const u16 = (p) => packet.readUInt16LE(p);
+  const u32 = (p) => packet.readUInt32LE(p);
+  const f32 = (p) => validNumber(packet.readFloatLE(p));
+  const name = (p) => packet.toString('utf8', p, p + 32).split('\0')[0].trim();
+  const base = { id, uid: packet.readBigUInt64LE(7).toString(), frame: u32(23), player };
+  let value;
+  let p;
+  switch (id) {
+    case 0:
+      value = atEachCar(HEADER, 60, (o) => [f32(o), f32(o + 8)]);
+      break;
+    case 1:
+      value = {
+        type: sessionName(packet[35]), track: tracks[packet[36]] ?? 'Circuito ' + packet[36],
+        trackId: packet[36], trackLength: u16(33), totalLaps: packet[32], secondsLeft: u16(38),
+        trackTemp: packet.readInt8(30), airTemp: packet.readInt8(31), weather: packet[29],
+        paused: Boolean(packet[43]), spectating: Boolean(packet[44]), safety: packet[153],
+        network: Boolean(packet[154]), idealPit: packet[682], latestPit: packet[683], rejoin: packet[684],
+      };
+      break;
+    case 2:
+      value = atEachCar(HEADER, 57, (o) => ({
+        lastLap: u32(o), currentLap: u32(o + 4), gap: u16(o + 14) + packet[o + 16] * 60000,
+        leaderGap: u16(o + 17) + packet[o + 19] * 60000, distance: f32(o + 20),
+        position: packet[o + 32], lap: packet[o + 33], pit: packet[o + 34], sector: packet[o + 36] + 1,
+        invalid: Boolean(packet[o + 37]), result: packet[o + 45],
+      }));
+      break;
+    case 3:
+      value = { code: packet.toString('ascii', 29, 33), data: Array.from(packet.subarray(33)) };
+      break;
+    case 4:
+      value = atEachCar(30, 57, (o) => ({ name: name(o + 7), number: packet[o + 5] }));
+      break;
+    case 5:
+      p = HEADER + player * 50;
+      value = {
+        frontWing: packet[p], rearWing: packet[p + 1], differentialOn: packet[p + 2],
+        differentialOff: packet[p + 3], frontSuspension: packet[p + 20], rearSuspension: packet[p + 21],
+        frontAntiRoll: packet[p + 22], rearAntiRoll: packet[p + 23], brakeBias: packet[p + 27],
+      };
+      break;
+    case 6:
+      p = HEADER + player * 60;
+      value = {
+        speed: u16(p), throttle: pct(f32(p + 2) * 100), brake: pct(f32(p + 10) * 100),
+        gear: packet.readInt8(p + 15), rpm: u16(p + 16), drs: Boolean(packet[p + 18]),
+        temp: wheels.map((w) => packet[p + 30 + w]),
+      };
+      break;
+    case 7:
+      p = HEADER + player * 55;
+      value = {
+        fuel: f32(p + 5), fuelLaps: f32(p + 13), maxRpm: u16(p + 17),
+        compound: compounds[packet[p + 26]] ?? null, tyreAge: packet[p + 27],
+        ers: f32(p + 37) === null ? null : pct(f32(p + 37) / 40000),
+        flag: packet.readInt8(p + 28),
+      };
+      break;
+    case 10:
+      p = HEADER + player * 46;
+      value = { wear: wheels.map((w) => pct(f32(p + w * 4))), wingDamage: Math.max(packet[p + 28], packet[p + 29]) };
+      break;
+    case 11: {
+      if (packet[29] !== player) return null;
+      const best = packet[32];
+      value = {
+        best: best >= 1 && best <= 100 ? u32(36 + (best - 1) * 14) : null,
+        laps: Array.from({ length: Math.min(packet[30], 100) }, (_, i) => {
+          const offset = 36 + i * 14;
+          return { lap: i + 1, time: u32(offset), valid: Boolean(packet[offset + 13] & 1) };
+        }).filter((lap) => lap.time > 0),
+      };
+      break;
+    }
+    default:
+      return null;
+  }
+  return { ...base, value };
+}
+
+export function lapTime(ms) {
+  if (!ms || ms < 0) return '—';
+  return Math.floor(ms / 60000) + ':' + (ms % 60000 / 1000).toFixed(3).padStart(6, '0');
+}
+
+const empty = () => ({
+  session: {}, car: {}, timing: [], trace: [], map: [], history: [],
+  alerts: [], lastLap: null, best: null, ahead: null,
+});
+
+export class Telemetry {
+  data = empty();
+  seen = new Map();
+  lastAt = 0;
+  lastDrivingAt = 0;
+  alertId = 0;
+  revision = 0;
+  epoch = 0;
+  retiredUids = new Set();
+  names = [];
+
+  reset(uid) {
+    this.uid = uid;
+    this.epoch++;
+    this.data = empty();
+    this.seen.clear();
+    this.names = [];
+    this.lastAt = 0;
+    this.lastDrivingAt = 0;
+    this.minFrame = null;
+    this.lastTraceAt = 0;
+    this.lastMapAt = 0;
+    this.bestTrace = [];
+    this.bestTraceTime = null;
+    this.wingWarning = false;
+    this.traceLap = null;
+    this.traceValid = null;
+  }
+
+  alert(text, priority = 1) {
+    const now = Date.now();
+    if (this.data.alerts.some((a) => a.text === text && now - a.at < 12000)) return;
+    this.data.alerts.unshift({ id: ++this.alertId, text, priority, at: now });
+    this.data.alerts.length = Math.min(this.data.alerts.length, 12);
+  }
+
+  ingest(packet) {
+    const { id, uid, frame, player, value } = packet;
+    const now = Date.now();
+    if (uid !== this.uid) {
+      if (this.retiredUids.has(uid)) return;
+      if (this.uid !== undefined) this.retiredUids.add(this.uid);
+      if (this.retiredUids.size > 32) this.retiredUids.delete(this.retiredUids.values().next().value);
+      this.reset(uid);
+    }
+    if (this.minFrame !== null && frame < this.minFrame) return;
+    if (frame < this.seen.get(id)) return;
+    this.seen.set(id, frame);
+    this.lastAt = now;
+    if (id === 2 || id === 6) this.lastDrivingAt = now;
+    this.revision++;
+    const state = this.data;
+    if (id === 1) {
+      if (value.safety !== state.session.safety && (value.safety === 1 || value.safety === 2)) {
+        this.alert(value.safety === 1 ? 'Safety Car em pista.' : 'Safety Car Virtual.', 3);
+      }
+      state.session = { ...value, finished: state.session.finished };
+    } else if (id === 2) {
+      const me = value[player];
+      const previousLap = state.car.lap;
+      Object.assign(state.car, me);
+      state.lastLap = me.lastLap || null;
+      if (this.traceLap !== null && this.traceLap !== me.lap) {
+        if (me.lap === this.traceLap + 1 && this.traceValid && state.trace.length > 30) {
+          const lastDistance = state.trace.at(-1).x;
+          const bestTraceTime = this.bestTraceTime ?? Infinity;
+          if (lastDistance > 0.85 && me.lastLap > 0 && me.lastLap < bestTraceTime) {
+            this.bestTrace = state.trace;
+            this.bestTraceTime = me.lastLap;
+          }
+        }
+        state.trace = [];
+      }
+      this.traceLap = me.lap;
+      this.traceValid = !me.invalid;
+      const entries = value.map((row, i) => ({
+        ...row, me: i === player, name: this.names[i]?.name || (i === player ? 'Piloto' : 'Carro ' + (i + 1)),
+      })).filter((row) => row.position > 0 && row.result >= 2).sort((a, b) => a.position - b.position);
+      state.timing = entries;
+      state.ahead = entries.find((row) => row.position === me.position - 1) ?? null;
+      if (previousLap && me.lap > previousLap && me.lastLap && state.session.type !== 'Corrida') {
+        this.alert('Última volta: ' + lapTime(me.lastLap) + '.', 1);
+      }
+    } else if (id === 3) {
+      if (value.code === 'FLBK') {
+        this.reset(uid);
+        this.minFrame = frame;
+        this.lastAt = now;
+      }
+      if (value.code === 'SEND') state.session = { ...state.session, finished: true };
+      if (value.code === 'SSTA') state.session = { ...state.session, finished: false };
+      if (value.code === 'RDFL') this.alert('Bandeira vermelha.', 3);
+      if (value.code === 'PENA' && value.data[2] === player) {
+        const seconds = value.data[4];
+        this.alert(seconds ? 'Penalização de ' + seconds + ' segundos.' : 'Recebeste uma penalização. Consulta o jogo.', 3);
+      }
+      if (value.code === 'SCAR' && value.data[1] === 0) {
+        if (value.data[0] === 1) this.alert('Safety Car em pista.', 3);
+        if (value.data[0] === 2) this.alert('Safety Car Virtual.', 3);
+      }
+    } else if (id === 4) {
+      this.names = value;
+    } else if (id === 5) {
+      state.setup = value;
+    } else if (id === 6) {
+      Object.assign(state.car, value);
+      const { distance } = state.car;
+      if (now - this.lastTraceAt >= 95 && distance >= 0 && state.session.trackLength) {
+        const x = distance / state.session.trackLength;
+        if (x <= 1.02 && x >= (state.trace.at(-1)?.x ?? 0)) {
+          state.trace.push({ x, speed: value.speed, throttle: value.throttle, brake: value.brake });
+          this.lastTraceAt = now;
+          if (state.trace.length > 1600) state.trace.shift();
+        }
+      }
+    } else if (id === 7 || id === 10) {
+      Object.assign(state.car, value);
+      if (id === 10 && value.wingDamage >= 25) {
+        if (!this.wingWarning) this.alert('Danos na asa dianteira. Confirma o equilíbrio do carro.', 2);
+        this.wingWarning = true;
+      } else if (id === 10) {
+        this.wingWarning = false;
+      }
+    } else if (id === 0 && now - this.lastMapAt >= 140) {
+      const point = value[player];
+      if (point.every(Number.isFinite)) {
+        const last = state.map.at(-1);
+        if (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > 2) {
+          state.map.push(point);
+          if (state.map.length > 1300) state.map.shift();
+        }
+      }
+      this.lastMapAt = now;
+    } else if (id === 11) {
+      state.best = value.best || null;
+      state.history = value.laps;
+    }
+  }
+
+  snapshot() {
+    const age = this.lastAt ? Date.now() - this.lastAt : null;
+    const live = age !== null && age < 2200;
+    return {
+      ...this.data, bestTrace: this.bestTrace ?? [], mode: 'live',
+      connected: live, age, revision: this.revision, epoch: this.epoch,
+      active: live && Date.now() - this.lastDrivingAt < 2200 && Boolean(this.data.session.type) && !this.data.session.paused &&
+        !this.data.session.spectating && !this.data.session.finished,
+    };
+  }
+}

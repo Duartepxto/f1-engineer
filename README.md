@@ -1,0 +1,39 @@
+# F1 Engineer
+
+Companheiro de corrida para o F1 25 no Windows. A app reúne telemetria, classificação e rádio num painel para o segundo monitor.
+
+## Arrancar no PC de secretária
+
+1. Clona este repositório no PC em que corres o jogo. Instala o Node.js 22.9 ou posterior.
+2. Abre `Start-F1-Engineer.cmd`. O painel abre numa janela dedicada do Edge quando disponível. Também podes correr `npm ci` e `npm start` e abrir `http://127.0.0.1:4785`.
+3. Arrasta a janela para o segundo monitor. A simulação permite experimentar os canais do gráfico, os modos de sessão e um Safety Car. Acede aos dois últimos nas definições.
+
+## Ligar ao jogo
+
+Ativa o UDP no F1 25, usa IP `127.0.0.1`, porta `20777`, formato `2025`, broadcast desligado e frequência inicial de 20 Hz. Seleciona **Ao vivo**. A app desenha o traçado à medida que percorres a pista. A referência do gráfico é a melhor volta válida com amostras suficientes registadas pela app. O melhor tempo no topo vem do histórico do jogo.
+
+Se a porta estiver em uso, define `UDP_PORT` num ficheiro `.env` e atualiza o jogo. O painel sinaliza a receção do formato UDP 2026 e indica como mudar para 2025. A perda do sinal suspende a voz e limpa os valores no painel.
+
+[Especificação oficial da EA](https://forums.ea.com/blog/f1-games-game-info-hub-en/ea-sports%E2%84%A2-f1%C2%AE25-2026-season-pack-udp-specification/12187347)
+
+## Rádio offline
+
+Abre `Setup-Radio.cmd` na pasta do projeto no Windows x64. O instalador verifica os ficheiros e descarrega cerca de 285 MB, incluindo **Whisper Small quantizado** para transcrição e **Piper Tugão** para voz PT-PT. Depois de instalados, os dois funcionam offline. A app também consegue usar uma voz PT-PT local disponibilizada pelo browser quando o Piper está ausente.
+
+Abre as definições para testar a voz e liga o som. Clica no microfone para começar a gravar e clica de novo para terminar. Também podes escrever no campo do rádio. O áudio gravado segue apenas para o serviço local e o ficheiro temporário é eliminado depois da transcrição. O botão do microfone funciona na janela da app.
+
+Experimenta «Como estão os pneus?», «Qual é o ritmo do carro à frente?», «Vale a pena parar agora?» ou, em treino, «O carro subvira a meio de curvas rápidas». Os conselhos de paragem usam a janela indicada pelo jogo. Os ajustes de setup são propostas para testar manualmente.
+
+[Whisper.cpp](https://github.com/ggml-org/whisper.cpp) · [Piper Tugão](https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_PT/tug%C3%A3o/medium)
+
+## OpenCode (opcional)
+
+Instala a CLI v2 do OpenCode e confirma a disponibilidade com `opencode models --standalone`. A app procura a instalação no PATH e na pasta global do npm. Se necessário, copia `.env.example` para `.env` e indica o executável nativo em `OPENCODE_EXE`. Reinicia o serviço e ativa a opção nas definições da app. O modelo inicial é `opencode/hy4-flash-free`. Podes usar `OPENCODE_FREE_MODEL` para selecionar `opencode/beam-free` ou `opencode/mimo-v2.6-flash-free`.
+
+Apenas as perguntas abertas podem seguir para o modelo, em texto e com um resumo numérico da sessão. Perante demora, limite ou falha do fornecedor, entra a resposta local. O painel, o rádio prioritário e as perguntas suportadas localmente funcionam sem OpenCode.
+
+[Modelos e preços do OpenCode](https://opencode.ai/docs/console/models/)
+
+## Testes
+
+`npm test` valida descodificação UDP, mudança de sessão, flashback, prioridade do rádio e respostas do engenheiro. Para validar com o jogo real, percorre uma volta em treino, confirma os pneus e tempos, muda de sessão e verifica o aviso de perda de sinal quando desativas o UDP.
