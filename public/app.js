@@ -213,6 +213,7 @@ function render(data) {
   }
   if (heard.size > 100) heard = new Set(data.alerts.map((a) => a.id));
   state = data;
+  layout.setTeam(data.connected ? data.teamTheme : null);
   const { session } = data;
   const car = data.connected ? data.car : {};
   const activeSession = data.connected && Boolean(session.type);

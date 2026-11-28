@@ -8,6 +8,11 @@ const tracks = {
   27: 'Imola', 29: 'Jeddah', 30: 'Miami', 31: 'Las Vegas', 32: 'Lusail',
 };
 const compounds = { 7: 'Intermédio', 8: 'Chuva', 16: 'Macio', 17: 'Médio', 18: 'Duro' };
+const teamAccents = [
+  ['Mercedes', '#27f4d2'], ['Ferrari', '#ff535a'], ['Red Bull Racing', '#6692ff'],
+  ['Williams', '#4bb3ff'], ['Aston Martin', '#43be9c'], ['Alpine', '#ff8bc4'],
+  ['Racing Bulls', '#83a5ff'], ['Haas', '#e3e5ed'], ['McLaren', '#ff9f42'], ['Sauber', '#65e66e'],
+];
 const wheels = [2, 3, 0, 1]; // EA order is RL, RR, FL, FR.
 export const validNumber = (value) => Number.isFinite(value) ? value : null;
 const pct = (value) => Number.isFinite(value) ? Math.round(Math.max(0, Math.min(100, value))) : null;
@@ -18,6 +23,17 @@ const sessionName = (type) => {
   return type === 18 ? 'Contrarrelógio' : 'Sessão';
 };
 const atEachCar = (start, stride, read) => Array.from({ length: 22 }, (_, i) => read(start + i * stride, i));
+
+function participantTheme(teamId, colours) {
+  const team = teamAccents[teamId >= 185 && teamId <= 194 ? teamId - 185 : teamId];
+  if (team) return { name: team[0], color: team[1] };
+  // Prefer a visible livery detail over a nearly black or neutral base coat.
+  const livery = colours.find((rgb) => Math.max(...rgb) >= 150 && Math.max(...rgb) - Math.min(...rgb) >= 45)
+    ?? colours.find((rgb) => Math.max(...rgb) >= 100);
+  if (!livery) return null;
+  const color = '#' + livery.map((component) => component.toString(16).padStart(2, '0')).join('');
+  return { name: teamId === 104 ? 'My Team' : 'Pintura do carro', color };
+}
 
 export function decode(packet) {
   if (packet.length < HEADER || packet.readUInt16LE(0) !== 2025 || packet[5] !== 1) return null;
@@ -58,7 +74,11 @@ export function decode(packet) {
       value = { code: packet.toString('ascii', 29, 33), data: Array.from(packet.subarray(33)) };
       break;
     case 4:
-      value = atEachCar(30, 57, (o) => ({ name: name(o + 7), number: packet[o + 5] }));
+      value = atEachCar(30, 57, (o) => {
+        const colours = Array.from({ length: Math.min(packet[o + 44], 4) }, (_, i) =>
+          Array.from(packet.subarray(o + 45 + i * 3, o + 48 + i * 3)));
+        return { name: name(o + 7), number: packet[o + 5], theme: packet[29] ? participantTheme(packet[o + 3], colours) : null };
+      });
       break;
     case 5:
       p = HEADER + player * 50;
@@ -235,6 +255,7 @@ export class Telemetry {
       }
     } else if (id === 4) {
       this.names = value;
+      state.teamTheme = value[player]?.theme ?? null;
     } else if (id === 5) {
       state.setup = value;
     } else if (id === 6) {

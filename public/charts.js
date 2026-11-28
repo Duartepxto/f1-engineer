@@ -89,6 +89,7 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
   if (!surfaceInfo) return;
   const { ctx, width, height } = surfaceInfo;
   const primary = currentColor(canvas);
+  const teamTheme = document.documentElement.dataset.accent === 'team';
   const left = margins.left;
   const right = width - margins.right;
   const top = margins.top;
@@ -177,7 +178,9 @@ export function drawTrace(canvas, state, { cursor, range, visible }) {
     if (channel.key !== 'delta') {
       ctx.strokeStyle = referenceColor;
       ctx.lineWidth = 1.05;
+      if (teamTheme) ctx.setLineDash([4, 2]);
       traceLine(ctx, reference, channel.key, px, py, channel.key === 'gear');
+      ctx.setLineDash([]);
     }
     ctx.strokeStyle = primary;
     ctx.lineWidth = 1.45;

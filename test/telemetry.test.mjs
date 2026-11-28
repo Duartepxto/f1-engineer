@@ -132,3 +132,20 @@ test('reads official sector distances and correlates position and elapsed time w
   assert.equal(state.trace[0].elapsed, 24000);
   assert.equal(state.trace[0].gear, 6);
 });
+
+test('uses the player team or custom livery from the participants packet', () => {
+  const game = new Telemetry();
+  const participants = packet(4, 1284);
+  const slot = 30 + 3 * 57;
+  participants[29] = 4;
+  participants[slot + 3] = 8;
+  game.ingest(decode(participants));
+  assert.deepEqual(game.snapshot().teamTheme, { name: 'McLaren', color: '#ff9f42' });
+  participants[slot + 3] = 104;
+  participants[slot + 44] = 2;
+  participants.set([2, 4, 8, 56, 174, 90], slot + 45);
+  game.ingest(decode(participants));
+  assert.deepEqual(game.snapshot().teamTheme, { name: 'My Team', color: '#38ae5a' });
+  game.ingest(decode(packet(1, 753, { uid: 18n })));
+  assert.equal(game.snapshot().teamTheme, undefined);
+});

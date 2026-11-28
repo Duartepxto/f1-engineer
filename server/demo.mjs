@@ -93,6 +93,7 @@ export function demoSnapshot() {
   };
   return {
     mode: 'demo', connected: true, active: true, age: null, epoch,
+    teamTheme: { name: 'McLaren (simulação)', color: '#ff9f42' },
     session: {
       type: scenario, track: 'Silverstone', totalLaps: scenario === 'Corrida' ? 26 : 0, trackLength: 5891,
       airTemp: 24, trackTemp: 36, weather: 0, safety: safety ? 1 : 0, sectors: [1708, 4006],

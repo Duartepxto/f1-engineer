@@ -1,7 +1,7 @@
 const COLUMNS = 24;
 const ROWS = 16;
 const STORAGE = 'f1-dashboard-v3';
-const accents = new Set(['red', 'amber', 'ice']);
+const accents = new Set(['red', 'amber', 'ice', 'team']);
 const metrics = [
   ['position', 'Posição'], ['lap', 'Volta'], ['best', 'Melhor volta'],
   ['last', 'Última volta'], ['gap', 'Intervalo à frente'],
@@ -17,6 +17,21 @@ const definitions = [
 ];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const integer = (value, fallback) => Number.isFinite(value) ? Math.round(value) : fallback;
+
+function readableAccent(color) {
+  if (!/^#[0-9a-f]{6}$/i.test(color ?? '')) return null;
+  const rgb = color.slice(1).match(/../g).map((byte) => parseInt(byte, 16));
+  const luminance = (values) => values.reduce((total, value, i) => {
+    const s = value / 255;
+    const linear = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    return total + linear * [0.2126, 0.7152, 0.0722][i];
+  }, 0);
+  let adjusted = rgb;
+  for (let fraction = 0.1; luminance(adjusted) < 0.34; fraction += 0.1) {
+    adjusted = rgb.map((v) => Math.round(v + (255 - v) * fraction));
+  }
+  return 'rgb(' + adjusted.join(', ') + ')';
+}
 
 function constrain(id, rectangle, fallback) {
   const minWidth = id === 'trace' ? 7 : 4;
@@ -66,9 +81,23 @@ export function mountLayout(channels, redraw) {
   let editing = false;
   let selected = 'trace';
   let drag = null;
+  let team;
 
   function save() {
     localStorage.setItem(STORAGE, JSON.stringify(saved));
+  }
+
+  function paintAccent() {
+    const root = document.documentElement;
+    root.dataset.accent = saved.accent;
+    const status = $('teamAccentStatus');
+    status.hidden = saved.accent !== 'team';
+    root.style.removeProperty('--team-accent');
+    if (saved.accent === 'team') {
+      status.textContent = team?.name ?? 'À espera da equipa';
+      const accent = readableAccent(team?.color);
+      if (accent) root.style.setProperty('--team-accent', accent);
+    }
   }
 
   function place(panel, item) {
@@ -80,7 +109,7 @@ export function mountLayout(channels, redraw) {
   }
 
   function paint() {
-    document.documentElement.dataset.accent = saved.accent;
+    paintAccent();
     $('layoutAccent').value = saved.accent;
     for (const [id] of metrics) $(id).parentElement.hidden = !saved.metrics.includes(id);
     for (const item of saved.modules) {
@@ -321,5 +350,12 @@ export function mountLayout(channels, redraw) {
     redraw();
   });
   paint();
-  return { get channels() { return saved.channels; } };
+  return {
+    get channels() { return saved.channels; },
+    setTeam(next) {
+      if (team?.name === next?.name && team?.color === next?.color) return;
+      team = next;
+      paintAccent();
+    },
+  };
 }

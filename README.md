@@ -10,6 +10,8 @@ Companheiro de corrida para o F1 25 no Windows. A app reúne telemetria, classif
 
 A grelha de secretária usa 24 colunas e 16 linhas. Em janelas estreitas, os módulos empilham para continuarem legíveis. As coordenadas guardadas voltam a aplicar-se quando alargas a janela.
 
+Em **Painel → Acento → Equipa**, a app identifica o teu carro através do UDP e aplica um acento da equipa. Em My Team e noutras pinturas, usa uma das cores fornecidas pelo jogo, quando disponível. Na simulação podes ver o exemplo McLaren.
+
 O gráfico alinha velocidade, acelerador, travão, mudança e delta pela distância. Move o cursor para ler as duas voltas e ver o ponto no mapa. Clica no gráfico para fixar a posição, usa as setas para percorrer a volta ou seleciona **Seguir** para voltar ao carro. Os controlos acima do gráfico ajustam o zoom.
 
 ## Ligar ao jogo
