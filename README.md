@@ -6,10 +6,12 @@ Companheiro de corrida para o F1 25 no Windows. A app reúne telemetria, classif
 
 1. No PC em que corres o jogo, descarrega e extrai o pacote **Windows x64** das [releases do repositório](https://github.com/Duartepxto/f1-engineer/releases).
 2. Abre `Install-F1-Engineer.cmd`. Instala na conta atual, cria o atalho **F1 Engineer** e prepara o rádio. O pacote inclui Node.js e OpenCode. A primeira preparação da voz necessita de internet.
-3. Fecha o jogo e abre `Ligar-F1-25.cmd` para configurar o UDP. O utilitário guarda uma cópia do XML original. Se o F1 25 ainda não tiver criado o ficheiro, abre o jogo uma vez e fecha-o, ou configura o UDP no menu do jogo.
+3. Fecha o jogo e abre `Ligar-F1-25.cmd` para configurar o UDP. O utilitário usa o Node.js incluído e guarda uma cópia do XML original. Se o F1 25 ainda não tiver criado o ficheiro, abre o jogo uma vez e fecha-o, ou configura o UDP no menu do jogo.
 4. Abre o F1 Engineer pelo atalho e inicia uma sessão no jogo. Escolhe **UDP ao vivo**. A janela dedicada do Edge abre quando disponível.
 
 Para correr a partir do código, instala Node.js 22.9 ou posterior, abre `Start-F1-Engineer.cmd` ou corre `npm ci` e `npm start` e abre `http://127.0.0.1:4785`.
+
+Se instalaste a versão 0.2.0 e o configurador UDP pedir uma assinatura, extrai o ZIP **UDP Hotfix** e abre o novo `Ligar-F1-25.cmd` nessa pasta. Ele usa a instalação que já tens.
 
 Arrasta a janela para o segundo monitor e ativa o ecrã inteiro na barra superior. Em **Editar**, arrasta qualquer módulo pelo cabeçalho e redimensiona-o pelo canto inferior direito. Os botões de mover e redimensionar também aceitam as setas. Em **Painel**, podes introduzir posição e tamanho, escolher módulos, canais e dados do cabeçalho, mudar o acento ou repor a configuração. A arrumação fica guardada neste browser. A simulação permite experimentar os modos de sessão e um Safety Car nas definições.
 

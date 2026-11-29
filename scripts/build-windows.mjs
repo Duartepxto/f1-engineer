@@ -12,7 +12,8 @@ const { version } = manifest;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cache = join(root, 'tools/release-cache');
 const output = join(root, 'tools/release');
-const name = 'F1-Engineer-' + version + '-Windows-x64';
+const udpFixOnly = process.argv.includes('--udp-fix-only');
+const name = udpFixOnly ? 'F1-Engineer-UDP-Hotfix' : 'F1-Engineer-' + version + '-Windows-x64';
 const stageParent = join(cache, randomUUID());
 const stage = join(stageParent, name);
 const nodeVersion = '24.22.3';
@@ -48,6 +49,27 @@ function run(command, args, cwd = root, env = process.env) {
 async function build() {
   await mkdir(stage, { recursive: true });
   await mkdir(output, { recursive: true });
+  await mkdir(join(stage, 'scripts'), { recursive: true });
+  await mkdir(join(stage, 'node_modules'), { recursive: true });
+  await cp(join(root, 'Ligar-F1-25.cmd'), join(stage, 'Ligar-F1-25.cmd'));
+  await cp(join(root, 'scripts/configure-f1.mjs'), join(stage, 'scripts/configure-f1.mjs'));
+  for (const dependency of ['saxes', 'xmlchars']) {
+    await cp(join(root, 'node_modules', dependency), join(stage, 'node_modules', dependency), { recursive: true });
+  }
+  if (udpFixOnly) {
+    await writeFile(join(stage, 'LE-ME.txt'), [
+      'Correcao do configurador UDP do F1 Engineer',
+      '',
+      '1. Extrai o ZIP inteiro para uma pasta.',
+      '2. Fecha o F1 25 e abre Ligar-F1-25.cmd nessa pasta.',
+      '3. Abre o jogo, entra numa sessao e escolhe UDP ao vivo na app.',
+      '',
+      'A correcao usa o Node.js da app ja instalada. Guarda o XML original ao lado do ficheiro do jogo.',
+      'Podes continuar a abrir a app atual pelo atalho F1 Engineer.',
+      '',
+    ].join('\r\n'));
+    return;
+  }
   const archives = await Promise.all([
     cached('https://nodejs.org/dist/v' + nodeVersion + '/node-v' + nodeVersion + '-win-x64.zip',
       'node-v' + nodeVersion + '-win-x64.zip', 'sha256', 'e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f'),
@@ -57,10 +79,10 @@ async function build() {
   ]);
   const files = ['public', 'server', 'package.json', 'package-lock.json',
     'Install-F1-Engineer.cmd', 'Install-Voice.ps1', 'Start-F1-Engineer.cmd', 'Setup-Radio.cmd',
-    'Ligar-F1-25.cmd', 'README.md'];
+    'README.md'];
   await Promise.all(files.map((entry) => cp(join(root, entry), join(stage, entry), { recursive: true })));
   await mkdir(join(stage, 'scripts'), { recursive: true });
-  for (const script of ['launch-windows.mjs', 'install-windows.mjs', 'Configure-F1.ps1']) {
+  for (const script of ['launch-windows.mjs', 'install-windows.mjs']) {
     await cp(join(root, 'scripts', script), join(stage, 'scripts', script));
   }
   const html = await readFile(join(stage, 'public/index.html'), 'utf8');
@@ -112,6 +134,9 @@ async function build() {
     'O OpenCode gratuito pode ter limites. O engenheiro local continua disponivel.',
     '',
   ].join('\r\n'));
+}
+
+async function pack() {
   const zip = join(output, name + '.zip');
   const tempZip = zip + '.' + randomUUID() + '.part';
   try {
@@ -129,6 +154,7 @@ async function build() {
 
 try {
   await build();
+  await pack();
 } finally {
   const stagePath = resolve(stageParent);
   if (dirname(stagePath) === resolve(cache)) await rm(stagePath, { recursive: true, force: true });

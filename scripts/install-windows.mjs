@@ -15,7 +15,7 @@ const installed = join(releases, version);
 const data = join(home, 'data');
 const appFiles = [
   'public', 'server', 'node_modules', 'runtime', 'package.json', 'package-lock.json',
-  'scripts/launch-windows.mjs', 'scripts/Configure-F1.ps1', 'Start-F1-Engineer.cmd',
+  'scripts/launch-windows.mjs', 'scripts/configure-f1.mjs', 'Start-F1-Engineer.cmd',
   'Setup-Radio.cmd', 'Install-Voice.ps1', 'Ligar-F1-25.cmd', 'README.md',
 ];
 
