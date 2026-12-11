@@ -10,7 +10,7 @@ Telemetria e engenheiro para o **F1 25**. O jogo envia os dados por UDP; a app c
 desgaste, estratégia e análise por curva, e mostra tudo em painéis que mudam sozinhos com o tipo de sessão.
 
 [![Release](https://img.shields.io/github/v/release/Duartepxto/f1-engineer?label=release&color=e10600&labelColor=15151e)](../../releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/Duartepxto/f1-engineer/ci.yml?branch=redesign&label=CI&labelColor=15151e)](../../actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Duartepxto/f1-engineer/ci.yml?branch=main&label=CI&labelColor=15151e)](../../actions/workflows/ci.yml)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-3aa0ff?labelColor=15151e)
 
 <img src="docs/media/corrida.png" alt="Painel de corrida: classificação, mostrador, delta, mapa com mini-setores, pneus e travões, ERS, combustível, estratégia e engenheiro" width="860">
