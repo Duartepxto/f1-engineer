@@ -4,6 +4,9 @@ import { app, BrowserWindow, ipcMain, screen, shell, Menu } from 'electron';
 import { join } from 'node:path';
 import { startServer } from '../server/server';
 
+// O mesmo nome de pasta que o serviço usa sozinho (npm run server): %APPDATA%\F1 Engineer
+app.setName('F1 Engineer');
+
 let win: BrowserWindow | null = null;
 let srv: Awaited<ReturnType<typeof startServer>> | null = null;
 

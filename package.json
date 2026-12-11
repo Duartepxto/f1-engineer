@@ -1,6 +1,6 @@
 {
   "name": "f1-engineer",
-  "version": "1.0.0-alpha.1",
+  "version": "0.3.0",
   "description": "Telemetria e engenheiro de corrida para F1 25, no segundo monitor",
   "private": true,
   "type": "module",
@@ -15,9 +15,10 @@
     "server": "tsx src/server/cli.ts",
     "build": "tsc --noEmit && vite build && node scripts/build-main.mjs",
     "app": "npm run build && electron .",
-    "dist": "npm run build && electron-builder --win",
+    "dist": "npm run build && electron-builder --win --publish never",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "capture": "electron scripts/capture.cjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -57,16 +58,19 @@
       "target": [
         "nsis",
         "portable"
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "F1 Engineer"
+      "shortcutName": "F1 Engineer",
+      "artifactName": "F1-Engineer-Setup.exe",
+      "createDesktopShortcut": true
     },
     "portable": {
-      "artifactName": "F1-Engineer-${version}-portable.exe"
+      "artifactName": "F1-Engineer-Portable.exe"
     }
   }
 }

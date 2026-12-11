@@ -13,6 +13,7 @@ export function WTower({ w, h, options, hideHeader }: WidgetProps) {
   const lap = useStore((s) => s.snap?.lap);
   const session = useStore((s) => s.snap?.session);
   const quali = session?.kind !== 'corrida';
+  const compact = w < 390;
   let rows = tower;
   if (options?.variante === 'Só à minha volta (±3)') {
     const me = tower.findIndex((r) => r.isPlayer);
@@ -24,7 +25,7 @@ export function WTower({ w, h, options, hideHeader }: WidgetProps) {
       <div style={{ height: 26, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 10px', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', color: C.muted }}>
         <span style={{ width: 30, textAlign: 'right' }}>P</span><span style={{ flex: 1, paddingLeft: 24 }}>PILOTO</span>
         <span style={{ width: 78, textAlign: 'right' }}>{quali ? 'MELHOR' : 'INTERV.'}</span>
-        <span style={{ width: 82, textAlign: 'right' }}>{quali ? 'GAP' : 'LÍDER'}</span>
+        {!compact && <span style={{ width: 82, textAlign: 'right' }}>{quali ? 'GAP' : 'LÍDER'}</span>}
         <span style={{ width: 56, textAlign: 'right' }}>PNEU</span>
       </div>
       {rows.length === 0 && <Empty>À espera da classificação.</Empty>}
@@ -39,10 +40,10 @@ export function WTower({ w, h, options, hideHeader }: WidgetProps) {
           }}>
             <span style={{ width: 30, textAlign: 'right', ...mono, fontSize: 15, fontWeight: 700 }}>{r.pos}</span>
             <span style={{ width: 4, height: Math.min(22, rh - 6), background: r.color, margin: '0 10px' }} />
-            <span style={{ flex: 1, fontSize: 18, fontWeight: 700, letterSpacing: '.04em', overflow: 'hidden' }} title={r.name}>{r.code}</span>
-            <span style={{ width: 40, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: tagC }}>{tag}</span>
+            <span style={{ flex: 1, minWidth: 44, fontSize: 18, fontWeight: 700, letterSpacing: '.04em', overflow: 'hidden' }} title={r.name}>{r.code}</span>
+            <span style={{ width: compact ? 32 : 40, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: tagC }}>{tag}</span>
             <span style={{ width: 78, textAlign: 'right', ...mono, fontSize: 14 }}>{quali ? formatLap(r.bestLapMs) : i === 0 && r.pos === 1 ? 'LÍDER' : fmtGap(r.intervalMs)}</span>
-            <span style={{ width: 82, textAlign: 'right', ...mono, fontSize: 14, color: C.muted }}>{r.pos === 1 ? '—' : fmtGap(r.gapLeaderMs)}</span>
+            {!compact && <span style={{ width: 82, textAlign: 'right', ...mono, fontSize: 14, color: C.muted }}>{r.pos === 1 ? '—' : fmtGap(r.gapLeaderMs)}</span>}
             <span style={{ width: 56, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, ...mono, fontSize: 13, color: C.muted }}>
               <i title={c.name} style={{ width: 16, height: 16, borderRadius: '50%', border: `3px solid ${c.color}`, display: 'inline-block' }} />{r.tyreAge}
             </span>

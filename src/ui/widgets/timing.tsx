@@ -37,6 +37,7 @@ export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
     return { l: `S${i + 1}`, v: '—', c: C.line, d: pb ? `melhor ${s3(pb)}` : '' };
   });
   const list = (laps ?? []).slice().reverse();
+  const showS = w >= 440;
   const n = Math.max(3, Math.min(list.length, Math.floor((h - 236) / 30)));
   return (
     <Panel w={w} h={h} title="TEMPOS DE VOLTA" right={best ? `MELHOR ${formatLap(best)}${lap.bestLapNum ? ` · V${lap.bestLapNum}` : ''}` : 'SEM VOLTA VÁLIDA'} hideHeader={hideHeader}>
@@ -59,7 +60,7 @@ export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
       {!onlyCurrent && (
         <div style={{ flex: 1, minHeight: 0, padding: '10px 14px 0', display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', height: 24, alignItems: 'center', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', color: C.muted, borderBottom: `1px solid ${C.line}` }}>
-            <span style={{ width: 44 }}>V</span><span style={{ width: 100 }}>TEMPO</span><span style={{ flex: 1, textAlign: 'right' }}>S1</span><span style={{ flex: 1, textAlign: 'right' }}>S2</span><span style={{ flex: 1, textAlign: 'right' }}>S3</span><span style={{ width: 76, textAlign: 'right' }}>ESTADO</span>
+            <span style={{ width: 44 }}>V</span><span style={{ width: 100 }}>TEMPO</span>{showS ? <><span style={{ flex: 1, textAlign: 'right' }}>S1</span><span style={{ flex: 1, textAlign: 'right' }}>S2</span><span style={{ flex: 1, textAlign: 'right' }}>S3</span></> : <span style={{ flex: 1, textAlign: 'right' }}>Δ MELHOR</span>}<span style={{ width: 76, textAlign: 'right' }}>ESTADO</span>
           </div>
           {list.length === 0 && <Empty>Ainda sem voltas completas.</Empty>}
           {list.slice(0, n).map((l) => {
@@ -69,9 +70,11 @@ export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
               <div key={l.n} style={{ display: 'flex', height: 30, flex: 'none', alignItems: 'center', ...mono, fontSize: 14, borderBottom: `1px solid ${C.line2}` }}>
                 <span style={{ width: 44, color: C.muted }}>V{l.n}</span>
                 <span style={{ width: 100, color: c, fontWeight: 500 }}>{formatLap(l.timeMs)}</span>
-                <span style={{ flex: 1, textAlign: 'right' }}>{l.s1 ? s2(l.s1) : '—'}</span>
-                <span style={{ flex: 1, textAlign: 'right' }}>{l.s2 ? s2(l.s2) : '—'}</span>
-                <span style={{ flex: 1, textAlign: 'right' }}>{l.s3 ? s2(l.s3) : '—'}</span>
+                {showS ? <>
+                  <span style={{ flex: 1, textAlign: 'right' }}>{l.s1 ? s2(l.s1) : '—'}</span>
+                  <span style={{ flex: 1, textAlign: 'right' }}>{l.s2 ? s2(l.s2) : '—'}</span>
+                  <span style={{ flex: 1, textAlign: 'right' }}>{l.s3 ? s2(l.s3) : '—'}</span>
+                </> : <span style={{ flex: 1, textAlign: 'right', color: C.muted }}>{best && l.valid && !isBest ? `+${s3(l.timeMs - best)}` : ''}</span>}
                 <span style={{ width: 76, textAlign: 'right', fontFamily: 'var(--sans)', fontSize: 12, fontWeight: 700, color: !l.valid ? C.bad : isBest ? C.purple : C.muted }}>{!l.valid ? 'LIMITES' : isBest ? 'MELHOR' : l.pit ? 'BOX' : 'VÁLIDA'}</span>
               </div>
             );

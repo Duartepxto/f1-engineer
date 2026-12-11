@@ -236,7 +236,7 @@ export function WFuel({ w, h, options, hideHeader }: WidgetProps) {
   const left = session?.totalLaps ? Math.max(0, session.totalLaps - (lap?.num ?? 0) + 1 - (lap?.lapFraction ?? 0)) : null;
   const lapsInTank = car.fuelPerLap ? car.fuelKg / car.fuelPerLap : null;
   return (
-    <Panel w={w} h={h} title="COMBUSTÍVEL" right={`MISTURA ${(FUEL_MIX[car.fuelMix] ?? '').toUpperCase()}`} hideHeader={hideHeader}>
+    <Panel w={w} h={h} title="COMBUSTÍVEL" right={w < 300 ? undefined : `MISTURA ${(FUEL_MIX[car.fuelMix] ?? '').toUpperCase()}`} hideHeader={hideHeader}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8, padding: '10px 12px 12px', minHeight: 0 }}>
         {!marginOnly && <>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
