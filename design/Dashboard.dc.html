@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Dashboard conceito</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0d10}
+button{font-family:'Barlow Condensed',sans-serif}
+</style>
+</helmet>
+<div style="width:1920px;height:1080px;box-sizing:border-box;background:{{bg}};color:#e8ecf1;font-family:'Barlow',sans-serif;display:flex;flex-direction:column;box-shadow:inset 0 0 0 6px {{acc}};overflow:hidden">
+
+<div style="height:76px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 36px;border-bottom:1px solid #232a33">
+<div style="display:flex;align-items:baseline;gap:28px">
+<span style="font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:.06em;text-transform:uppercase">F1 Engineer</span>
+<span style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#a9b4c1">CORRIDA · SPA-FRANCORCHAMPS · VOLTA 24/44</span>
+</div>
+<div style="display:flex;gap:10px;align-items:center">
+<span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6;margin-right:8px">SIMULAR ESTADO</span>
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" style="{{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="display:flex;gap:28px;font-family:'JetBrains Mono',monospace;font-size:15px;color:#cfd7e1">
+<span>AR 21°C</span><span>PISTA 29°C</span><span>CHUVA 10 MIN: 35%</span><span style="color:#2bd96b">● UDP 60 Hz</span>
+</div>
+</div>
+
+<div style="height:64px;flex:none;background:{{bannerBg}};border-bottom:2px solid {{acc}};display:flex;align-items:center;gap:28px;padding:0 36px">
+<span style="font-family:'Barlow Condensed',sans-serif;font-size:38px;font-weight:700;letter-spacing:.05em;color:{{acc}};text-transform:uppercase">{{title}}</span>
+<span style="font-size:20px;color:#e8ecf1">{{sub}}</span>
+</div>
+
+<div style="flex:1;display:flex;gap:20px;padding:24px 24px 24px;min-height:0">
+
+<div style="width:440px;flex:none;background:#12161b;border:1px solid #232a33;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #232a33;font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6"><span>POSIÇÕES</span><span>GAP LÍDER · PNEU</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<div style="{{r.style}}">
+<span style="width:34px;font-family:'JetBrains Mono',monospace;font-size:18px;color:#8d98a6">{{r.pos}}</span>
+<span style="width:6px;height:28px;background:{{r.team}};margin-right:14px"></span>
+<span style="flex:1;font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:600;letter-spacing:.04em">{{r.code}}</span>
+<span style="width:96px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:18px">{{r.gap}}</span>
+<span style="width:78px;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:14px;color:#cfd7e1"><i style="width:14px;height:14px;border-radius:50%;border:3px solid {{r.tc}};display:inline-block"></i>{{r.age}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;min-width:0">
+<div style="height:440px;flex:none;background:#12161b;border:1px solid #232a33;position:relative;overflow:hidden">
+<div style="position:absolute;left:20px;top:16px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6">MAPA · SETOR 1 · 2 · 3</div>
+<div style="position:absolute;right:20px;top:14px;display:flex;gap:28px">
+<div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8d98a6">ÚLTIMA VOLTA</div><div style="font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:600">1:46.912</div></div>
+<div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8d98a6">DELTA</div><div style="font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:600;color:#2bd96b">-0.184</div></div>
+</div>
+<svg viewBox="0 0 760 440" width="760" height="400" style="position:absolute;left:66px;top:50px" role="img" aria-label="Mapa da pista com o carro em movimento">
+<path id="trk" pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#2a323d" stroke-width="16" stroke-linejoin="round"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="{{acc}}" stroke-width="16" stroke-linecap="butt" stroke-dasharray="{{hl}}" stroke-dashoffset="-34"/>
+<line x1="108" y1="300" x2="132" y2="300" stroke="#e8ecf1" stroke-width="4"/>
+<circle r="11" fill="#ff3b30" stroke="#fff" stroke-width="3"><animateMotion dur="16s" repeatCount="indefinite"><mpath href="#trk"/></animateMotion></circle>
+</svg>
+</div>
+
+<div style="flex:1;background:#12161b;border:1px solid #232a33;display:flex;flex-direction:column;min-height:0;padding:16px 20px;gap:10px">
+<div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6"><span>TRAÇOS · ATUAL <b style="color:#ff5a4f">━</b> · REFERÊNCIA <b style="color:#6aa3ff">━</b></span><span>VELOCIDADE · ACELERADOR · TRAVÃO</span></div>
+<svg viewBox="0 0 1000 300" preserveAspectRatio="none" style="width:100%;flex:1;min-height:0" role="img" aria-label="Gráfico de velocidade, acelerador e travão ao longo da volta">
+<g stroke="#232a33" stroke-width="1"><line x1="0" y1="75" x2="1000" y2="75"/><line x1="0" y1="150" x2="1000" y2="150"/><line x1="0" y1="225" x2="1000" y2="225"/></g>
+<polyline fill="none" stroke="#6aa3ff" stroke-width="2" points="0,60 80,50 140,160 190,215 260,150 330,70 420,40 500,120 560,200 620,130 700,60 780,45 850,150 910,205 960,120 1000,70"/>
+<polyline fill="none" stroke="#ff5a4f" stroke-width="3" points="0,64 80,46 136,150 184,208 256,140 330,66 420,36 496,110 552,196 616,122 700,56 780,40 850,142 905,200 960,112 1000,66"/>
+<polyline fill="none" stroke="#2bd96b" stroke-width="2" opacity=".8" points="0,255 80,255 130,290 190,290 250,265 320,255 430,255 490,285 560,290 610,262 700,255 790,255 850,288 910,290 960,262 1000,255"/>
+<polyline fill="none" stroke="#ff9f1a" stroke-width="2" opacity=".8" points="0,298 120,298 135,270 185,270 190,298 480,298 495,276 560,276 565,298 840,298 855,272 910,272 915,298 1000,298"/>
+</svg>
+</div>
+</div>
+
+<div style="width:500px;flex:none;display:flex;flex-direction:column;gap:20px">
+<div style="height:392px;flex:none;background:#12161b;border:1px solid #232a33;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6"><span>PNEUS · MÉDIO · 11 VOLTAS</span><span>TEMP · PRESSÃO · DESGASTE</span></div>
+<div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<sc-for list="{{tyres}}" as="t" hint-placeholder-count="4">
+<div style="border:2px solid {{t.c}};padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;background:#0e1216">
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6">{{t.n}}</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:38px;font-weight:600;color:{{t.c}}">{{t.temp}}°</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:15px;color:#cfd7e1">{{t.psi}} psi · {{t.wear}}%</div>
+<div style="height:6px;background:#232a33"><div style="height:6px;width:{{t.w}};background:{{t.c}}"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="height:172px;flex:none;background:#12161b;border:1px solid #232a33;padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6">ENERGIA · COMBUSTÍVEL</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+<div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8d98a6">ERS</div><div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:600">68%</div></div>
+<div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8d98a6">COMBUSTÍVEL</div><div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:600">+0.8 v</div></div>
+<div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8d98a6">BIAS</div><div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:600">56.5</div></div>
+</div>
+<div style="height:8px;background:#232a33"><div style="height:8px;width:68%;background:{{acc}}"></div></div>
+</div>
+
+<div style="flex:1;background:#12161b;border:1px solid #232a33;padding:16px 20px;display:flex;flex-direction:column;gap:10px;min-height:0">
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#8d98a6">RÁDIO · ENGENHEIRO</div>
+<div style="font-size:21px;line-height:1.35;color:#e8ecf1">“{{radio}}”</div>
+<div style="display:flex;gap:10px;margin-top:auto">
+<span style="border:1px solid {{acc}};color:{{acc}};padding:8px 18px;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:600;letter-spacing:.06em">ACEITAR</span>
+<span style="border:1px solid #3a4452;color:#a9b4c1;padding:8px 18px;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:600;letter-spacing:.06em">IGNORAR</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props){ super(props); this.state = { flag: 'green' }; }
+renderVals() {
+const T = {
+green:  { acc:'#2bd96b', bg:'#0b0d10', bannerBg:'#0f2a1a', title:'Pista livre', sub:'Bandeira verde. Pneus na janela, empurra no setor 3.', radio:'Ritmo bom, Duarte. Estás 4.8 atrás do líder e a ganhar 0.1 por volta. Mantém.', hl:'0 100' },
+  yellow: { acc:'#ffd400', bg:'#0d0c07', bannerBg:'#3a3000', title:'Bandeira amarela · Setor 2', sub:'Proibido ultrapassar. Carro parado na curva 9.', radio:'Amarela no setor 2. Levanta o pé na curva 9 e mantém a posição.', hl:'33 67' },
+  sc:     { acc:'#ff9f1a', bg:'#0d0a07', bannerBg:'#3a2300', title:'Safety Car', sub:'Mantém o delta. Janela de box aberta, ganhas cerca de 12 s.', radio:'Safety Car. Recomendo box agora para pneus duros. Aceitas?', hl:'0 100' },
+  red:    { acc:'#ff2d2d', bg:'#150808', bannerBg:'#3d0a0a', title:'Bandeira vermelha', sub:'Sessão interrompida. Volta às boxes, troca de pneus livre.', radio:'Bandeira vermelha. Entra nas boxes. Podemos trocar para duros sem penalização.', hl:'0 100' }
+};
+const th = T[this.state.flag];
+const names = { green:'Verde', yellow:'Amarela', sc:'Safety Car', red:'Vermelha' };
+const flags = Object.keys(names).map((k) => {
+const on = this.state.flag === k;
+return { label: names[k], pick: () => this.setState({ flag: k }), style: 'min-height:44px;padding:0 18px;font-size:20px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border:2px solid ' + T[k].acc + ';background:' + (on ? T[k].acc : 'transparent') + ';color:' + (on ? '#0b0d10' : '#e8ecf1') };
+});
+const tc = { H:'#f2f2f2', M:'#ffd400', S:'#ff3b30' };
+const data = [['VER','—','M',11,'#3671c6'],['NOR','+2.1','M',11,'#ff8000'],['DUA','+4.8','M',11,'#ff3b30'],['LEC','+6.2','H',17,'#e8002d'],['PIA','+8.9','M',11,'#ff8000'],['HAM','+11.4','H',17,'#e8002d'],['RUS','+13.0','M',12,'#27f4d2'],['ALO','+15.6','H',19,'#229971'],['SAI','+18.3','M',12,'#1868db'],['GAS','+21.7','H',16,'#0093cc'],['ALB','+24.0','M',13,'#1868db'],['TSU','+27.5','S',6,'#6692ff'],['HUL','+29.9','H',20,'#b6babd'],['OCO','+33.4','M',13,'#b6babd']];
+const rows = data.map((d, i) => {
+const me = d[0] === 'DUA';
+return { pos: i + 1, code: d[0], gap: d[1], age: d[3], tc: tc[d[2]], team: d[4], style: 'height:56px;box-sizing:border-box;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid #1c232b;' + (me ? 'background:' + th.acc + '22;box-shadow:inset 4px 0 0 ' + th.acc + ';' : '') };
+});
+const mk = (n, temp, psi, wear) => {
+const c = temp > 105 ? '#ff5a4f' : temp < 85 ? '#6aa3ff' : '#2bd96b';
+return { n, temp, psi, wear, c, w: wear + '%' };
+};
+const tyres = [mk('DIANTEIRO ESQ.', 98, '23.1', 31), mk('DIANTEIRO DIR.', 107, '23.4', 38), mk('TRASEIRO ESQ.', 94, '21.6', 27), mk('TRASEIRO DIR.', 102, '21.8', 33)];
+return { acc: th.acc, bg: th.bg, bannerBg: th.bannerBg, title: th.title, sub: th.sub, radio: th.radio, hl: th.hl, flags, rows, tyres };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Jogos de pneus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>JOGOS DE PNEUS</span><span>13 DISPONÍVEIS</span></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:4px 12px;min-height:0">
+<sc-for list="{{sets}}" as="s" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:10px;height:36px;border-bottom:1px solid #262634">
+<i style="width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:5px solid {{s.c}};display:inline-block;flex:none"></i>
+<span style="flex:1;font-size:14px;font-weight:600">{{s.n}}</span>
+<span style="width:64px;font-size:12px;font-weight:700;color:{{s.stC}}">{{s.st}}</span>
+<div style="width:70px;height:6px;background:#2c2c3a"><div style="height:6px;width:{{s.wp}};background:#f2f2f7"></div></div>
+<span style="width:40px;text-align:right;font-family:'Roboto Mono',monospace;font-size:13px">{{s.wear}}%</span>
+</div>
+</sc-for>
+</div>
+<div style="flex:none;padding:6px 12px 8px;font-size:12px;color:#9a9ab0">Dados: Tyre Sets. A app sugere o jogo mais fresco para cada paragem.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":400},"h":{"editor":"int","default":396},"$preview":{"width":400,"height":396}}'>
+class Component extends DCLogic {
+renderVals() {
+const w = this.props.w ?? 400, h = this.props.h ?? 396;
+const C = { S: ['Macio C4', '#ff2a3d'], M: ['Médio C3', '#ffe600'], H: ['Duro C2', '#ffffff'], I: ['Intermédio', '#00d85a'], W: ['Chuva', '#3aa0ff'] };
+const D = [['M', 'MONTADO', 32], ['S', 'USADO', 12], ['S', 'NOVO', 0], ['M', 'USADO', 38], ['H', 'NOVO', 0], ['H', 'NOVO', 0], ['I', 'NOVO', 0], ['W', 'NOVO', 0]];
+const sets = D.map((d) => ({ n: C[d[0]][0], c: C[d[0]][1], st: d[1], stC: d[1] === 'MONTADO' ? '#e10600' : d[1] === 'NOVO' ? '#00d85a' : '#9a9ab0', wear: d[2], wp: d[2] + '%' }));
+return { w, h, sets };
+}
+}
+</script>
+</body>
+</html>

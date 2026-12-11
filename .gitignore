@@ -1,4 +1,8 @@
 node_modules/
+dist/
+dist-electron/
+release/
 .env
 tools/
-/preview.png
+recordings/
+*.f1rec

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Barra da app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:1920px;height:56px;box-sizing:border-box;background:#101017;border-bottom:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;align-items:center;gap:20px;padding-right:20px">
+<div style="height:56px;display:flex;align-items:center;padding:0 30px 0 22px;background:#e10600;font-weight:900;font-size:18px;letter-spacing:.06em;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)">F1 ENGINEER</div>
+<nav style="display:flex;height:56px" aria-label="Páginas">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><a href="{{n.href}}" style="{{n.style}}">{{n.label}}</a></sc-for>
+</nav>
+<div style="flex:1"></div>
+<span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">PERFIL DE PAINEL</span>
+<div style="display:flex;border:1px solid #38384a">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="3"><a href="{{p.href}}" style="{{p.style}}">{{p.label}}</a></sc-for>
+</div>
+<span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#00d85a;border:1px solid #00d85a;padding:3px 8px" title="Muda de perfil com o tipo de sessão">AUTO</span>
+<div style="width:1px;height:28px;background:#2c2c3a"></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><i style="width:8px;height:8px;border-radius:50%;background:#00d85a;display:inline-block"></i>UDP 2025 · 60 Hz</div>
+<div style="font-size:14px;font-weight:600;color:#9a9ab0">Carro #17</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"page":{"editor":"enum","options":["painel","setup","personalizar","definicoes"],"default":"painel"},"preset":{"editor":"enum","options":["treinos","quali","corrida"],"default":"corrida"},"$preview":{"width":1920,"height":56}}'>
+class Component extends DCLogic {
+renderVals() {
+const page = this.props.page ?? 'painel';
+const preset = this.props.preset ?? 'corrida';
+const files = { treinos: 'Treinos.dc.html', quali: 'Qualificacao.dc.html', corrida: 'Corrida.dc.html' };
+const nav = [['painel', 'Painel', files[preset]], ['setup', 'Setup', 'Setup.dc.html'], ['personalizar', 'Personalizar', 'Personalizar.dc.html'], ['definicoes', 'Definições', 'Definicoes.dc.html']].map((n) => {
+const on = n[0] === page;
+return { label: n[1], href: n[2], style: 'height:56px;display:flex;align-items:center;padding:0 18px;font-size:15px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:' + (on ? '#ffffff' : '#9a9ab0') + ';box-shadow:' + (on ? 'inset 0 -3px 0 #e10600' : 'none') };
+});
+const presets = [['treinos', 'Treinos'], ['quali', 'Qualificação'], ['corrida', 'Corrida']].map((p) => {
+const on = p[0] === preset && page === 'painel';
+return { label: p[1], href: files[p[0]], style: 'height:38px;display:flex;align-items:center;padding:0 16px;font-size:14px;font-weight:700;text-decoration:none;color:' + (on ? '#15151e' : '#f2f2f7') + ';background:' + (on ? '#f2f2f7' : 'transparent') };
+});
+return { nav, presets };
+}
+}
+</script>
+</body>
+</html>

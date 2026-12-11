@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Danos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>DANOS</span><span style="color:#00d85a">DRS OK · ERS OK</span></div>
+<div style="flex:1;display:flex;gap:14px;padding:10px 14px;min-height:0">
+<div style="flex:none;display:flex;align-items:center">
+<dc-import name="CarTop" w="{{carW}}" h="{{carH}}" fwl="{{p.fwl}}" fwr="{{p.fwr}}" rw="{{p.rw}}" floor="{{p.floor}}" diff="{{p.diff}}" spl="{{p.spl}}" spr="{{p.spr}}" tfl="{{p.tyre}}" tfr="{{p.tyre}}" trl="{{p.tyre}}" trr="{{p.tyre}}" hint-size="140px,330px"></dc-import>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:8px;height:32px;border-bottom:1px solid #262634">
+<i style="width:10px;height:10px;background:{{r.c}};display:inline-block;flex:none"></i>
+<span style="flex:1;font-size:14px;font-weight:600">{{r.l}}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:14px">{{r.v}}%</span>
+</div>
+</sc-for>
+<div style="display:flex;gap:12px;margin-top:10px;font-size:12px;color:#9a9ab0"><span><b style="color:#00d85a">■</b> 0–10%</span><span><b style="color:#ffb020">■</b> 10–30%</span><span><b style="color:#ff3b3b">■</b> &gt;30%</span></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":460},"h":{"editor":"int","default":396},"$preview":{"width":460,"height":396}}'>
+class Component extends DCLogic {
+renderVals() {
+const w = this.props.w ?? 460, h = this.props.h ?? 396;
+const col = (v) => v > 30 ? '#ff3b3b' : v > 10 ? '#ffb020' : '#00d85a';
+const tint = (v) => v > 30 ? '#c23434' : v > 10 ? '#c98a1c' : '#1f9e58';
+const D = { fwl: 12, fwr: 4, rw: 0, floor: 8, diff: 2, spl: 0, spr: 0 };
+const p = { tyre: '#1c1c26' };
+Object.keys(D).forEach((k) => { p[k] = tint(D[k]); });
+const R = [['Asa diant. esquerda', D.fwl], ['Asa diant. direita', D.fwr], ['Asa traseira', D.rw], ['Fundo', D.floor], ['Difusor', D.diff], ['Pontões', D.spl], ['Caixa de velocidades', 9], ['Motor', 3]];
+const carH = Math.max(160, h - 30 - 20);
+const carW = Math.round(carH * 208 / 562);
+return { w, h, p, carW, carH, rows: R.map((r) => ({ l: r[0], v: r[1], c: col(r[1]) })) };
+}
+}
+</script>
+</body>
+</html>

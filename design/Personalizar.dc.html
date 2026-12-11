@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Personalizar painel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#15151e}</style>
+</helmet>
+<div style="width:1920px;height:1080px;background:#15151e;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<dc-import name="AppBar" page="personalizar" preset="corrida" hint-size="1920px,56px"></dc-import>
+
+<div style="height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #2c2c3a;background:#181822">
+<span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">A EDITAR</span>
+<div style="display:flex;border:1px solid #38384a">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" onClick="{{ t.pick }}" style="{{t.style}}">{{t.l}}</button></sc-for>
+</div>
+<label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px;accent-color:#e10600">Mudar automaticamente com o tipo de sessão</label>
+<div style="flex:1"></div>
+<button type="button" style="height:36px;padding:0 14px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Desfazer</button>
+<button type="button" style="height:36px;padding:0 14px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Repor predefinição</button>
+<button type="button" style="height:36px;padding:0 14px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Importar</button>
+<button type="button" style="height:36px;padding:0 14px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Exportar</button>
+<button type="button" style="height:36px;padding:0 18px;background:#e10600;border:0;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Guardar perfil {{presetName}}</button>
+</div>
+
+<div style="flex:1;display:flex;gap:12px;padding:12px;min-height:0">
+
+<aside style="width:340px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>BIBLIOTECA DE WIDGETS</span><span>{{count}} / 28 NO PAINEL</span></div>
+<div style="padding:10px 12px 4px"><label style="display:block"><span style="position:absolute;left:-9999px">Procurar widget</span><input type="search" placeholder="Procurar widget…" style="width:100%;box-sizing:border-box;height:36px;background:#15151e;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;padding:0 10px"></label></div>
+<div style="flex:1;display:flex;flex-direction:column;padding:0 12px 10px;min-height:0;overflow-y:auto">
+<sc-for list="{{lib}}" as="it" hint-placeholder-count="23">
+<sc-if value="{{it.head}}" hint-placeholder-val="{{ false }}"><div style="height:28px;display:flex;align-items:flex-end;padding-bottom:3px;font-size:11px;font-weight:700;letter-spacing:.14em;color:#e10600">{{it.l}}</div></sc-if>
+<sc-if value="{{it.item}}" hint-placeholder-val="{{ true }}">
+<div style="height:36px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #262634">
+<span style="flex:1;font-size:14px;font-weight:600">{{it.l}}</span>
+<sc-if value="{{it.on}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;color:#00d85a">no painel</span></sc-if>
+<sc-if value="{{it.off}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ it.add }}" style="height:28px;padding:0 10px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">+ Adicionar</button></sc-if>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</aside>
+
+<div style="width:1172px;display:flex;flex-direction:column;gap:12px">
+<section style="box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>PRÉ-VISUALIZAÇÃO · GRELHA 24 × 16 · 1920 × 1080</span><span>ARRASTA PELO NOME · REDIMENSIONA PELO CANTO · SETAS MOVEM</span></div>
+<div style="padding:12px">
+<div style="width:1146px;height:580px;position:relative;background-color:#15151e;background-image:linear-gradient(#232331 1px,transparent 1px),linear-gradient(90deg,#232331 1px,transparent 1px);background-size:calc(100% / 24) calc(100% / 16)">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="11">
+<div style="{{t.pos}}">
+<button type="button" onClick="{{ t.pick }}" style="{{t.style}}">
+<span style="font-size:14px;font-weight:700;text-align:left">{{t.n}}</span>
+<span style="font-size:12px;color:#9a9ab0;text-align:left">{{t.sub}}</span>
+<span style="margin-top:auto;font-family:'Roboto Mono',monospace;font-size:12px;color:#9a9ab0;text-align:left">{{t.size}}</span>
+</button>
+<sc-if value="{{t.sel}}" hint-placeholder-val="{{ false }}"><i style="position:absolute;right:0;bottom:0;width:12px;height:12px;background:#e10600"></i><i style="position:absolute;left:0;top:0;width:12px;height:12px;background:#e10600"></i></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section style="flex:1;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<div style="height:30px;flex:none;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">COMPORTAMENTO DO PERFIL {{presetUpper}}</div>
+<div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:14px 16px;min-height:0">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:14px;font-weight:700">Abre automaticamente nestas sessões</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{sess}}" as="s" hint-placeholder-count="4"><span style="height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:600;border:1px solid #f2f2f7">{{s}}</span></sc-for>
+</div>
+<span style="font-size:13px;color:#9a9ab0;line-height:1.4">Cada perfil guarda o seu próprio layout. As regras mudam entre sessões, por isso a estratégia só aparece em corrida e o relógio grande em treinos e qualificação.</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px;accent-color:#e10600">O tema muda com as bandeiras</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px;accent-color:#e10600">Mostrar a barra de bandeiras</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px;accent-color:#e10600">Engenheiro fala por voz neste perfil</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" style="width:18px;height:18px;accent-color:#e10600">Esconder cabeçalhos dos widgets</label>
+</div>
+</div>
+</section>
+</div>
+
+<aside style="width:360px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column">
+<div style="height:30px;flex:none;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">WIDGET SELECIONADO</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;padding:14px 16px;min-height:0">
+<div style="display:flex;flex-direction:column"><span style="font-size:22px;font-weight:900">{{sel.n}}</span><span style="font-size:13px;color:#9a9ab0">Dados: {{sel.src}}</span></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">VARIANTE
+<select style="height:36px;background:#15151e;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;padding:0 8px">
+<sc-for list="{{sel.vars}}" as="v" hint-placeholder-count="2"><option>{{v}}</option></sc-for>
+</select>
+</label>
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">DADOS A MOSTRAR</span>
+<sc-for list="{{sel.data}}" as="d" hint-placeholder-count="4"><label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px;accent-color:#e10600">{{d}}</label></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">POSIÇÃO E TAMANHO (CÉLULAS)</span>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+<sc-for list="{{sel.box}}" as="b" hint-placeholder-count="4"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;color:#9a9ab0">{{b.l}}</span><span style="height:34px;display:flex;align-items:center;padding:0 8px;background:#15151e;border:1px solid #38384a;font-family:'Roboto Mono',monospace;font-size:14px">{{b.v}}</span></div></sc-for>
+</div>
+</div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">TAMANHO DO TEXTO
+<select style="height:36px;background:#15151e;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;padding:0 8px"><option>Normal</option><option>Grande (ler de longe)</option><option>Compacto</option></select>
+</label>
+<button type="button" onClick="{{ removeSel }}" style="margin-top:auto;height:40px;background:transparent;border:1px solid #e10600;color:#ff4d4d;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Remover do painel</button>
+</div>
+</aside>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const L = {
+corrida: [['tower',0,0,5,16],['dash',5,0,12,4],['delta',5,4,12,2],['map',5,6,7,10],['laps',12,6,5,6],['tyrewear',12,12,5,4],['tyres',17,0,7,7],['energy',17,7,4,3],['fuel',21,7,3,3],['strategy',17,10,7,3],['radio',17,13,7,3]],
+quali: [['session',0,0,8,2],['delta',8,0,16,2],['laps',0,2,8,7],['map',8,2,8,7],['dash',16,2,8,7],['compare',0,9,16,7],['tyres',16,9,8,7]],
+treinos: [['session',0,0,8,2],['laps',0,2,8,7],['tyres',0,9,8,7],['delta',8,0,16,2],['compare',8,2,16,7],['tyretemp',8,9,8,7],['corners',16,9,8,7]]
+};
+this.state = { preset: 'corrida', sel: 'tyres', lay: L };
+}
+renderVals() {
+const st = this.state;
+const M = {
+tower: ['Classificação', 'Lap Data, Participants', ['Completa (20 pilotos)', 'Só à minha volta (±3)'], ['Intervalo', 'Gap ao líder', 'Pneu e idade', 'Etiquetas DRS e PIT']],
+map: ['Mapa e mini-setores', 'Motion, Lap Data', ['Mini-setores', 'Setores', 'Só traçado'], ['Rivais', 'Bandeiras por zona', 'Tempos de setor', 'Zonas de DRS']],
+laps: ['Tempos de volta', 'Lap Data, Session History', ['Completo', 'Só volta atual'], ['Setores', 'Últimas 5 voltas', 'Validade', 'Melhor pessoal']],
+delta: ['Delta', 'calculado pela app', ['Barra e número', 'Só número'], ['Previsão de volta', 'Referência: melhor volta', 'Referência: volta anterior']],
+dash: ['Mostrador', 'Car Telemetry', ['Volante F1', 'Minimal'], ['LEDs de rotação', 'DRS', 'Modo ERS', 'Bias e diferencial']],
+trace: ['Inputs ao vivo', 'Car Telemetry', ['3 canais', 'Só pedais'], ['Acelerador', 'Travão', 'Volante']],
+tyres: ['Pneus e travões', 'Car Telemetry, Car Damage', ['Completo', 'Compacto'], ['Temperatura de superfície', 'Temperatura do núcleo', 'Temperatura dos travões', 'Pressão', 'Desgaste']],
+energy: ['ERS', 'Car Status', ['Completo', 'Só barra'], ['Bateria', 'Modo de uso', 'Recolhido', 'Usado na volta']],
+fuel: ['Combustível', 'Car Status', ['Completo', 'Só margem'], ['Quilos no depósito', 'Margem em voltas', 'Consumo por volta']],
+strategy: ['Estratégia', 'Session', ['Linha de stints'], ['Janela de box', 'Perda no pit', 'Posição de regresso']],
+radio: ['Engenheiro IA', 'Toda a telemetria', ['Última mensagem', 'Histórico'], ['Sugestões com botões', 'Transcrição de voz']],
+session: ['Relógio da sessão', 'Session', ['Grande', 'Compacto'], ['Tempo restante', 'Voltas', 'Programa do treino']],
+weather: ['Meteorologia', 'Session', ['Previsão', 'Só agora'], ['Temperaturas', 'Previsão até 60 min', 'Probabilidade de chuva']],
+compare: ['Telemetria vs referência', 'Car Telemetry', ['5 canais', 'Só velocidade'], ['Velocidade', 'Acelerador', 'Travão', 'Mudança', 'Delta']],
+gforce: ['Forças G', 'Motion', ['Círculo', 'Só números'], ['Rasto de 2 s', 'Pico']],
+pu: ['Unidade motriz', 'Car Damage, Car Telemetry', ['Lista'], ['Desgaste por componente', 'Temperatura do motor', 'Dano no motor']],
+damage: ['Danos', 'Car Damage', ['Carro e lista', 'Só lista'], ['Asas', 'Fundo e difusor', 'Falhas de DRS e ERS']],
+tyrewear: ['Desgaste dos pneus', 'Car Damage', ['Gráfico do stint', 'Só números'], ['Projeção até ao limite', 'Janela de box', 'Taxa por volta']],
+tyretemp: ['Temperatura dos pneus', 'Car Telemetry', ['Superfície', 'Núcleo'], ['Janela 85–105 °C', 'Máximo da volta']],
+braketemp: ['Temperatura dos travões', 'Car Telemetry', ['Volta atual'], ['Janela 400–1000 °C', 'Picos por travagem']],
+tyresets: ['Jogos de pneus', 'Tyre Sets', ['Lista'], ['Desgaste por jogo', 'Novos e usados']],
+pace: ['Ritmo e degradação', 'Lap Data (calculado)', ['Stint atual', 'Corrida inteira'], ['Correção do combustível', 'Comparar com rival']],
+gaps: ['Gaps', 'Lap Data', ['Frente e trás', 'Só carro da frente'], ['Zona de DRS', 'Previsão de alcance']],
+corners: ['Análise por curva', 'calculado pela app', ['Tabela'], ['Velocidade mínima', 'Ponto de travagem', 'Tempo por curva', 'Balanço']],
+slip: ['Escorregamento das rodas', 'Motion Ex', ['Traseiras', 'Quatro rodas'], ['Rácio', 'Ângulo', 'Limite de patinagem']],
+aero: ['Altura ao solo', 'Motion Ex', ['Frente e traseira'], ['Rake', 'Mínimos da volta', 'Limite do fundo']],
+erslap: ['ERS por volta', 'Car Status', ['Barras'], ['Usada', 'Recuperada', 'Limite 4 MJ']]
+};
+const lay = st.lay[st.preset];
+const ids = lay.map((x) => x[0]);
+const tiles = lay.map((x) => {
+const sel = x[0] === st.sel, nw = !!x[5];
+return { n: M[x[0]][0], sub: nw ? 'Novo · arrasta para posicionar' : M[x[0]][2][0], size: x[3] + ' × ' + x[4], sel,
+pick: () => this.setState({ sel: x[0] }),
+pos: 'position:absolute;box-sizing:border-box;padding:3px;left:' + (x[1] / 24 * 100) + '%;top:' + (x[2] / 16 * 100) + '%;width:' + (x[3] / 24 * 100) + '%;height:' + (x[4] / 16 * 100) + '%',
+style: 'width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;cursor:pointer;font-family:inherit;color:#f2f2f7;background:' + (sel ? '#2a2a3a' : '#1f1f2b') + ';border:' + (sel ? '2px solid #e10600' : nw ? '2px dashed #9a9ab0' : '1px solid #38384a') };
+});
+const cats = [['TEMPO E VOLTA', ['laps', 'delta', 'session', 'compare', 'corners', 'pace']], ['CARRO E CONDUÇÃO', ['dash', 'trace', 'gforce', 'slip', 'aero']], ['PNEUS E TRAVÕES', ['tyres', 'tyrewear', 'tyretemp', 'braketemp', 'tyresets']], ['ENERGIA E MOTOR', ['energy', 'erslap', 'fuel', 'pu', 'damage']], ['CORRIDA', ['tower', 'map', 'gaps', 'strategy']], ['AMBIENTE E RÁDIO', ['weather', 'radio']]];
+const lib = [];
+cats.forEach((c) => {
+lib.push({ head: true, item: false, l: c[0] });
+c[1].forEach((id) => {
+const on = ids.indexOf(id) >= 0;
+lib.push({ head: false, item: true, l: M[id][0], on, off: !on, add: () => { const L2 = Object.assign({}, st.lay); L2[st.preset] = lay.concat([[id, 9, 4, 6, 5, true]]); this.setState({ lay: L2, sel: id }); } });
+});
+});
+const cur = lay.find((x) => x[0] === st.sel) || lay[0];
+const m = M[cur[0]];
+const sel = { n: m[0], src: m[1], vars: m[2], data: m[3], box: [{ l: 'Coluna', v: cur[1] + 1 }, { l: 'Linha', v: cur[2] + 1 }, { l: 'Largura', v: cur[3] }, { l: 'Altura', v: cur[4] }] };
+const names = { treinos: 'Treinos', quali: 'Qualificação', corrida: 'Corrida' };
+const tabs = Object.keys(names).map((k) => { const on = k === st.preset; return { l: names[k], pick: () => this.setState({ preset: k, sel: st.lay[k][0][0] }), style: 'height:36px;padding:0 16px;cursor:pointer;border:0;font-family:inherit;font-size:14px;font-weight:700;background:' + (on ? '#f2f2f7' : 'transparent') + ';color:' + (on ? '#15151e' : '#f2f2f7') }; });
+const S = { treinos: ['Treino livre 1', 'Treino livre 2', 'Treino livre 3', 'Treino curto'], quali: ['Q1', 'Q2', 'Q3', 'Sprint Shootout', 'Qualificação única', 'Contrarrelógio'], corrida: ['Corrida', 'Sprint'] };
+const removeSel = () => { const rest = lay.filter((x) => x[0] !== cur[0]); if (!rest.length) return; const L2 = Object.assign({}, st.lay); L2[st.preset] = rest; this.setState({ lay: L2, sel: rest[0][0] }); };
+return { tabs, tiles, lib, sel, count: ids.length, presetName: names[st.preset], presetUpper: names[st.preset].toUpperCase(), sess: S[st.preset], removeSel };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Estudo e plano</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0d10}
+</style>
+</helmet>
+<div style="background:#0b0d10;color:#e8ecf1;font-family:'Barlow',sans-serif;padding:72px 80px 96px;box-sizing:border-box;display:flex;flex-direction:column;gap:56px;max-width:1440px;margin:0 auto">
+
+<header style="display:flex;flex-direction:column;gap:20px;border-bottom:1px solid #232a33;padding-bottom:40px">
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:.14em;color:#ff5a4f">PLANO · V0.1 · F1 25</div>
+<h1 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:84px;line-height:.95;text-transform:uppercase;letter-spacing:.01em">O teu engenheiro de corrida,<br>no segundo monitor.</h1>
+<p style="margin:0;font-size:20px;line-height:1.5;color:#a9b4c1;max-width:860px">Um painel de telemetria realista como o de um muro de boxes, mas legível de relance, totalmente personalizável, que muda de ambiente com as bandeiras e que tem uma IA a ajudar-te com setups e estratégia.</p>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Ponto de partida: o teu repositório</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<div style="background:#12161b;border:1px solid #232a33;padding:24px;display:flex;flex-direction:column;gap:10px">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;color:#8d98a6">JÁ FUNCIONA</div>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#cfd7e1">Servidor Node que recebe UDP em 127.0.0.1:20777 (formato 2025), modo de simulação, grelha de módulos de 24×16 que se arrastam e redimensionam, Garagem com perfis, rádio offline (Whisper + Piper) e chat opcional via OpenCode.</p>
+</div>
+<div style="background:#12161b;border:1px solid #232a33;padding:24px;display:flex;flex-direction:column;gap:10px">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;color:#8d98a6">O QUE FALHA</div>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#cfd7e1">O DESIGN.md descreve uma «mesa de telemetria» quase preta com etiquetas compactas. É funcional mas parece uma ferramenta de análise (estilo MoTeC), não um painel de corrida. Não tem identidade, e os estados de pista só aparecem como avisos.</p>
+</div>
+<div style="background:#12161b;border:1px solid #232a33;padding:24px;display:flex;flex-direction:column;gap:10px">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;color:#8d98a6">DECISÃO</div>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#cfd7e1">Manter o motor (UDP, rádio, grelha) e refazer só a camada visual e o sistema de widgets. Não precisas de recomeçar o código, só de um novo design system e de widgets novos.</p>
+</div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Que dados o F1 25 dá (UDP)</h2>
+<p style="margin:0;font-size:17px;line-height:1.5;color:#a9b4c1;max-width:900px">O jogo envia vários tipos de pacote até 60 Hz. Praticamente tudo o que um engenheiro vê existe, com duas exceções: não há o «porquê» (ex.: estratégia dos rivais) e os upgrades de carreira não vêm no UDP 2025.</p>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Car Telemetry</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Velocidade, acelerador, travão, mudança, RPM, DRS, temperaturas de travões e pneus, pressões.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Car Status</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Combustível, ERS (bateria, modo), composto, idade do pneu, brake bias, differential.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Lap Data</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Sectores, tempos, deltas para o líder e carro da frente, posição, penalizações, pit status.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Session</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Meteorologia e previsão, temperatura da pista, bandeiras por zona, Safety Car, voltas totais.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Car Damage</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Desgaste de pneus, asas, fundo, difusor, caixa, motor, falhas.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Car Setups</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Asas, suspensão, anti-roll bars, alturas, camber/toe, travões, pressões.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Motion + Ex</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Posição X/Z para o mapa, forças G, slip, carga vertical por roda, vibração.</span></div>
+<div style="background:#12161b;border:1px solid #232a33;padding:18px;display:flex;flex-direction:column;gap:6px"><b style="font-family:'JetBrains Mono',monospace;font-size:14px;color:#ff5a4f">Events · Tyre Sets · History</b><span style="font-size:15px;line-height:1.45;color:#cfd7e1">Eventos (bandeiras, DRS, colisões), jogos de pneus disponíveis, histórico de voltas e stints.</span></div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Catálogo de widgets (cada pessoa monta o seu)</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Torre de posições</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">A barra lateral com todos os pilotos, gaps, pneus e estado de pit. Variantes: compacta (só sigla), completa, só rivais à volta.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Pneus</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Quatro rodas com temperatura de superfície e núcleo, pressão, desgaste e janela ideal a verde/azul/vermelho. Previsão de voltas restantes.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Mapa da pista</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Traçado desenhado ao vivo, setores coloridos, bandeiras amarelas por zona, carros, DRS.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Traços da volta</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Velocidade, acelerador, travão, mudança e delta contra a melhor volta, alinhados por distância.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Energia e combustível</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">ERS, modo de mistura, voltas de combustível a mais/menos, brake bias e differential num bloco só.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Dano e meteorologia</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Silhueta do carro com dano por peça. Radar de chuva com previsão a 5, 10, 15 e 30 minutos.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Estratégia</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Linha temporal de stints, janela de paragem, simulação «e se paro agora?», undercut e overcut.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Rádio e IA</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Mensagens do engenheiro, push-to-talk, histórico de conversa, sugestões com botão aceitar ou ignorar.</span></div>
+<div style="border:1px solid #232a33;padding:22px;display:flex;flex-direction:column;gap:8px"><b style="font-size:19px">Volante virtual</b><span style="font-size:15px;line-height:1.5;color:#a9b4c1">Mostrador estilo F1 com RPM em LEDs, mudança, velocidade e tempo de volta, para quem quer o look do carro.</span></div>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Personalização em 4 níveis</h2>
+<ol style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:12px;font-size:16px;line-height:1.5;color:#cfd7e1">
+<li><b>Layout:</b> modo Editar com grelha, encaixe magnético, arrastar e redimensionar, vários ecrãs (Corrida, Qualificação, Treino) e troca automática por tipo de sessão.</li>
+<li><b>Widget:</b> cada um tem variantes e canais à escolha (ex.: pneus só com temperatura, ou temperatura + desgaste).</li>
+<li><b>Aparência:</b> acento livre ou cor da equipa detetada, densidade (compacto/normal/grande), unidades (km/h, mph, °C, °F), tema claro para o dia.</li>
+<li><b>Partilha:</b> exportar e importar perfis em ficheiro. Uma pequena comunidade pode trocar layouts.</li>
+</ol>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Tema que muda com a pista</h2>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:14px;align-items:center;border:1px solid #232a33;padding:12px 16px"><span style="width:14px;height:14px;background:#2bd96b;flex:none"></span><span style="font-size:15px;color:#cfd7e1"><b>Verde</b> · normal, acento de equipa.</span></div>
+<div style="display:flex;gap:14px;align-items:center;border:1px solid #232a33;padding:12px 16px"><span style="width:14px;height:14px;background:#ffd400;flex:none"></span><span style="font-size:15px;color:#cfd7e1"><b>Amarela</b> · moldura amarela, setor afetado destacado no mapa.</span></div>
+<div style="display:flex;gap:14px;align-items:center;border:1px solid #232a33;padding:12px 16px"><span style="width:14px;height:14px;background:#ff9f1a;flex:none"></span><span style="font-size:15px;color:#cfd7e1"><b>Safety Car / VSC</b> · laranja, delta de VSC e janela de box em destaque.</span></div>
+<div style="display:flex;gap:14px;align-items:center;border:1px solid #232a33;padding:12px 16px"><span style="width:14px;height:14px;background:#ff2d2d;flex:none"></span><span style="font-size:15px;color:#cfd7e1"><b>Vermelha</b> · painel todo a vermelho, trocas de pneus livres.</span></div>
+<div style="display:flex;gap:14px;align-items:center;border:1px solid #232a33;padding:12px 16px"><span style="width:14px;height:14px;background:#3b82f6;flex:none"></span><span style="font-size:15px;color:#cfd7e1"><b>Azul, chuva, xadrez</b> · extras. Intensidade e sons ajustáveis, ou desligados.</span></div>
+</div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">A IA: duas funções, uma regra</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+<div style="background:#12161b;border:1px solid #232a33;padding:26px;display:flex;flex-direction:column;gap:10px">
+<b style="font-size:21px">Assistente de setup (treino)</b>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#cfd7e1">Recebe o setup atual, telemetria resumida por curva (subviragem na entrada, tração à saída, temperaturas de pneus por lado, bloqueios de travão) e o teu feedback em texto ou voz («o carro está instável na travagem»). Devolve 1 a 3 alterações com o motivo e o valor, para testares volta a volta.</p>
+<span style="font-size:14px;color:#8d98a6">Fluxo: voltas → feedback → proposta → testar → comparar → guardar versão.</span>
+</div>
+<div style="background:#12161b;border:1px solid #232a33;padding:26px;display:flex;flex-direction:column;gap:10px">
+<b style="font-size:21px">Estratega de corrida</b>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#cfd7e1">Avisa de forma curta e prioritária: janela de box, chuva a chegar, rival com pneus mais frescos, dano, Safety Car. Aceita perguntas por voz. Toda a gente fala em frases de rádio, não em parágrafos.</p>
+<span style="font-size:14px;color:#8d98a6">Fluxo: evento → alerta no painel + voz → sugestão com Aceitar/Ignorar.</span>
+</div>
+</div>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#a9b4c1;max-width:960px"><b style="color:#e8ecf1">Regra:</b> os números vêm sempre da telemetria, calculados por código. A IA interpreta e sugere, não inventa valores. Cada sugestão mostra os dados em que se baseia. O teu repositório já segue esta ideia (voz local, modelo externo opcional).</p>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Roadmap</h2>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+<div style="border-top:3px solid #ff5a4f;background:#12161b;padding:20px;display:flex;flex-direction:column;gap:8px"><b style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#ff5a4f">FASE 1 · DESIGN</b><span style="font-size:15px;line-height:1.5;color:#cfd7e1">Design system, torre, pneus, mapa, traços, temas de bandeira. Aprovar o look.</span></div>
+<div style="border-top:3px solid #ffd400;background:#12161b;padding:20px;display:flex;flex-direction:column;gap:8px"><b style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#ffd400">FASE 2 · WIDGETS</b><span style="font-size:15px;line-height:1.5;color:#cfd7e1">Implementar no código existente, variantes, editor de layout, perfis exportáveis.</span></div>
+<div style="border-top:3px solid #2bd96b;background:#12161b;padding:20px;display:flex;flex-direction:column;gap:8px"><b style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#2bd96b">FASE 3 · ESTADOS</b><span style="font-size:15px;line-height:1.5;color:#cfd7e1">Temas de bandeira ligados aos eventos UDP, alertas e rádio prioritário.</span></div>
+<div style="border-top:3px solid #3b82f6;background:#12161b;padding:20px;display:flex;flex-direction:column;gap:8px"><b style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#6aa3ff">FASE 4 · IA</b><span style="font-size:15px;line-height:1.5;color:#cfd7e1">Assistente de setup, estratega, memória de sessões e comparação entre setups.</span></div>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:14px;border-top:1px solid #232a33;padding-top:32px">
+<h2 style="margin:0;font-family:'Barlow Condensed',sans-serif;font-size:36px;text-transform:uppercase;letter-spacing:.04em">Decisões para ti</h2>
+<ul style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.5;color:#cfd7e1">
+<li>Continuar como app web local (Edge em janela dedicada), ou passar para Electron/Tauri com instalador e ecrã inteiro nativo?</li>
+<li>Direção visual: «muro de boxes» escuro e sóbrio (o conceito ao lado) ou algo mais próximo do ecrã da TV, com cores vivas e gráficos grandes?</li>
+<li>Vais querer partilhar a app com outras pessoas (perfis, comunidade)? Isso decide a prioridade do sistema de partilha e da documentação.</li>
+</ul>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

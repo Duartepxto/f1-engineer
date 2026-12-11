@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Setup com IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#15151e}</style>
+</helmet>
+<div style="width:1920px;height:1080px;background:#15151e;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<dc-import name="AppBar" page="setup" preset="treinos" hint-size="1920px,56px"></dc-import>
+<div style="flex:1;display:flex;gap:12px;padding:12px;min-height:0">
+
+<section style="width:820px;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;box-sizing:border-box">
+<div style="height:48px;flex:none;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #2c2c3a">
+<h1 style="margin:0;font-size:18px;font-weight:900;letter-spacing:.04em">SETUP · SPA-FRANCORCHAMPS</h1>
+<span style="font-size:13px;color:#9a9ab0">recebido do jogo há 2 min</span>
+<div style="margin-left:auto;display:flex;border:1px solid #38384a">
+<sc-for list="{{vers}}" as="v" hint-placeholder-count="4"><span style="{{v.style}}">{{v.l}}</span></sc-for>
+</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;padding:8px 16px 12px;min-height:0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="18">
+<sc-if value="{{r.head}}" hint-placeholder-val="{{ false }}"><div style="height:28px;display:flex;align-items:flex-end;padding-bottom:4px;font-size:11px;font-weight:700;letter-spacing:.14em;color:#e10600">{{r.sec}}</div></sc-if>
+<div style="height:38px;display:flex;align-items:center;gap:14px;border-bottom:1px solid #262634">
+<span style="width:220px;font-size:14px;font-weight:600">{{r.n}}</span>
+<div style="flex:1;height:4px;background:#2c2c3a;position:relative">
+<div style="{{r.mk}}"></div>
+<div style="{{r.pk}}"></div>
+</div>
+<span style="width:84px;text-align:right;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:500;color:{{r.vc}}">{{r.v}}</span>
+<span style="{{r.chip}}">{{r.pv}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<div style="width:526px;display:flex;flex-direction:column;gap:12px">
+<section style="height:560px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>COMO ESTÁ O CARRO?</span><span>VOLTAS 5–11 · V3</span></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:12px 14px;min-height:0">
+<div style="display:grid;grid-template-columns:76px repeat(3,minmax(0,1fr));gap:6px;align-items:center">
+<span></span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0;text-align:center">ENTRADA</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0;text-align:center">MEIO</span><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0;text-align:center">SAÍDA</span>
+<sc-for list="{{mat}}" as="m" hint-placeholder-count="12">
+<sc-if value="{{m.lab}}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">{{m.t}}</span></sc-if>
+<sc-if value="{{m.cell}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ m.pick }}" style="{{m.style}}">{{m.t}}</button></sc-if>
+</sc-for>
+</div>
+<div style="display:flex;gap:16px;font-size:12px;color:#9a9ab0"><span>Clica para alternar:</span><span style="color:#3aa0ff">■ Subviragem</span><span style="color:#ffb020">■ Sobreviragem</span><span>■ Neutro</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ c.pick }}" style="{{c.style}}">{{c.l}}</button></sc-for>
+</div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">NAS TUAS PALAVRAS
+<textarea rows="3" placeholder="Ex.: a traseira escorrega na saída da Stavelot quando abro o acelerador cedo" style="resize:none;background:#15151e;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;padding:8px 10px;letter-spacing:0"></textarea>
+</label>
+<div style="display:flex;gap:8px">
+<button type="button" style="flex:1;height:40px;background:#e10600;border:0;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Enviar ao engenheiro</button>
+<button type="button" aria-label="Ditar por voz" style="width:44px;height:40px;background:#2c2c3a;border:0;color:#f2f2f7;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</div>
+</div>
+</section>
+<section style="flex:1;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>O QUE A TELEMETRIA MOSTRA</span><span>6 VOLTAS ANALISADAS</span></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:6px 14px;min-height:0">
+<sc-for list="{{finds}}" as="f" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:3px;padding:8px 0;border-bottom:1px solid #262634">
+<span style="font-size:15px;font-weight:700">{{f.t}}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#f2f2f7">{{f.e}}</span>
+<span style="font-size:12px;color:#9a9ab0">Fonte: {{f.s}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<div style="width:526px;display:flex;flex-direction:column;gap:12px">
+<section style="height:620px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;border-top:3px solid #e10600;display:flex;flex-direction:column">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>PROPOSTA DO ENGENHEIRO · V4</span><span>{{accCount}} DE 4 ACEITES</span></div>
+<div style="flex:1;display:flex;flex-direction:column;padding:4px 14px;min-height:0">
+<sc-for list="{{props}}" as="p" hint-placeholder-count="4">
+<div style="display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid #262634">
+<div style="display:flex;align-items:baseline;gap:10px"><span style="flex:1;font-size:15px;font-weight:700">{{p.n}}</span><span style="font-family:'Roboto Mono',monospace;font-size:15px"><span style="color:#9a9ab0">{{p.a}}</span> → <b style="color:#f2f2f7">{{p.b}}</b></span></div>
+<span style="font-size:13px;line-height:1.35;color:#9a9ab0">{{p.why}}</span>
+<div style="display:flex;gap:6px">
+<button type="button" onClick="{{ p.ok }}" style="{{p.okS}}">Aceitar</button>
+<button type="button" onClick="{{ p.no }}" style="{{p.noS}}">Ignorar</button>
+</div>
+</div>
+</sc-for>
+<p style="margin:10px 0 0;font-size:13px;line-height:1.4;color:#9a9ab0">O F1 25 não aceita alterações de setup por UDP. Aplica estes valores no menu de setup do jogo: a app deteta o setup novo e cria a V4 sozinha. Depois faz 3 voltas para comparar.</p>
+</div>
+</section>
+<section style="flex:1;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>VERSÕES DE SETUP</span><span>MELHOR · MÉDIA 5 VOLTAS</span></div>
+<div style="flex:1;display:flex;flex-direction:column;padding:6px 14px 10px;min-height:0">
+<sc-for list="{{hist}}" as="v" hint-placeholder-count="4">
+<div style="{{v.style}}">
+<span style="width:44px;font-weight:900;font-size:15px">{{v.n}}</span>
+<span style="width:84px;font-family:'Roboto Mono',monospace;font-size:14px;color:{{v.c}}">{{v.best}}</span>
+<span style="width:74px;font-family:'Roboto Mono',monospace;font-size:14px;color:#9a9ab0">{{v.avg}}</span>
+<span style="flex:1;font-size:13px;color:#9a9ab0;text-align:right">{{v.fb}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { m: [1, 0, 0, 1, 0, 0, 0, 0, 2], chips: { inst: true }, acc: {} }; }
+renderVals() {
+const st = this.state;
+const P = { fw: ['Asa dianteira', '28', '30', 'Mais carga à frente para combater a subviragem na entrada das curvas lentas (La Source, Bus Stop).'], diff: ['Diferencial em aceleração', '55%', '50%', 'Diferencial mais aberto para reduzir a patinagem traseira à saída da Stavelot e da Bus Stop.'], arb: ['Barra estabilizadora diant.', '15', '13', 'Frente mais macia na transição: melhora a rotação a meio da curva sem perder estabilidade em alta.'], pf: ['Pressão pneus diant.', '23.2', '22.8', 'O dianteiro direito passa a janela no setor 2. Menos pressão baixa a temperatura de superfície.'] };
+const S = [
+['AERODINÂMICA', 'Asa dianteira', 0, 50, 28, 'fw', 30, ''], [null, 'Asa traseira', 0, 50, 24, null, 0, ''],
+['TRANSMISSÃO', 'Diferencial em aceleração', 10, 100, 55, 'diff', 50, '%'], [null, 'Diferencial sem aceleração', 10, 100, 60, null, 0, '%'],
+['GEOMETRIA', 'Camber diant.', -3.5, -2.5, -3.2, null, 0, '°'], [null, 'Camber tras.', -2.2, -1, -1.9, null, 0, '°'], [null, 'Toe diant.', 0, 0.5, 0.05, null, 0, '°'], [null, 'Toe tras.', 0.1, 0.5, 0.2, null, 0, '°'],
+['SUSPENSÃO', 'Suspensão diant.', 1, 41, 22, null, 0, ''], [null, 'Suspensão tras.', 1, 41, 8, null, 0, ''], [null, 'Barra estabilizadora diant.', 1, 21, 15, 'arb', 13, ''], [null, 'Barra estabilizadora tras.', 1, 21, 6, null, 0, ''], [null, 'Altura diant.', 20, 45, 32, null, 0, ''], [null, 'Altura tras.', 40, 80, 72, null, 0, ''],
+['TRAVÕES', 'Pressão dos travões', 80, 100, 100, null, 0, '%'], [null, 'Repartição de travagem', 50, 70, 56, null, 0, '%'],
+['PNEUS', 'Pressão diant.', 22.5, 29.5, 23.2, 'pf', 22.8, ' psi'], [null, 'Pressão tras.', 20.5, 26.5, 21.4, null, 0, ' psi']
+];
+const fmtv = (x, u) => (Math.abs(x) < 10 && x % 1 !== 0 ? x.toFixed(2) : String(x)) + u;
+const rows = S.map((s) => {
+const pct = (x) => ((x - s[2]) / (s[3] - s[2]) * 100).toFixed(1) + '%';
+const id = s[5], a = id ? st.acc[id] : null, applied = a === 'ok';
+const val = applied ? s[6] : s[4];
+return { head: !!s[0], sec: s[0] || '', n: s[1], v: fmtv(val, s[7]), vc: applied ? '#00d85a' : '#f2f2f7',
+mk: 'position:absolute;top:-6px;width:3px;height:16px;background:#f2f2f7;left:' + pct(val),
+pk: id && !a ? 'position:absolute;top:-6px;width:3px;height:16px;background:#e10600;left:' + pct(s[6]) : 'display:none',
+pv: id ? (a === 'ok' ? 'aceite' : a === 'no' ? 'ignorado' : '→ ' + fmtv(s[6], s[7])) : '',
+chip: 'width:88px;text-align:center;font-family:Roboto Mono,monospace;font-size:13px;padding:3px 0;' + (id ? (a === 'ok' ? 'color:#00d85a;border:1px solid #00d85a' : a === 'no' ? 'color:#9a9ab0;border:1px solid #38384a' : 'color:#ff4d4d;border:1px solid #e10600') : '') };
+});
+const L = ['Neutro', 'Subviragem', 'Sobreviragem'], LC = ['#2c2c3a', '#3aa0ff', '#ffb020'];
+const mat = [];
+['LENTAS', 'MÉDIAS', 'RÁPIDAS'].forEach((r, ri) => {
+mat.push({ lab: true, cell: false, t: r });
+for (let ci = 0; ci < 3; ci++) {
+const i = ri * 3 + ci, v = st.m[i];
+mat.push({ lab: false, cell: true, t: L[v], pick: () => { const m = st.m.slice(); m[i] = (m[i] + 1) % 3; this.setState({ m }); },
+style: 'height:44px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;border:1px solid ' + (v ? LC[v] : '#38384a') + ';background:' + (v ? LC[v] + '26' : 'transparent') + ';color:' + (v ? LC[v] : '#9a9ab0') });
+}
+});
+const chips = [['inst', 'Instável na travagem'], ['lock', 'Bloqueia a frente'], ['spin', 'Patina à saída'], ['hot', 'Traseiros sobreaquecem'], ['kerb', 'Salta nos corretores'], ['top', 'Falta velocidade de ponta']].map((c) => {
+const on = !!st.chips[c[0]];
+return { l: c[1], pick: () => this.setState({ chips: Object.assign({}, st.chips, { [c[0]]: !on }) }), style: 'height:32px;padding:0 12px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;border:1px solid ' + (on ? '#f2f2f7' : '#38384a') + ';background:' + (on ? '#f2f2f7' : 'transparent') + ';color:' + (on ? '#15151e' : '#f2f2f7') };
+});
+const finds = [
+{ t: 'Subviragem na entrada das curvas lentas', e: 'Ângulo de volante +14% vs V20 · La Source, Bus Stop', s: 'Car Telemetry, Motion' },
+{ t: 'Dianteiro direito acima da janela no setor 2', e: 'Superfície 104–109 °C · janela 85–105 °C', s: 'Car Telemetry' },
+{ t: 'Patinagem traseira à saída em 2.ª e 3.ª', e: '6 picos de escorregamento > 12% por volta', s: 'Motion Ex' }
+];
+const btn = (on, c) => 'height:32px;padding:0 14px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;border:1px solid ' + c + ';background:' + (on ? c : 'transparent') + ';color:' + (on ? '#15151e' : '#f2f2f7');
+const props = Object.keys(P).map((k) => {
+const a = st.acc[k];
+return { n: P[k][0], a: P[k][1], b: P[k][2], why: P[k][3], ok: () => this.setState({ acc: Object.assign({}, st.acc, { [k]: 'ok' }) }), no: () => this.setState({ acc: Object.assign({}, st.acc, { [k]: 'no' }) }), okS: btn(a === 'ok', '#00d85a'), noS: btn(a === 'no', '#9a9ab0') };
+});
+const accCount = Object.keys(st.acc).filter((k) => st.acc[k] === 'ok').length;
+const vers = ['V1', 'V2', 'V3 atual', 'V4 proposta'].map((l, i) => ({ l, style: 'height:32px;display:flex;align-items:center;padding:0 12px;font-size:13px;font-weight:700;' + (i === 2 ? 'background:#f2f2f7;color:#15151e' : i === 3 ? 'color:#ff4d4d' : 'color:#9a9ab0') }));
+const H = [['V1', '1:47.812', '1:48.40', 'Sobreviragem à saída', 0], ['V2', '1:47.205', '1:47.66', 'Subviragem nas lentas', 0], ['V3', '1:46.728', '1:47.18', 'Subviragem na entrada', 1], ['V4', '—', '—', 'Por testar', 2]];
+const hist = H.map((h) => ({ n: h[0], best: h[1], avg: h[2], fb: h[3], c: h[4] === 1 ? '#b14cff' : '#f2f2f7', style: 'flex:1;display:flex;align-items:center;gap:12px;border-bottom:1px solid #262634;' + (h[4] === 1 ? 'box-shadow:inset 3px 0 0 #f2f2f7;padding-left:10px' : 'padding-left:10px') }));
+return { rows, mat, chips, finds, props, accCount, vers, hist };
+}
+}
+</script>
+</body>
+</html>

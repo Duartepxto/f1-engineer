@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Definições</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15151e}
+select,input[type=text],input[type=number]{height:36px;box-sizing:border-box;background:#15151e;border:1px solid #38384a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;font-size:14px;padding:0 10px;width:100%}
+input[type=checkbox],input[type=range]{accent-color:#e10600}
+</style>
+</helmet>
+<div style="width:1920px;height:1080px;background:#15151e;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<dc-import name="AppBar" page="definicoes" preset="corrida" hint-size="1920px,56px"></dc-import>
+<div style="flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;padding:12px;min-height:0">
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">LIGAÇÃO AO JOGO</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#15151e;border-left:3px solid #00d85a"><i style="width:10px;height:10px;border-radius:50%;background:#00d85a;display:inline-block"></i><div style="display:flex;flex-direction:column"><b style="font-size:14px">A receber dados do F1 25</b><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#9a9ab0">formato 2025 · 60 Hz · último pacote há 16 ms</span></div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">IP<input type="text" value="127.0.0.1" readOnly="{{ true }}"></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">PORTA<input type="number" value="20777" readOnly="{{ true }}"></label>
+</div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">FORMATO UDP<select><option>2025 (recomendado)</option><option>2024</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">FREQUÊNCIA<select><option>60 Hz</option><option>30 Hz</option><option>20 Hz</option></select></label>
+<button type="button" style="height:40px;background:#e10600;border:0;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Configurar o F1 25 automaticamente</button>
+<button type="button" style="height:40px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Usar modo de simulação</button>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">SESSÕES E PERFIS</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Mudar de perfil com o tipo de sessão</label>
+<sc-for list="{{map}}" as="m" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center"><span style="font-size:14px;font-weight:600">{{m.s}}</span><select><option>{{m.p}}</option><option>Treinos</option><option>Qualificação</option><option>Corrida</option></select></div>
+</sc-for>
+<span style="font-size:13px;color:#9a9ab0;line-height:1.4">Em Personalizar editas o layout de cada perfil.</span>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">UNIDADES E FORMATO</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">VELOCIDADE<select><option>km/h</option><option>mph</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">TEMPERATURA<select><option>°C</option><option>°F</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">PRESSÃO DOS PNEUS<select><option>psi</option><option>bar</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">COMBUSTÍVEL<select><option>kg e voltas de margem</option><option>Só voltas de margem</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">DELTA DE REFERÊNCIA<select><option>Melhor volta da sessão</option><option>Volta anterior</option><option>Melhor volta de sempre nesta pista</option></select></label>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">APARÊNCIA</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">COR DE DESTAQUE</span>
+<div style="display:flex;gap:8px">
+<button type="button" style="flex:1;height:40px;border:2px solid #f2f2f7;background:#15151e;color:#f2f2f7;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">Equipa detetada</button>
+<button type="button" aria-label="Vermelho" style="width:40px;height:40px;border:1px solid #38384a;background:#e10600;cursor:pointer"></button>
+<button type="button" aria-label="Azul" style="width:40px;height:40px;border:1px solid #38384a;background:#3aa0ff;cursor:pointer"></button>
+<button type="button" aria-label="Verde-água" style="width:40px;height:40px;border:1px solid #38384a;background:#00d2be;cursor:pointer"></button>
+</div></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">DENSIDADE<select><option>Normal</option><option>Compacta</option><option>Grande (ler de longe)</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">MONITOR<select><option>Monitor 2 · 1920 × 1080</option><option>Monitor 1 · 2560 × 1440</option></select></label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Abrir em ecrã inteiro</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Animações dos gráficos</label>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">BANDEIRAS E ALERTAS</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-height:0">
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">O tema muda com as bandeiras</label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">INTENSIDADE<select><option>Moldura e barra</option><option>Só a barra</option><option>Ecrã inteiro</option></select></label>
+<span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">REAGIR A</span>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="6"><label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ f.on }}" style="width:18px;height:18px"><i style="width:10px;height:10px;background:{{f.c}};display:inline-block"></i>{{f.l}}</label></sc-for>
+</div>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Som de alerta</label>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">RÁDIO E VOZ</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">VOZ DO ENGENHEIRO<select><option>Piper Alan · inglês britânico (offline)</option><option>Voz do sistema</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">IDIOMA<select><option>Inglês</option><option>Português</option></select></label>
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">CARREGAR PARA FALAR</span><div style="display:flex;gap:8px"><span style="flex:1;height:36px;display:flex;align-items:center;padding:0 10px;background:#15151e;border:1px solid #38384a;font-size:14px">Botão do volante: B</span><button type="button" style="height:36px;padding:0 14px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">Mudar</button></div></div>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">VOLUME<input type="range" min="0" max="100" defaultValue="70" style="width:100%"></label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Silêncio durante a volta lançada</label>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;border-top:3px solid #e10600;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">ENGENHEIRO IA</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">MODO<select><option>Local e modelo na nuvem</option><option>Só local (sem internet)</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#9a9ab0">QUANTO FALA EM CORRIDA<select><option>Só o essencial</option><option>Normal</option><option>Detalhado</option></select></label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" style="width:18px;height:18px">Partilhar setup e perfil com o modelo</label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Propostas de setup em treinos</label>
+<p style="margin:0;font-size:13px;line-height:1.4;color:#9a9ab0">Os números vêm sempre da telemetria e são calculados pela app. A IA interpreta e sugere: nunca inventa valores.</p>
+</div>
+</section>
+
+<section style="background:#1f1f2b;border:1px solid #2c2c3a;display:flex;flex-direction:column;min-height:0">
+<h2 style="margin:0;height:40px;flex:none;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2c2c3a;font-size:15px;font-weight:900;letter-spacing:.06em">PERFIS E DADOS</h2>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-height:0">
+<div style="display:flex;gap:8px"><button type="button" style="flex:1;height:40px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Exportar perfis</button><button type="button" style="flex:1;height:40px;background:transparent;border:1px solid #38384a;color:#f2f2f7;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Importar</button></div>
+<div style="display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#15151e"><span style="font-size:14px;font-weight:600">Histórico de sessões</span><span style="font-family:'Roboto Mono',monospace;font-size:12px;color:#9a9ab0">32 sessões · 14 setups · 148 MB</span></div>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" defaultChecked="{{ true }}" style="width:18px;height:18px">Guardar telemetria de cada volta</label>
+<button type="button" style="height:40px;background:transparent;border:1px solid #e10600;color:#ff4d4d;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer">Apagar histórico</button>
+<span style="margin-top:auto;font-size:12px;color:#9a9ab0">F1 Engineer 0.3 · dados guardados neste PC</span>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+const map = [['Treino livre 1, 2, 3', 'Treinos'], ['Q1, Q2, Q3', 'Qualificação'], ['Sprint Shootout', 'Qualificação'], ['Corrida e Sprint', 'Corrida'], ['Contrarrelógio', 'Qualificação']].map((m) => ({ s: m[0], p: m[1] }));
+const flags = [['Amarela', '#ffe600', true], ['Safety Car', '#ffe600', true], ['VSC', '#ffe600', true], ['Vermelha', '#e10600', true], ['Azul', '#3aa0ff', false], ['Chuva', '#3aa0ff', true]].map((f) => ({ l: f[0], c: f[1], on: f[2] }));
+return { map, flags };
+}
+}
+</script>
+</body>
+</html>

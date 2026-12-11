@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Unidade motriz</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>UNIDADE MOTRIZ · DESGASTE</span><span>MOTOR 2 / 4</span></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:6px 14px;min-height:0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:150px;font-size:14px;font-weight:600">{{r.l}}</span>
+<div style="flex:1;height:8px;background:#2c2c3a"><div style="height:8px;width:{{r.w}};background:{{r.c}}"></div></div>
+<span style="width:44px;text-align:right;font-family:'Roboto Mono',monospace;font-size:14px">{{r.v}}%</span>
+</div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #2c2c3a;flex:none">
+<div style="padding:8px 14px;display:flex;flex-direction:column;border-right:1px solid #2c2c3a"><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">TEMPERATURA DO MOTOR</span><span style="font-family:'Roboto Mono',monospace;font-size:18px;font-weight:500">{{temp}} °C</span></div>
+<div style="padding:8px 14px;display:flex;flex-direction:column"><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">DANO NO MOTOR</span><span style="font-family:'Roboto Mono',monospace;font-size:18px;font-weight:500">3%</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":460},"h":{"editor":"int","default":428},"$preview":{"width":460,"height":428}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 1000); }
+componentWillUnmount() { clearInterval(this.iv); }
+renderVals() {
+const w = this.props.w ?? 460, h = this.props.h ?? 428;
+const R = [['Motor de combustão', 24], ['MGU-H', 31], ['MGU-K', 18], ['Bateria (ES)', 12], ['Eletrónica (CE)', 15], ['Turbo (TC)', 22], ['Caixa de velocidades', 9]];
+const rows = R.map((r) => ({ l: r[0], v: r[1], w: r[1] + '%', c: r[1] > 60 ? '#ff3b3b' : r[1] > 30 ? '#ffb020' : '#00d85a' }));
+return { w, h, rows, temp: Math.round(108 + 2 * Math.sin(Date.now() / 3000)) };
+}
+}
+</script>
+</body>
+</html>

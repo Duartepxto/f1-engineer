@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Classificação</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>CLASSIFICAÇÃO</span><span>VOLTA 24 / 44</span></div>
+<div style="height:26px;flex:none;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">
+<span style="width:30px;text-align:right">P</span><span style="flex:1;padding-left:24px">PILOTO</span><span style="width:78px;text-align:right">INTERV.</span><span style="width:82px;text-align:right">LÍDER</span><span style="width:56px;text-align:right">PNEU</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="20">
+<div style="{{r.style}}">
+<span style="width:30px;text-align:right;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700">{{r.pos}}</span>
+<span style="width:4px;height:22px;background:{{r.bar}};margin:0 10px"></span>
+<span style="flex:1;font-size:18px;font-weight:700;letter-spacing:.04em">{{r.code}}</span>
+<span style="width:40px;font-size:11px;font-weight:700;letter-spacing:.06em;color:{{r.tagC}}">{{r.tag}}</span>
+<span style="width:78px;text-align:right;font-family:'Roboto Mono',monospace;font-size:14px">{{r.int}}</span>
+<span style="width:82px;text-align:right;font-family:'Roboto Mono',monospace;font-size:14px;color:#9a9ab0">{{r.gap}}</span>
+<span style="width:56px;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-family:'Roboto Mono',monospace;font-size:13px;color:#9a9ab0"><i style="width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:3px solid {{r.tc}};display:inline-block"></i>{{r.age}}</span>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":400},"h":{"editor":"int","default":960},"$preview":{"width":400,"height":960}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 1000); }
+componentWillUnmount() { clearInterval(this.iv); }
+renderVals() {
+const w = this.props.w ?? 400, h = this.props.h ?? 960;
+const t = Date.now() / 1000;
+const D = [['VER','#3671c6','M',11,0],['NOR','#ff8000','M',11,2.104],['DUA','#e10600','M',11,4.812],['LEC','#e8002d','H',17,6.233],['PIA','#ff8000','M',11,8.95],['HAM','#e8002d','H',17,11.402],['RUS','#27f4d2','M',12,13.018],['ANT','#27f4d2','M',12,14.771],['ALO','#229971','H',19,15.64],['SAI','#1868db','M',12,18.322],['GAS','#0093cc','H',16,21.705],['ALB','#1868db','M',13,24.019],['TSU','#3671c6','S',6,27.548],['STR','#229971','H',20,29.112],['HUL','#52e252','H',20,29.903],['OCO','#b6babd','M',13,33.417],['LAW','#6692ff','M',13,35.88],['BEA','#b6babd','H',18,38.064],['HAD','#6692ff','S',2,51.29],['BOR','#52e252','H',21,58.773]];
+const TC = { S: '#ff2a3d', M: '#ffe600', H: '#ffffff' };
+const rh = Math.floor((h - 58) / D.length);
+let prev = 0;
+const rows = D.map((d, i) => {
+const g = d[4] + (i ? 0.035 * Math.sin(t / 2 + i) : 0);
+const iv = i ? g - prev : 0;
+prev = g;
+const me = d[0] === 'DUA';
+let tag = '', tagC = '#00d85a';
+if (d[0] === 'HAD') { tag = 'PIT'; tagC = '#ffb020'; }
+else if (i && iv < 1) tag = 'DRS';
+return { pos: i + 1, code: d[0], bar: d[1], tc: TC[d[2]], age: d[3], tag, tagC,
+int: i ? '+' + iv.toFixed(3) : 'LÍDER', gap: i ? '+' + g.toFixed(3) : '—',
+style: 'height:' + rh + 'px;flex:none;box-sizing:border-box;display:flex;align-items:center;padding:0 10px;border-top:1px solid #262634;' + (me ? 'background:#34344a;box-shadow:inset 3px 0 0 #e10600;' : '') };
+});
+return { w, h, rows };
+}
+}
+</script>
+</body>
+</html>

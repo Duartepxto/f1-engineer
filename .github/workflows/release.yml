@@ -1,0 +1,42 @@
+name: Release
+
+# Cada tag vX.Y.Z gera o instalador do Windows e anexa-o à release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type != 'tag'
+        with:
+          name: f1-engineer-windows
+          path: release/*.exe
+          if-no-files-found: error
+      - name: Anexar à release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --title "$tag" --notes "Ver CHANGELOG.md"
+          fi
+          gh release upload "$tag" release/F1-Engineer-Setup.exe release/F1-Engineer-Portable.exe --clobber

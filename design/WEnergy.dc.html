@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>ERS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>ERS</span><span>4.0 MJ</span></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 12px 12px;min-height:0">
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Roboto Mono',monospace;font-size:30px;font-weight:700;line-height:1">{{pct}}%</span><span style="font-family:'Roboto Mono',monospace;font-size:13px;color:#9a9ab0">{{mj}} MJ</span></div>
+<div style="display:flex;gap:3px">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="10"><i style="flex:1;height:10px;background:{{s.c}}"></i></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="4"><span style="{{m.style}}">{{m.l}}</span></sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:13px;color:#9a9ab0">
+<span>Recolhido K <b style="font-family:'Roboto Mono',monospace;color:#f2f2f7">0.82</b> · H <b style="font-family:'Roboto Mono',monospace;color:#f2f2f7">0.41</b></span>
+<span>Usado na volta <b style="font-family:'Roboto Mono',monospace;color:#f2f2f7">{{used}}</b> / 4.00</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":250},"h":{"editor":"int","default":200},"$preview":{"width":250,"height":200}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 250); }
+componentWillUnmount() { clearInterval(this.iv); }
+renderVals() {
+const w = this.props.w ?? 250, h = this.props.h ?? 200;
+const p = (Date.now() % 106800) / 106800;
+const pct = Math.round(62 + 14 * Math.sin(p * Math.PI * 4));
+const lit = Math.round(pct / 10);
+const segs = [];
+for (let i = 0; i < 10; i++) segs.push({ c: i < lit ? (pct < 25 ? '#ffb020' : '#00d85a') : '#2c2c3a' });
+const modes = ['NENHUM', 'MÉDIO', 'RÁPIDA', 'ULTRAP.'].map((l) => { const on = l === 'MÉDIO'; return { l, style: 'font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 6px;border:1px solid ' + (on ? '#f2f2f7' : '#38384a') + ';color:' + (on ? '#15151e' : '#9a9ab0') + ';background:' + (on ? '#f2f2f7' : 'transparent') }; });
+return { w, h, pct, mj: (pct * 0.04).toFixed(2), segs, modes, used: (p * 2.4).toFixed(2) };
+}
+}
+</script>
+</body>
+</html>

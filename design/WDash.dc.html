@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Mostrador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>MOSTRADOR</span><span style="font-family:'Roboto Mono',monospace;letter-spacing:0">{{rpm}} RPM</span></div>
+<div style="display:flex;gap:4px;padding:12px 12px 0">
+<sc-for list="{{leds}}" as="l" hint-placeholder-count="15"><i style="flex:1;height:14px;border-radius:2px;background:{{l.c}}"></i></sc-for>
+</div>
+<div style="flex:1;display:flex;align-items:center;gap:18px;padding:0 16px;min-height:0">
+<div style="width:10px;height:62%;background:#2c2c3a;display:flex;align-items:flex-end" aria-hidden="true"><div style="width:10px;height:{{thrH}};background:#00d85a"></div></div>
+<div style="flex:1;display:flex;flex-direction:column"><span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">KM/H</span><span style="font-family:'Roboto Mono',monospace;font-size:54px;font-weight:500;line-height:1">{{speed}}</span></div>
+<div style="font-family:'Roboto Mono',monospace;font-size:128px;font-weight:700;line-height:1">{{gear}}</div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">ACEL · TRAV</span><span style="font-family:'Roboto Mono',monospace;font-size:26px;font-weight:500;line-height:1.2">{{thr}} · {{brk}}</span></div>
+<div style="width:10px;height:62%;background:#2c2c3a;display:flex;align-items:flex-end" aria-hidden="true"><div style="width:10px;height:{{brkH}};background:#e10600"></div></div>
+</div>
+<div style="{{cellGrid}}">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="4"><div style="padding:8px 12px;border-right:1px solid #2c2c3a;display:flex;flex-direction:column"><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">{{c.l}}</span><span style="font-family:'Roboto Mono',monospace;font-size:17px;font-weight:500;color:{{c.c}}">{{c.v}}</span></div></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":474},"h":{"editor":"int","default":396},"$preview":{"width":474,"height":396}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 80); }
+componentWillUnmount() { clearInterval(this.iv); }
+sp(p) { const C = [[.02,92],[.1,270],[.17,305],[.29,128],[.35,112],[.42,78],[.51,172],[.59,148],[.66,238],[.8,292],[.93,72]]; let v = 336; for (const c of C) { let d = p - c[0]; d -= Math.round(d); v = Math.min(v, c[1] + (d < 0 ? 5500 : 2200) * Math.abs(d)); } return v; }
+renderVals() {
+const w = this.props.w ?? 474, h = this.props.h ?? 396;
+const p = (Date.now() % 106800) / 106800;
+const v = this.sp(p), dv = this.sp(p + 0.002) - v;
+const thr = v >= 335 ? 100 : dv > 0 ? Math.min(100, Math.round(30 + dv * 16)) : dv < -0.3 ? 0 : 30;
+const brk = dv < -0.3 ? Math.min(100, Math.round(-dv * 9)) : 0;
+const G = [0, 80, 120, 155, 190, 228, 265, 300];
+let g = 1; for (let i = 1; i < G.length; i++) if (v > G[i]) g = i + 1;
+const lo = G[g - 1], hi = G[g] || 345;
+const f = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+const rpm = Math.round(10600 + 1700 * f);
+const lit = Math.round(f * 15);
+const leds = [];
+for (let i = 0; i < 15; i++) leds.push({ c: i < lit ? (i < 5 ? '#00d85a' : i < 10 ? '#e10600' : '#3aa0ff') : '#2c2c3a' });
+const drs = v > 285 && (p > 0.12 && p < 0.27);
+let cells = [{ l: 'DRS', v: drs ? 'ABERTO' : 'FECHADO', c: drs ? '#00d85a' : '#9a9ab0' }, { l: 'MODO ERS', v: 'MÉDIO', c: '#f2f2f7' }, { l: 'BIAS', v: '56.5%', c: '#f2f2f7' }, { l: 'DIFF', v: '55%', c: '#f2f2f7' }];
+if (w >= 700) cells = cells.concat([{ l: 'BATERIA', v: Math.round(62 + 14 * Math.sin(p * Math.PI * 4)) + '%', c: '#f2f2f7' }, { l: 'COMBUSTÍVEL', v: '+0.8 v', c: '#00d85a' }]);
+const cellGrid = 'display:grid;grid-template-columns:repeat(' + cells.length + ',minmax(0,1fr));border-top:1px solid #2c2c3a';
+return { w, h, cellGrid, speed: Math.round(v + Math.sin(p * 400) * 1.2), gear: g, rpm, leds, thr, brk, thrH: thr + '%', brkH: brk + '%', cells };
+}
+}
+</script>
+</body>
+</html>

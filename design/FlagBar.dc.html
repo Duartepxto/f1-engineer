@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Barra de bandeiras</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:1920px;height:40px;box-sizing:border-box;background:#181822;border-bottom:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;align-items:center;gap:18px;padding-right:12px">
+<div style="height:40px;width:200px;display:flex;align-items:center;padding-left:22px;box-sizing:border-box;background:{{c}};color:{{fg}};font-weight:900;font-size:15px;letter-spacing:.08em">{{label}}</div>
+<span style="font-size:15px;font-weight:600">{{msg}}</span>
+<div style="flex:1"></div>
+<span style="font-family:'Roboto Mono',monospace;font-size:14px;color:#9a9ab0">{{info}}</span>
+<div style="width:1px;height:22px;background:#2c2c3a"></div>
+<span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">SIMULAR</span>
+<sc-for list="{{btns}}" as="b" hint-placeholder-count="5"><button type="button" onClick="{{ b.pick }}" style="{{b.style}}">{{b.label}}</button></sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"flag":{"editor":"enum","options":["green","yellow","sc","vsc","red"],"default":"green"},"info":{"editor":null,"default":""},"onPick":{"editor":null},"$preview":{"width":1920,"height":40}}'>
+class Component extends DCLogic {
+renderVals() {
+const F = {
+green: { c: '#00d85a', fg: '#15151e', l: 'VERDE', b: 'Verde', m: 'Pista livre' },
+yellow: { c: '#ffe600', fg: '#15151e', l: 'AMARELA · S2', b: 'Amarela', m: 'Carro parado na curva 9 · proibido ultrapassar' },
+sc: { c: '#ffe600', fg: '#15151e', l: 'SAFETY CAR', b: 'SC', m: 'Mantém o delta positivo · janela de box aberta' },
+vsc: { c: '#ffe600', fg: '#15151e', l: 'VSC', b: 'VSC', m: 'Virtual Safety Car · respeita o delta mínimo' },
+red: { c: '#e10600', fg: '#ffffff', l: 'VERMELHA', b: 'Vermelha', m: 'Sessão interrompida · regressa às boxes' }
+};
+const k = this.props.flag ?? 'green';
+const f = F[k] || F.green;
+const btns = Object.keys(F).map((x) => {
+const on = x === k;
+return { label: F[x].b, pick: () => { if (this.props.onPick) this.props.onPick(x); }, style: 'height:30px;padding:0 12px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;border:1px solid ' + F[x].c + ';background:' + (on ? F[x].c : 'transparent') + ';color:' + (on ? F[x].fg : '#f2f2f7') };
+});
+return { c: f.c, fg: f.fg, label: f.l, msg: f.m, info: this.props.info ?? 'CORRIDA · VOLTA 24/44', btns };
+}
+}
+</script>
+</body>
+</html>

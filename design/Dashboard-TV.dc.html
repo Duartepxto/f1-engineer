@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Dashboard estilo TV</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0b1e}
+button{font-family:'Barlow Condensed',sans-serif}
+</style>
+</helmet>
+<div style="width:1920px;height:1080px;box-sizing:border-box;background:#0d0b1e;color:#fff;font-family:'Barlow',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+<div style="height:96px;flex:none;display:flex;align-items:stretch;gap:0;background:#15123a">
+<div style="width:150px;background:{{acc}};color:#0d0b1e;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:80px;clip-path:polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%)">P3</div>
+<div style="display:flex;flex-direction:column;justify-content:center;padding-left:24px;width:300px">
+<span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:44px;line-height:1">DUARTE</span>
+<span style="font-size:17px;font-weight:600;color:#b3b0d9;letter-spacing:.08em">SPA-FRANCORCHAMPS · CORRIDA</span>
+</div>
+<div style="display:flex;flex-direction:column;justify-content:center;gap:8px;width:420px">
+<span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:700;font-size:34px;line-height:1">VOLTA 24 <span style="color:#b3b0d9">/ 44</span></span>
+<div style="display:flex;gap:3px"><i style="height:8px;width:100px;background:{{acc}}"></i><i style="height:8px;width:100px;background:{{acc}}"></i><i style="height:8px;width:100px;background:#2d2965"></i><i style="height:8px;width:100px;background:#2d2965"></i></div>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-right:28px">
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" style="{{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;gap:22px;padding:0 32px;background:#1d1950;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:20px">
+<span>21°C</span><span style="color:#ff9f1a">PISTA 29°</span><span style="color:#3aa0ff">CHUVA 35%</span>
+</div>
+</div>
+
+<div style="height:84px;flex:none;background:{{acc}};color:#0d0b1e;display:flex;align-items:center;gap:36px;padding:0 36px">
+<span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:60px;line-height:1;text-transform:uppercase">{{title}}</span>
+<span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px">{{sub}}</span>
+</div>
+
+<div style="flex:1;display:flex;gap:20px;padding:20px 24px 24px;min-height:0">
+
+<div style="width:470px;flex:none;display:flex;flex-direction:column;gap:5px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<div style="{{r.style}}">
+<span style="width:50px;height:100%;display:flex;align-items:center;justify-content:center;background:{{r.team}};color:{{r.fg}};font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:30px">{{r.pos}}</span>
+<span style="flex:1;padding-left:16px;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:34px">{{r.code}}</span>
+<span style="width:100px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:21px">{{r.gap}}</span>
+<span style="width:70px;display:flex;justify-content:center"><i style="width:34px;height:34px;border-radius:50%;background:{{r.tc}};color:#0d0b1e;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center">{{r.tl}}</i></span>
+</div>
+</sc-for>
+</div>
+
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;min-width:0">
+<div style="height:470px;flex:none;background:#15123a;position:relative;overflow:hidden">
+<div style="position:absolute;left:28px;top:20px;display:flex;flex-direction:column">
+<span style="font-size:16px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">ÚLTIMA VOLTA</span>
+<span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:56px;line-height:1.1">1:46.912</span>
+</div>
+<div style="position:absolute;right:28px;top:20px;display:flex;flex-direction:column;align-items:flex-end">
+<span style="font-size:16px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">DELTA</span>
+<span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:56px;line-height:1.1;color:#19d46a">-0.184</span>
+</div>
+<div style="position:absolute;left:28px;bottom:20px;display:flex;gap:10px;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:24px;color:#0d0b1e">
+<span style="background:#b14cff;padding:4px 16px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)">S1 · 32.4</span>
+<span style="background:#19d46a;padding:4px 16px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)">S2 · 41.7</span>
+<span style="background:#ffd400;padding:4px 16px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)">S3 · 32.8</span>
+</div>
+<svg viewBox="0 0 760 360" width="800" height="378" style="position:absolute;left:96px;top:70px" role="img" aria-label="Mapa da pista com sectores coloridos e o carro">
+<path id="trk" pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#2d2965" stroke-width="30" stroke-linejoin="round"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#b14cff" stroke-width="20" stroke-dasharray="33 67" stroke-dashoffset="0"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="{{s2}}" stroke-width="20" stroke-dasharray="33 67" stroke-dashoffset="-33"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#ffd400" stroke-width="20" stroke-dasharray="34 66" stroke-dashoffset="-66"/>
+<line x1="102" y1="300" x2="138" y2="300" stroke="#fff" stroke-width="6"/>
+<circle r="15" fill="#fff" stroke="#ff2e93" stroke-width="7"><animateMotion dur="16s" repeatCount="indefinite"><mpath href="#trk"/></animateMotion></circle>
+</svg>
+</div>
+
+<div style="flex:1;background:#15123a;display:flex;align-items:center;gap:30px;padding:0 32px;min-height:0">
+<div style="display:flex;flex-direction:column;align-items:center;width:170px">
+<span style="font-size:16px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">MARCHA</span>
+<span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:210px;line-height:.9;color:{{acc}}">{{gear}}</span>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:baseline;gap:14px"><span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:140px;line-height:.9">{{speed}}</span><span style="font-size:26px;font-weight:600;color:#b3b0d9">KM/H</span></div>
+<div style="display:flex;gap:6px">
+<sc-for list="{{leds}}" as="l" hint-placeholder-count="15">
+<i style="flex:1;height:26px;background:{{l.c}};transform:skewX(-18deg)"></i>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;gap:18px;height:100%;padding:24px 0;box-sizing:border-box;align-items:stretch">
+<div style="width:46px;display:flex;flex-direction:column;justify-content:flex-end;background:#2d2965"><div style="height:{{thr}};background:#19d46a"></div></div>
+<div style="width:46px;display:flex;flex-direction:column;justify-content:flex-end;background:#2d2965"><div style="height:{{brk}};background:#ff2e4d"></div></div>
+</div>
+</div>
+</div>
+
+<div style="width:520px;flex:none;display:flex;flex-direction:column;gap:20px">
+<div style="height:410px;flex:none;background:#15123a;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:30px">PNEUS · MÉDIO</span><span style="background:#ffd400;color:#0d0b1e;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:22px;padding:2px 14px">11 VOLTAS</span></div>
+<div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<sc-for list="{{tyres}}" as="t" hint-placeholder-count="4">
+<div style="background:{{t.c}};color:#0d0b1e;padding:10px 16px;display:flex;flex-direction:column;justify-content:space-between;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)">
+<span style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;letter-spacing:.06em">{{t.n}}</span>
+<span style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:76px;line-height:.9">{{t.temp}}°</span>
+<span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:18px">{{t.psi}} PSI · {{t.wear}}%</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="height:150px;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="background:#15123a;border-top:6px solid {{acc}};padding:12px 16px"><div style="font-size:15px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">ERS</div><div style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:62px;line-height:1">68%</div></div>
+<div style="background:#15123a;border-top:6px solid #ff9f1a;padding:12px 16px"><div style="font-size:15px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">COMBUSTÍVEL</div><div style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:62px;line-height:1">+0.8</div></div>
+<div style="background:#15123a;border-top:6px solid #b14cff;padding:12px 16px"><div style="font-size:15px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">BIAS</div><div style="font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:62px;line-height:1">56.5</div></div>
+</div>
+
+<div style="flex:1;background:#1d1950;padding:16px 20px;display:flex;flex-direction:column;gap:10px;min-height:0;border-left:8px solid {{acc}}">
+<div style="font-size:15px;font-weight:600;letter-spacing:.12em;color:#b3b0d9">RÁDIO · ENGENHEIRO</div>
+<div style="font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:29px;line-height:1.15">“{{radio}}”</div>
+<div style="display:flex;gap:10px;margin-top:auto">
+<span style="background:{{acc}};color:#0d0b1e;padding:6px 22px;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:24px">ACEITAR</span>
+<span style="border:2px solid #b3b0d9;color:#fff;padding:4px 20px;font-family:'Barlow Condensed',sans-serif;font-style:italic;font-weight:800;font-size:24px">IGNORAR</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props){ super(props); this.state = { flag: 'green', t: 0 }; }
+componentDidMount(){ this.timer = setInterval(() => this.setState({ t: this.state.t + 1 }), 400); }
+componentWillUnmount(){ clearInterval(this.timer); }
+renderVals() {
+const T = {
+green:  { acc:'#19e3ff', ban:'#19d46a', title:'Pista livre', sub:'Bandeira verde · pneus na janela, empurra no setor 3', radio:'Ritmo ótimo, Duarte. Estás 4.8 atrás do líder e a ganhar 0.1 por volta.' },
+yellow: { acc:'#ffd400', title:'Amarela · Setor 2', sub:'Proibido ultrapassar · carro parado na curva 9', radio:'Amarela no setor 2. Levanta o pé na curva 9 e mantém a posição.' },
+sc:     { acc:'#ff9f1a', title:'Safety Car', sub:'Mantém o delta · janela de box aberta, ganhas cerca de 12 s', radio:'Safety Car. Recomendo box agora para pneus duros. Aceitas?' },
+red:    { acc:'#ff2e4d', title:'Bandeira vermelha', sub:'Sessão interrompida · volta às boxes, troca de pneus livre', radio:'Bandeira vermelha. Entra nas boxes. Podemos trocar para duros sem penalização.' }
+};
+const k = this.state.flag;
+const th = T[k];
+const bannerAcc = th.ban || th.acc;
+const names = { green:'Verde', yellow:'Amarela', sc:'Safety Car', red:'Vermelha' };
+const flags = Object.keys(names).map((f) => {
+const on = k === f;
+const c = T[f].ban || T[f].acc;
+return { label: names[f], pick: () => this.setState({ flag: f }), style: 'min-height:48px;padding:0 20px;font-size:22px;font-style:italic;font-weight:800;text-transform:uppercase;cursor:pointer;border:3px solid ' + c + ';background:' + (on ? c : 'transparent') + ';color:' + (on ? '#0d0b1e' : '#fff') };
+});
+const tcol = { H:'#ffffff', M:'#ffd400', S:'#ff2e4d' };
+const data = [['VER','—','M','#3b82ff'],['NOR','+2.1','M','#ff8a1f'],['DUA','+4.8','M','#ff2e93'],['LEC','+6.2','H','#ff2e4d'],['PIA','+8.9','M','#ff8a1f'],['HAM','+11.4','H','#ff2e4d'],['RUS','+13.0','M','#19e3c8'],['ALO','+15.6','H','#19d46a'],['SAI','+18.3','M','#3b82ff'],['GAS','+21.7','H','#3aa0ff'],['ALB','+24.0','M','#3b82ff'],['TSU','+27.5','S','#7aa2ff'],['HUL','+29.9','H','#c8c8d8'],['OCO','+33.4','M','#c8c8d8']];
+const rows = data.map((d, i) => {
+const me = d[0] === 'DUA';
+return { pos: i + 1, code: d[0], gap: d[1], tl: d[2], tc: tcol[d[2]], fg: me ? "#ffffff" : "#0d0b1e", team: me ? '#0d0b1e' : d[3],
+style: 'height:56px;flex:none;box-sizing:border-box;display:flex;align-items:center;padding-right:18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);' + (me ? 'background:' + th.acc + ';color:#0d0b1e;' : 'background:#1d1950;color:#fff;') };
+});
+rows.forEach((r) => { if (r.code === 'DUA') r.team = '#0d0b1e'; });
+const heat = (n, temp, psi, wear) => ({ n, temp, psi, wear, c: temp > 105 ? '#ff7a2e' : temp < 85 ? '#3aa0ff' : '#19d46a' });
+const tyres = [heat('DIANT. ESQ.', 98, '23.1', 31), heat('DIANT. DIR.', 107, '23.4', 38), heat('TRAS. ESQ.', 94, '21.6', 27), heat('TRAS. DIR.', 102, '21.8', 33)];
+const t = this.state.t;
+const s = Math.sin(t / 5);
+const speed = Math.round(230 + 85 * s);
+const gear = speed > 290 ? 8 : speed > 262 ? 7 : speed > 232 ? 6 : speed > 200 ? 5 : 4;
+const rpm = Math.max(0.1, Math.min(1, 0.55 + 0.4 * Math.abs(Math.sin(t / 3))));
+const lit = Math.floor(rpm * 15);
+const leds = [];
+for (let i = 0; i < 15; i++) leds.push({ c: i < lit ? (i < 5 ? '#19d46a' : i < 10 ? '#ff2e4d' : '#3aa0ff') : '#2d2965' });
+const thr = Math.round(Math.max(0, Math.min(100, 55 + 50 * Math.cos(t / 5))));
+const brk = thr < 10 ? 78 : 0;
+return { acc: bannerAcc, s2: k === 'yellow' ? '#ffd400' : '#19d46a', title: th.title, sub: th.sub, radio: th.radio, flags, rows, tyres, leds, speed, gear, thr: thr + '%', brk: brk + '%' };
+}
+}
+</script>
+</body>
+</html>

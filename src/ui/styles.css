@@ -1,0 +1,39 @@
+/* Design system do F1 Engineer (ver design/LEIA-ME.md). */
+:root {
+  --bg: #15151e; --panel: #1f1f2b; --inner: #181822; --line: #2c2c3a; --line2: #262634; --field: #38384a;
+  --text: #f2f2f7; --muted: #9a9ab0; --red: #e10600; --green: #00d85a; --purple: #b14cff; --yellow: #ffe600;
+  --blue: #3aa0ff; --amber: #ffb020; --hot: #ff3b3b; --bad: #ff4d4d;
+  --accent: #e10600;
+  --sans: 'Titillium Web', sans-serif; --mono: 'Roboto Mono', monospace;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+button, input, select { font-family: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.w { background: var(--panel); border: 1px solid var(--line); color: var(--text); display: flex; flex-direction: column; overflow: hidden; }
+.wh { height: 30px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--muted); white-space: nowrap; }
+.wh > span { overflow: hidden; text-overflow: ellipsis; }
+.lbl { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
+.lbl12 { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
+.btn { height: 36px; padding: 0 14px; background: transparent; border: 1px solid var(--field); color: var(--text); font-size: 14px; font-weight: 600; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--red); border: 0; color: #fff; font-weight: 700; padding: 0 18px; }
+.btn.danger { border-color: var(--red); color: var(--bad); font-weight: 700; }
+.field { height: 36px; background: var(--bg); border: 1px solid var(--field); color: var(--text); font-size: 14px; padding: 0 10px; width: 100%; }
+input[type=checkbox], input[type=range] { accent-color: var(--red); }
+input[type=checkbox] { width: 18px; height: 18px; }
+.empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; color: var(--muted); font-size: 13px; }
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--field) transparent; }
+.density-compact { font-size: 92%; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.form select, .form input[type=text], .form input[type=number], .form input[type=password], .form input[type=search] {
+  height: 36px; background: var(--bg); border: 1px solid var(--field); color: var(--text); font-size: 14px; padding: 0 10px; width: 100%;
+}
+.form .fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+.form .ck { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0; }
+.form h2 { margin: 0; height: 40px; flex: none; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 900; letter-spacing: .06em; }
+.form .body { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; min-height: 0; overflow-y: auto; }
+.no-anim * { transition: none !important; animation: none !important; }

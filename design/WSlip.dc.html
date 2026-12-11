@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Escorregamento das rodas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>ESCORREGAMENTO DAS RODAS</span><span>{{meta}}</span></div>
+<div style="height:26px;flex:none;display:flex;gap:14px;align-items:center;padding:0 12px;font-size:12px;font-weight:600;color:#9a9ab0">
+<sc-for list="{{legend}}" as="l" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:3px;background:{{l.c}};display:inline-block"></i>{{l.l}}</span></sc-for>
+</div>
+<div style="flex:1;display:flex;gap:12px;padding:0 12px 6px;min-height:0">
+<div style="flex:1;display:flex;gap:6px;min-width:0">
+<div style="width:40px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:18px;font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9ab0;text-align:right">
+<sc-for list="{{yl}}" as="y" hint-placeholder-count="5"><span style="line-height:1">{{y}}</span></sc-for>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;min-width:0">
+<svg viewBox="0 0 1000 300" preserveAspectRatio="none" style="flex:1;min-height:0;width:100%;background:#181822" role="img" aria-label="Escorregamento das rodas traseiras nos últimos 8 segundos">
+<g stroke="#262634" stroke-width="1" vector-effect="non-scaling-stroke"><line x1="0" y1="75" x2="1000" y2="75" vector-effect="non-scaling-stroke"/><line x1="0" y1="150" x2="1000" y2="150" vector-effect="non-scaling-stroke"/><line x1="0" y1="225" x2="1000" y2="225" vector-effect="non-scaling-stroke"/></g>
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="1"><rect x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" fill="{{b.c}}"/></sc-for>
+<sc-for list="{{series}}" as="s" hint-placeholder-count="4"><polyline points="{{s.pts}}" fill="none" stroke="{{s.c}}" stroke-width="{{s.sw}}" stroke-dasharray="{{s.da}}" vector-effect="non-scaling-stroke"/></sc-for>
+</svg>
+<div style="height:18px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9ab0">
+<sc-for list="{{xl}}" as="x" hint-placeholder-count="5"><span>{{x}}</span></sc-for>
+</div>
+</div>
+</div>
+<sc-if value="{{hasSide}}" hint-placeholder-val="{{ true }}">
+<div style="width:160px;flex:none;display:flex;flex-direction:column;border-left:1px solid #2c2c3a;padding-left:12px">
+<div style="{{sideGrid}};height:24px;align-items:center;font-size:11px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">
+<sc-for list="{{sh}}" as="c" hint-placeholder-count="3"><span>{{c}}</span></sc-for>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="{{sideGrid}};height:30px;align-items:center;border-top:1px solid #262634">
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3"><span style="{{c.s}}">{{c.t}}</span></sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<div style="flex:none;padding:0 12px 8px;font-size:12px;color:#9a9ab0">{{note}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":460},"h":{"editor":"int","default":396},"$preview":{"width":460,"height":396}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 200); }
+componentWillUnmount() { clearInterval(this.iv); }
+sp(p) { const C = [[.02,92],[.1,270],[.17,305],[.29,128],[.35,112],[.42,78],[.51,172],[.59,148],[.66,238],[.8,292],[.93,72]]; let v = 336; for (const c of C) { let d = p - c[0]; d -= Math.round(d); v = Math.min(v, c[1] + (d < 0 ? 5500 : 2200) * Math.abs(d)); } return v; }
+cell(t, c, b) { return { t: String(t), s: 'font-family:Roboto Mono,monospace;font-size:13px;color:' + (c || '#f2f2f7') + (b ? ';font-weight:700' : '') }; }
+lab(t) { return { t: t, s: 'font-size:13px;font-weight:600' }; }
+pts(arr, x0, x1, y0, y1) { return arr.map((v) => (((v[0] - x0) / (x1 - x0)) * 1000).toFixed(1) + ',' + (300 - ((v[1] - y0) / (y1 - y0)) * 300).toFixed(1)).join(' '); }
+yband(a, b, y0, y1, c) { const t = 300 - ((b - y0) / (y1 - y0)) * 300, u = 300 - ((a - y0) / (y1 - y0)) * 300; return { x: 0, y: t, w: 1000, h: Math.max(1.5, u - t), c }; }
+renderVals() {
+const w = this.props.w ?? 460, h = this.props.h ?? 396;
+const TC = ['#3aa0ff', '#ff7a2e', '#f2f2f7', '#ffe600'], TN = ['DE', 'DD', 'TE', 'TD'];
+const LAP = 106800, p = (Date.now() % LAP) / LAP, W = 0.0749;
+const S = (i, q) => { const v = this.sp(q), dv = this.sp(q + 0.002) - v; if (i < 2) return dv < -0.3 ? Math.min(14, -dv * 0.5) : 1.5; return dv > 0 && v < 220 ? Math.min(19, 4 + dv * 2.2 + 3 * Math.sin(q * 400 + i)) : 2 + Math.sin(q * 90 + i); };
+const series = [2, 3].map((i) => { const a = []; for (let k = 0; k <= 90; k++) { const q = p - W + (W * k) / 90; a.push([k, S(i, q)]); } return { pts: this.pts(a, 0, 90, 0, 20), c: TC[i], sw: 1.8, da: '' }; });
+const rows = [0, 1, 2, 3].map((i) => { const s = S(i, p); return { cells: [this.lab(TN[i]), this.cell(s.toFixed(1) + '%', s > 10 ? '#ff3b3b' : '#f2f2f7', true), this.cell((Math.sin(p * 60 + i) * 3.5).toFixed(1) + '°')] }; });
+return { w, h, meta: 'ÚLTIMOS 8 s', legend: [{ l: 'TE', c: TC[2] }, { l: 'TD', c: TC[3] }, { l: 'patinagem > 10%', c: '#ff3b3b' }], yl: ['20%', '15%', '10%', '5%', '0%'], xl: ['−8 s', '−6', '−4', '−2', 'agora'], series, bands: [this.yband(9.8, 10.2, 0, 20, '#ff3b3b')], hasSide: w >= 500, sideGrid: 'display:grid;grid-template-columns:30px 1fr 1fr;gap:6px', sh: ['', 'RÁCIO', 'ÂNGULO'], rows, note: 'Picos à saída das curvas lentas = patinagem ao acelerar. Dados: Motion Ex.' };
+}
+}
+</script>
+</body>
+</html>

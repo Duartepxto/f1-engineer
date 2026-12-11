@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Inputs ao vivo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>INPUTS AO VIVO</span><span>ÚLTIMOS 8 s</span></div>
+<div style="flex:1;display:flex;gap:12px;padding:10px 12px 12px;min-height:0">
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-height:0">
+<span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">{{b.l}}</span>
+<svg viewBox="0 0 400 100" preserveAspectRatio="none" style="flex:1;min-height:0;width:100%;background:#181822" aria-hidden="true">
+<line x1="0" y1="{{b.mid}}" x2="400" y2="{{b.mid}}" stroke="#2c2c3a" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<polyline points="{{b.pts}}" fill="none" stroke="{{b.c}}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+</svg>
+</div>
+</sc-for>
+</div>
+<div style="width:86px;display:flex;flex-direction:column;justify-content:space-around">
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">{{b.s}}</span><span style="font-family:'Roboto Mono',monospace;font-size:22px;font-weight:500;color:{{b.c}}">{{b.v}}</span></div>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":474},"h":{"editor":"int","default":396},"$preview":{"width":474,"height":396}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 100); }
+componentWillUnmount() { clearInterval(this.iv); }
+C() { return [[.02,92],[.1,270],[.17,305],[.29,128],[.35,112],[.42,78],[.51,172],[.59,148],[.66,238],[.8,292],[.93,72]]; }
+sp(p) { let v = 336; for (const c of this.C()) { let d = p - c[0]; d -= Math.round(d); v = Math.min(v, c[1] + (d < 0 ? 5500 : 2200) * Math.abs(d)); } return v; }
+st(p) { let s = 0; this.C().forEach((c, i) => { let d = p - c[0] + 0.004; d -= Math.round(d); const k = c[1] < 160 ? 0.014 : 0.01; s += (i % 2 ? -1 : 1) * Math.exp(-(d * d) / (k * k)) * (c[1] < 160 ? 1 : 0.45); }); return Math.max(-1, Math.min(1, s)); }
+ch(p) { const v = this.sp(p), dv = this.sp(p + 0.002) - v; return { thr: v >= 335 ? 100 : dv > 0 ? Math.min(100, 30 + dv * 16) : dv < -0.3 ? 0 : 30, brk: dv < -0.3 ? Math.min(100, -dv * 9) : 0 }; }
+renderVals() {
+const w = this.props.w ?? 474, h = this.props.h ?? 396;
+const p = (Date.now() % 106800) / 106800, W = 0.0749, N = 90;
+let a = '', b = '', c = '';
+for (let i = 0; i < N; i++) {
+const q = p - W + (W * i) / (N - 1), x = ((400 * i) / (N - 1)).toFixed(1), k = this.ch(q);
+a += x + ',' + (96 - k.thr * 0.92).toFixed(1) + ' ';
+b += x + ',' + (96 - k.brk * 0.92).toFixed(1) + ' ';
+c += x + ',' + (50 - this.st(q) * 44).toFixed(1) + ' ';
+}
+const k = this.ch(p), s = this.st(p);
+const bands = [
+{ l: 'ACELERADOR', s: 'ACEL', pts: a, c: '#00d85a', mid: 50, v: Math.round(k.thr) + '%' },
+{ l: 'TRAVÃO', s: 'TRAV', pts: b, c: '#ff3b3b', mid: 50, v: Math.round(k.brk) + '%' },
+{ l: 'VOLANTE', s: 'VOL', pts: c, c: '#f2f2f7', mid: 50, v: Math.round(s * 90) + '°' }
+];
+return { w, h, bands };
+}
+}
+</script>
+</body>
+</html>
