@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Painel · Corrida</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&amp;family=Roboto+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#15151e}</style>
+</helmet>
+<div style="width:1920px;height:1080px;position:relative;background:#15151e;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<dc-import name="AppBar" page="painel" preset="corrida" hint-size="1920px,56px"></dc-import>
+<dc-import name="FlagBar" flag="{{flag}}" on-pick="{{setFlag}}" info="CORRIDA · VOLTA 24/44 · 42:18" hint-size="1920px,40px"></dc-import>
+<div style="flex:1;display:flex;gap:12px;padding:12px;min-height:0">
+<dc-import name="WTower" w="400" h="960" hint-size="400px,960px"></dc-import>
+<div style="width:944px;display:flex;flex-direction:column;gap:12px">
+<dc-import name="WDash" w="944" h="260" hint-size="944px,260px"></dc-import>
+<dc-import name="WDelta" w="944" h="100" hint-size="944px,100px"></dc-import>
+<div style="display:flex;gap:12px">
+<dc-import name="WMap" w="532" h="576" flag="{{flag}}" hint-size="532px,576px"></dc-import>
+<div style="width:400px;display:flex;flex-direction:column;gap:12px">
+<dc-import name="WLaps" w="400" h="340" hint-size="400px,340px"></dc-import>
+<dc-import name="WTyreWear" w="400" h="224" hint-size="400px,224px"></dc-import>
+</div>
+</div>
+</div>
+<div style="width:528px;display:flex;flex-direction:column;gap:12px">
+<dc-import name="WTyres" w="528" h="420" hint-size="528px,420px"></dc-import>
+<div style="display:flex;gap:12px">
+<dc-import name="WEnergy" w="258" h="190" hint-size="258px,190px"></dc-import>
+<dc-import name="WFuel" w="258" h="190" hint-size="258px,190px"></dc-import>
+</div>
+<dc-import name="WStrategy" w="528" h="160" flag="{{flag}}" hint-size="528px,160px"></dc-import>
+<dc-import name="WRadio" w="528" h="154" flag="{{flag}}" hint-size="528px,154px"></dc-import>
+</div>
+</div>
+<div style="{{frame}}"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { flag: 'green' }; }
+renderVals() {
+const C = { green: 'transparent', yellow: '#ffe600', sc: '#ffe600', vsc: '#ffe600', red: '#e10600' };
+return { flag: this.state.flag, setFlag: (f) => this.setState({ flag: f }), frame: 'position:absolute;inset:0;pointer-events:none;border:4px solid ' + C[this.state.flag] };
+}
+}
+</script>
+</body>
+</html>

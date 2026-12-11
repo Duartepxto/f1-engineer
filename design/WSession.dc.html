@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Relógio da sessão</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="flex:1;display:flex;align-items:center;gap:20px;padding:0 16px;min-height:0">
+<div style="flex:1;display:flex;flex-direction:column">
+<span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">{{label}}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:44px;font-weight:500;line-height:1.1">{{big}}</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px;color:#9a9ab0">
+<span>{{f1}}</span>
+<span>{{f2}}</span>
+</div>
+</div>
+<div style="height:4px;background:#2c2c3a;flex:none"><div style="height:4px;width:{{prog}};background:#e10600"></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":600},"h":{"editor":"int","default":150},"modo":{"editor":"enum","options":["treinos","quali","corrida"],"default":"quali"},"$preview":{"width":600,"height":150}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 500); }
+componentWillUnmount() { clearInterval(this.iv); }
+mmss(s) { const m = Math.floor(s / 60), r = Math.floor(s % 60); return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+renderVals() {
+const w = this.props.w ?? 600, h = this.props.h ?? 150;
+const mode = this.props.modo ?? 'quali';
+const now = Date.now() / 1000;
+if (mode === 'corrida') return { w, h, label: 'CORRIDA · VOLTAS', big: '24 / 44', f1: 'Decorrido 42:18', f2: 'Pista 29 °C · seca', prog: '54.5%' };
+const dur = mode === 'quali' ? 720 : 3600;
+const left = dur - (now % dur);
+return { w, h, label: mode === 'quali' ? 'QUALIFICAÇÃO · Q3 · TEMPO RESTANTE' : 'TREINO LIVRE 2 · TEMPO RESTANTE', big: this.mmss(left),
+f1: mode === 'quali' ? 'Macios novos: 2 jogos' : 'Programa: ritmo de corrida', f2: mode === 'quali' ? 'Estado: volta de saída' : 'Voltas no stint: 8 / 12', prog: ((1 - left / dur) * 100).toFixed(1) + '%' };
+}
+}
+</script>
+</body>
+</html>

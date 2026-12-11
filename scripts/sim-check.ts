@@ -1,0 +1,21 @@
+// Verificação rápida: corre o simulador pelo descodificador e mostra o estado.
+import { Simulator } from '../src/server/sources/simulator';
+import { decodePacket } from '../src/server/udp/packets';
+import { TelemetryState } from '../src/server/state/telemetry';
+const s = new TelemetryState();
+const sim = new Simulator();
+let n = 0, bad = 0;
+const t0 = Date.now();
+sim.start((b) => { n++; const r = decodePacket(b); if (!r.ok) bad++; else s.ingest(r.packet); }, { kind: 'corrida' });
+sim.stop();
+const snap = s.snapshot({ source: 'sim', receiving: true, hz: 30, lastPacketAgoMs: 0, wrongFormat: null, port: 20777, recording: null });
+const h = s.heavy();
+console.log({ packets: n, bad, ms: Date.now() - t0 });
+console.log('session', snap.session?.name, snap.session?.trackName, snap.session?.flag);
+console.log('lap', JSON.stringify({ ...snap.lap, miniSectors: snap.lap?.miniSectors.join(',') }));
+console.log('tower', snap.tower.slice(0, 5).map((r) => `${r.pos} ${r.code} ${r.gapLeaderMs} ${r.intervalMs} c${r.compound}/${r.tyreAge} ${r.isPlayer ? '*' : ''}`).join(' | '));
+console.log('laps', snap.laps.map((l) => `${l.n}:${l.timeMs}${l.valid ? '' : 'x'}`).join(' '));
+console.log('car', snap.car?.speed, snap.car?.gear, snap.car?.tyreWear, snap.car?.fuelKg, snap.car?.fuelPerLap);
+console.log('strategy', snap.strategy);
+console.log('map', h.map?.points.length, h.map?.complete, 'ref', h.reference?.lap, h.reference?.timeMs, 'corners', h.corners.length, h.corners.slice(0, 3));
+console.log('wear', h.wearHistory.length, 'gaps', h.gapHistory.slice(-2), 'radio', snap.radio.map((r) => r.text));

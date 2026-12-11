@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Painel · Treinos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#15151e}</style>
+</helmet>
+<div style="width:1920px;height:1080px;position:relative;background:#15151e;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<dc-import name="AppBar" page="painel" preset="treinos" hint-size="1920px,56px"></dc-import>
+<dc-import name="FlagBar" flag="{{flag}}" on-pick="{{setFlag}}" info="TREINO LIVRE 2 · SETUP V3" hint-size="1920px,40px"></dc-import>
+<div style="flex:1;display:flex;gap:12px;padding:12px;min-height:0">
+<div style="width:640px;display:flex;flex-direction:column;gap:12px">
+<dc-import name="WSession" w="640" h="120" modo="treinos" hint-size="640px,120px"></dc-import>
+<dc-import name="WLaps" w="640" h="400" hint-size="640px,400px"></dc-import>
+<dc-import name="WTyres" w="640" h="416" hint-size="640px,416px"></dc-import>
+</div>
+<div style="width:1244px;display:flex;flex-direction:column;gap:12px">
+<dc-import name="WDelta" w="1244" h="110" hint-size="1244px,110px"></dc-import>
+<dc-import name="WCompare" w="1244" h="430" hint-size="1244px,430px"></dc-import>
+<div style="display:flex;gap:12px">
+<dc-import name="WTyreTemp" w="616" h="396" hint-size="616px,396px"></dc-import>
+<dc-import name="WCorners" w="616" h="396" hint-size="616px,396px"></dc-import>
+</div>
+</div>
+</div>
+<div style="{{frame}}"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { flag: 'green' }; }
+renderVals() {
+const C = { green: 'transparent', yellow: '#ffe600', sc: '#ffe600', vsc: '#ffe600', red: '#e10600' };
+return { flag: this.state.flag, setFlag: (f) => this.setState({ flag: f }), frame: 'position:absolute;inset:0;pointer-events:none;border:4px solid ' + C[this.state.flag] };
+}
+}
+</script>
+</body>
+</html>

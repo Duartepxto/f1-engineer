@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Ritmo e degradação</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>RITMO DO STINT · DEGRADAÇÃO</span><span>{{meta}}</span></div>
+<div style="height:26px;flex:none;display:flex;gap:14px;align-items:center;padding:0 12px;font-size:12px;font-weight:600;color:#9a9ab0">
+<sc-for list="{{legend}}" as="l" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:3px;background:{{l.c}};display:inline-block"></i>{{l.l}}</span></sc-for>
+</div>
+<div style="flex:1;display:flex;gap:12px;padding:0 12px 6px;min-height:0">
+<div style="flex:1;display:flex;gap:6px;min-width:0">
+<div style="width:40px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding-bottom:18px;font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9ab0;text-align:right">
+<sc-for list="{{yl}}" as="y" hint-placeholder-count="5"><span style="line-height:1">{{y}}</span></sc-for>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;min-width:0">
+<svg viewBox="0 0 1000 300" preserveAspectRatio="none" style="flex:1;min-height:0;width:100%;background:#181822" role="img" aria-label="Tempos de volta do stint, corrigidos pelo combustível, comparados com o NOR">
+<g stroke="#262634" stroke-width="1" vector-effect="non-scaling-stroke"><line x1="0" y1="75" x2="1000" y2="75" vector-effect="non-scaling-stroke"/><line x1="0" y1="150" x2="1000" y2="150" vector-effect="non-scaling-stroke"/><line x1="0" y1="225" x2="1000" y2="225" vector-effect="non-scaling-stroke"/></g>
+<sc-for list="{{bands}}" as="b" hint-placeholder-count="1"><rect x="{{b.x}}" y="{{b.y}}" width="{{b.w}}" height="{{b.h}}" fill="{{b.c}}"/></sc-for>
+<sc-for list="{{series}}" as="s" hint-placeholder-count="4"><polyline points="{{s.pts}}" fill="none" stroke="{{s.c}}" stroke-width="{{s.sw}}" stroke-dasharray="{{s.da}}" vector-effect="non-scaling-stroke"/></sc-for>
+</svg>
+<div style="height:18px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;font-family:'Roboto Mono',monospace;font-size:11px;color:#9a9ab0">
+<sc-for list="{{xl}}" as="x" hint-placeholder-count="5"><span>{{x}}</span></sc-for>
+</div>
+</div>
+</div>
+<sc-if value="{{hasSide}}" hint-placeholder-val="{{ true }}">
+<div style="width:190px;flex:none;display:flex;flex-direction:column;border-left:1px solid #2c2c3a;padding-left:12px">
+<div style="{{sideGrid}};height:24px;align-items:center;font-size:11px;font-weight:700;letter-spacing:.1em;color:#9a9ab0">
+<sc-for list="{{sh}}" as="c" hint-placeholder-count="3"><span>{{c}}</span></sc-for>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="{{sideGrid}};height:30px;align-items:center;border-top:1px solid #262634">
+<sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3"><span style="{{c.s}}">{{c.t}}</span></sc-for>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<div style="flex:none;padding:0 12px 8px;font-size:12px;color:#9a9ab0">{{note}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":616},"h":{"editor":"int","default":300},"$preview":{"width":616,"height":300}}'>
+class Component extends DCLogic {
+
+sp(p) { const C = [[.02,92],[.1,270],[.17,305],[.29,128],[.35,112],[.42,78],[.51,172],[.59,148],[.66,238],[.8,292],[.93,72]]; let v = 336; for (const c of C) { let d = p - c[0]; d -= Math.round(d); v = Math.min(v, c[1] + (d < 0 ? 5500 : 2200) * Math.abs(d)); } return v; }
+cell(t, c, b) { return { t: String(t), s: 'font-family:Roboto Mono,monospace;font-size:13px;color:' + (c || '#f2f2f7') + (b ? ';font-weight:700' : '') }; }
+lab(t) { return { t: t, s: 'font-size:13px;font-weight:600' }; }
+pts(arr, x0, x1, y0, y1) { return arr.map((v) => (((v[0] - x0) / (x1 - x0)) * 1000).toFixed(1) + ',' + (300 - ((v[1] - y0) / (y1 - y0)) * 300).toFixed(1)).join(' '); }
+yband(a, b, y0, y1, c) { const t = 300 - ((b - y0) / (y1 - y0)) * 300, u = 300 - ((a - y0) / (y1 - y0)) * 300; return { x: 0, y: t, w: 1000, h: Math.max(1.5, u - t), c }; }
+renderVals() {
+const w = this.props.w ?? 616, h = this.props.h ?? 300;
+
+const raw = [[13, 108.24], [14, 107.98], [15, 107.83], [16, 107.604], [17, 107.511], [18, 107.288], [20, 106.728], [21, 107.39], [22, 106.884], [23, 107.102]];
+const corr = raw.map((r) => [r[0], r[1] + 0.055 * (r[0] - 13)]);
+const nor = [[13, 107.9], [15, 107.42], [17, 107.2], [19, 107.08], [21, 107.0], [23, 106.98]];
+const y0 = 106.4, y1 = 108.8;
+const bands = raw.map((r) => ({ x: ((r[0] - 13) / 11) * 1000 - 6, y: 300 - ((r[1] - y0) / (y1 - y0)) * 300 - 5, w: 12, h: 10, c: '#f2f2f7' }));
+bands.push({ x: ((19 - 13) / 11) * 1000 - 6, y: 300 - ((107.955 - y0) / (y1 - y0)) * 300 - 5, w: 12, h: 10, c: '#ff4d4d' });
+const series = [{ pts: this.pts(raw, 13, 24, y0, y1), c: '#f2f2f7', sw: 1, da: '' }, { pts: this.pts(corr, 13, 24, y0, y1), c: '#3aa0ff', sw: 2, da: '' }, { pts: this.pts(nor, 13, 24, y0, y1), c: '#ff8000', sw: 1.5, da: '5 4' }];
+const rows = [{ cells: [this.lab('Degradação'), this.cell('+0.071 s/v', '#ffb020', true)] }, { cells: [this.lab('Média 5 v.'), this.cell('1:47.18')] }, { cells: [this.lab('NOR 5 v.'), this.cell('1:47.05', '#ff8000')] }, { cells: [this.lab('Combustível'), this.cell('−0.055 s/v')] }];
+return { w, h, meta: 'V13–V23', legend: [{ l: 'Tempo real', c: '#f2f2f7' }, { l: 'Corrigido (combustível)', c: '#3aa0ff' }, { l: 'NOR', c: '#ff8000' }, { l: 'Volta inválida', c: '#ff4d4d' }], yl: ['1:48.8', '1:48.2', '1:47.6', '1:47.0', '1:46.4'], xl: ['V13', 'V15', 'V17', 'V19', 'V21', 'V23'], series, bands, hasSide: w >= 500, sideGrid: 'display:grid;grid-template-columns:1fr 1fr;gap:6px', sh: ['', ''], rows, note: 'Correção: 1.52 kg por volta × 0.036 s por kg. A subida da linha azul é o desgaste real.' };
+}
+}
+</script>
+</body>
+</html>

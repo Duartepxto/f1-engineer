@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Combustível</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>COMBUSTÍVEL</span><span>MISTURA PADRÃO</span></div>
+<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 12px 12px;min-height:0">
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Roboto Mono',monospace;font-size:30px;font-weight:700;line-height:1">{{kg}}</span><span style="font-size:13px;color:#9a9ab0">kg</span></div>
+<div style="height:10px;background:#2c2c3a"><div style="height:10px;width:{{tank}};background:#f2f2f7"></div></div>
+<span style="font-size:15px;font-weight:700;color:#00d85a">+0.8 voltas de margem</span>
+<div style="display:flex;flex-direction:column;gap:2px;font-size:13px;color:#9a9ab0">
+<span>Consumo <b style="font-family:'Roboto Mono',monospace;color:#f2f2f7">1.52</b> kg/volta</span>
+<span>Alvo <b style="font-family:'Roboto Mono',monospace;color:#f2f2f7">1.55</b> · faltam 20 voltas</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":250},"h":{"editor":"int","default":200},"$preview":{"width":250,"height":200}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 500); }
+componentWillUnmount() { clearInterval(this.iv); }
+renderVals() {
+const w = this.props.w ?? 250, h = this.props.h ?? 200;
+const p = (Date.now() % 106800) / 106800;
+const kg = 31.6 - 1.52 * p;
+return { w, h, kg: kg.toFixed(2), tank: (kg / 110 * 100).toFixed(1) + '%' };
+}
+}
+</script>
+</body>
+</html>

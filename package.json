@@ -1,20 +1,72 @@
 {
   "name": "f1-engineer",
-  "version": "0.2.1",
+  "version": "1.0.0-alpha.1",
+  "description": "Telemetria e engenheiro de corrida para F1 25, no segundo monitor",
   "private": true,
   "type": "module",
+  "main": "dist-electron/main.cjs",
   "engines": {
-    "node": ">=22.9"
+    "node": ">=22"
   },
   "scripts": {
-    "build:windows": "node scripts/build-windows.mjs",
-    "start": "node --env-file-if-exists=.env server/main.mjs",
-    "test": "node --test"
+    "dev": "concurrently -k -n server,ui \"npm:dev:server\" \"npm:dev:ui\"",
+    "dev:server": "tsx watch src/server/cli.ts",
+    "dev:ui": "vite",
+    "server": "tsx src/server/cli.ts",
+    "build": "tsc --noEmit && vite build && node scripts/build-main.mjs",
+    "app": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@fontsource-variable/inter": "^5",
-    "@fontsource/ibm-plex-mono": "^5",
-    "lucide-static": "^0.577.0",
-    "saxes": "6.0.0"
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@fontsource/roboto-mono": "^5.3.1",
+    "@fontsource/titillium-web": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.2",
+    "zustand": "^5.1.0"
+  },
+  "build": {
+    "appId": "pt.f1engineer.app",
+    "productName": "F1 Engineer",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/ui/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "shortcutName": "F1 Engineer"
+    },
+    "portable": {
+      "artifactName": "F1-Engineer-${version}-portable.exe"
+    }
   }
 }

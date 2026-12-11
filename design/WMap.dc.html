@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Mapa e mini-setores</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;box-sizing:border-box;background:#1f1f2b;border:1px solid #2c2c3a;color:#f2f2f7;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+<div style="height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #2c2c3a;font-size:12px;font-weight:700;letter-spacing:.12em;color:#9a9ab0"><span>MAPA · MINI-SETORES</span><span>SPA · 7.004 KM</span></div>
+<div style="flex:1;min-height:0;position:relative">
+<svg viewBox="130 30 800 520" style="position:absolute;inset:8px 8px 0 8px;width:calc(100% - 16px);height:calc(100% - 8px)" role="img" aria-label="Traçado com os mini-setores da volta atual e a posição dos carros">
+<path d="{{d}}" fill="none" stroke="#3a3a4e" stroke-width="16" stroke-linejoin="round"/>
+<sc-if value="{{yellow}}" hint-placeholder-val="{{ false }}"><path d="{{d}}" pathLength="100" fill="none" stroke="#ffe600" stroke-opacity=".35" stroke-width="30" stroke-linejoin="round" stroke-dasharray="43.82 56.18" stroke-dashoffset="-29.40"/></sc-if>
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="24"><path d="{{d}}" pathLength="100" fill="none" stroke="{{s.c}}" stroke-width="8" stroke-dasharray="{{s.da}}" stroke-dashoffset="{{s.off}}"/></sc-for>
+<sc-for list="{{marks}}" as="m" hint-placeholder-count="3"><g><circle cx="{{m.x}}" cy="{{m.y}}" r="7" fill="#15151e" stroke="#f2f2f7" stroke-width="3"/><text x="{{m.tx}}" y="{{m.ty}}" fill="#9a9ab0" font-size="22" font-weight="700" font-family="Titillium Web">{{m.l}}</text></g></sc-for>
+<sc-for list="{{rivals}}" as="r" hint-placeholder-count="2"><g><circle cx="{{r.x}}" cy="{{r.y}}" r="9" fill="{{r.c}}" stroke="#15151e" stroke-width="3"/><text x="{{r.tx}}" y="{{r.ty}}" fill="#f2f2f7" font-size="22" font-weight="700" font-family="Titillium Web">{{r.l}}</text></g></sc-for>
+<circle cx="{{cx}}" cy="{{cy}}" r="13" fill="#e10600" stroke="#ffffff" stroke-width="4"/>
+</svg>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#2c2c3a;border-top:1px solid #2c2c3a;flex:none">
+<sc-for list="{{secs}}" as="s" hint-placeholder-count="3">
+<div style="background:#1f1f2b;padding:8px 12px;display:flex;flex-direction:column;box-shadow:inset 0 3px 0 {{s.c}}">
+<span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:#9a9ab0">{{s.l}}</span>
+<span style="font-family:'Roboto Mono',monospace;font-size:18px;font-weight:500">{{s.v}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":474},"h":{"editor":"int","default":430},"flag":{"editor":"enum","options":["green","yellow","sc","vsc","red"],"default":"green"},"rivais":{"editor":"boolean","default":true},"$preview":{"width":474,"height":430}}'>
+class Component extends DCLogic {
+componentDidMount() { this.iv = setInterval(() => this.forceUpdate(), 120); }
+componentWillUnmount() { clearInterval(this.iv); }
+geo() {
+if (this._g) return this._g;
+const P = [[165,230],[180,150],[190,95],[196,70],[210,55],[228,62],[236,82],[262,140],[300,210],[322,252],[340,268],[362,262],[385,248],[480,210],[600,165],[720,122],[760,108],[782,122],[786,145],[808,160],[838,190],[852,228],[842,262],[812,292],[790,316],[800,338],[832,348],[872,370],[900,410],[898,452],[872,478],[820,486],[770,478],[735,490],[700,512],[650,520],[560,512],[470,490],[380,455],[290,410],[220,370],[175,340],[160,318],[178,300],[160,282],[158,258]];
+const L = [0];
+for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; L.push(L[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+this._g = { P, L, T: L[L.length - 1], d: 'M' + P.map((p) => p.join(' ')).join(' L') + ' Z' };
+return this._g;
+}
+at(p) {
+const g = this.geo();
+const s = (((p % 1) + 1) % 1) * g.T;
+let i = 0;
+while (g.L[i + 1] < s) i++;
+const a = g.P[i], b = g.P[(i + 1) % g.P.length];
+const f = (s - g.L[i]) / (g.L[i + 1] - g.L[i]);
+return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+renderVals() {
+const w = this.props.w ?? 474, h = this.props.h ?? 430;
+const LAP = 106800, now = Date.now(), p = (now % LAP) / LAP, lap = Math.floor(now / LAP);
+const g = this.geo();
+const N = 24, L = 100 / N, cur = Math.floor(p * N);
+const segs = [];
+for (let i = 0; i < N; i++) {
+if (i < cur) {
+const hsh = (i * 7 + lap * 3) % 10;
+segs.push({ c: hsh < 2 ? '#b14cff' : hsh < 7 ? '#00d85a' : '#ffe600', da: L.toFixed(3) + ' ' + (100 - L).toFixed(3), off: (-i * L).toFixed(3) });
+} else if (i === cur) {
+const part = (p * N - cur) * L;
+segs.push({ c: '#f2f2f7', da: part.toFixed(3) + ' ' + (100 - part).toFixed(3), off: (-i * L).toFixed(3) });
+}
+}
+const marks = [[0, 'S/F'], [31.4 / 106.8, 'S2'], [78.2 / 106.8, 'S3']].map((m) => { const q = this.at(m[0]); return { x: q[0], y: q[1], tx: q[0] + 14, ty: q[1] - 12, l: m[1] }; });
+const rivals = (this.props.rivais ?? true) ? [[0.021, 'NOR', '#ff8000'], [-0.014, 'LEC', '#e8002d']].map((r) => { const q = this.at(p + r[0]); return { x: q[0], y: q[1], tx: q[0] + 14, ty: q[1] + 26, l: r[1], c: r[2] }; }) : [];
+const me = this.at(p);
+const B = [0, 31.4 / 106.8, 78.2 / 106.8, 1], done = ['31.322', '46.741', '28.640'], cols = ['#b14cff', '#00d85a', '#ffe600'];
+const secs = [0, 1, 2].map((i) => {
+const a = B[i], b = B[i + 1];
+if (p >= b) return { l: 'SETOR ' + (i + 1), v: done[i], c: cols[i] };
+if (p >= a) return { l: 'SETOR ' + (i + 1), v: ((p - a) * LAP / 1000).toFixed(1), c: '#f2f2f7' };
+return { l: 'SETOR ' + (i + 1), v: '—', c: '#2c2c3a' };
+});
+return { w, h, d: g.d, segs, marks, rivals, cx: me[0], cy: me[1], secs, yellow: (this.props.flag ?? 'green') === 'yellow' };
+}
+}
+</script>
+</body>
+</html>

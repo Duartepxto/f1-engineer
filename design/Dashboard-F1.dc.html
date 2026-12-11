@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Dashboard estilo F1 oficial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#15151e}
+button{font-family:'Titillium Web',sans-serif}
+</style>
+</helmet>
+<div style="width:1920px;height:1080px;box-sizing:border-box;background:{{bg}};color:#fff;font-family:'Titillium Web',sans-serif;display:flex;flex-direction:column;overflow:hidden;border-top:6px solid {{acc}}">
+
+<div style="height:68px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 32px;border-bottom:1px solid #38384a">
+<div style="display:flex;align-items:center;gap:26px">
+<span style="background:#e10600;color:#fff;font-weight:900;font-size:22px;letter-spacing:.04em;padding:6px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)">ENGENHEIRO</span>
+<span style="font-weight:700;font-size:20px;letter-spacing:.08em">GP DA BÉLGICA · CORRIDA</span>
+<span style="font-weight:600;font-size:18px;color:#c4c4d4">VOLTA <b style="color:#fff;font-size:24px">24</b> / 44</span>
+</div>
+<div style="display:flex;gap:10px;align-items:center">
+<sc-for list="{{flags}}" as="f" hint-placeholder-count="4">
+<button onClick="{{ f.pick }}" style="{{f.style}}">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="display:flex;gap:26px;font-weight:600;font-size:18px;color:#c4c4d4">
+<span>AR <b style="color:#fff">21°</b></span><span>PISTA <b style="color:#fff">29°</b></span><span>CHUVA 10 MIN <b style="color:#fff">35%</b></span>
+</div>
+</div>
+
+<div style="height:76px;flex:none;display:flex;align-items:stretch;background:{{bannerBg}};border-bottom:1px solid #38384a">
+<div style="width:96px;background:{{acc}};display:flex;align-items:center;justify-content:center">
+<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 4v32M8 6h24l-6 8 6 8H8" fill="{{flagFill}}" stroke="{{flagFill}}" stroke-width="3" stroke-linejoin="round"/></svg>
+</div>
+<div style="display:flex;align-items:center;gap:30px;padding:0 32px">
+<span style="font-weight:900;font-size:38px;letter-spacing:.03em;text-transform:uppercase">{{title}}</span>
+<span style="font-weight:600;font-size:22px;color:#e6e6f0">{{sub}}</span>
+</div>
+</div>
+
+<div style="flex:1;display:flex;gap:20px;padding:20px 24px 22px;min-height:0">
+
+<div style="width:470px;flex:none;display:flex;flex-direction:column;gap:2px">
+<div style="height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;font-size:14px;letter-spacing:.14em;color:#c4c4d4"><span>POSIÇÃO</span><span>INTERVALO · PNEU</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<div style="{{r.style}}">
+<span style="width:48px;height:100%;display:flex;align-items:center;justify-content:center;background:{{r.posBg}};color:{{r.posFg}};font-weight:900;font-size:24px">{{r.pos}}</span>
+<span style="width:6px;height:30px;background:{{r.team}};margin-left:12px"></span>
+<span style="flex:1;padding-left:12px;font-weight:900;font-size:28px;letter-spacing:.02em">{{r.code}}</span>
+<span style="width:92px;text-align:right;font-weight:700;font-size:22px">{{r.gap}}</span>
+<span style="width:62px;display:flex;justify-content:center"><i style="width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:5px solid {{r.tc}};background:#15151e;color:#fff;font-style:normal;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center">{{r.tl}}</i></span>
+</div>
+</sc-for>
+</div>
+
+<div style="flex:1;display:flex;flex-direction:column;gap:20px;min-width:0">
+<div style="height:462px;flex:none;background:#1f1f2b;position:relative;overflow:hidden;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)">
+<div style="position:absolute;left:28px;top:20px;display:flex;flex-direction:column">
+<span style="font-weight:700;font-size:15px;letter-spacing:.14em;color:#c4c4d4">ÚLTIMA VOLTA</span>
+<span style="font-weight:900;font-size:60px;line-height:1.05;font-variant-numeric:tabular-nums">1:46.912</span>
+</div>
+<div style="position:absolute;right:30px;top:20px;display:flex;flex-direction:column;align-items:flex-end">
+<span style="font-weight:700;font-size:15px;letter-spacing:.14em;color:#c4c4d4">DELTA À MELHOR</span>
+<span style="font-weight:900;font-size:60px;line-height:1.05;color:#00d85a;font-variant-numeric:tabular-nums">-0.184</span>
+</div>
+<div style="position:absolute;left:28px;bottom:24px;display:flex;gap:8px;font-weight:900;font-size:20px">
+<span style="border-bottom:5px solid #b14cff;padding:4px 18px 4px 0">S1 32.4</span>
+<span style="border-bottom:5px solid {{s2}};padding:4px 18px">S2 41.7</span>
+<span style="border-bottom:5px solid #ffe600;padding:4px 18px">S3 32.8</span>
+</div>
+<svg viewBox="0 0 760 360" width="800" height="378" style="position:absolute;left:96px;top:72px" role="img" aria-label="Mapa da pista com sectores e o carro">
+<path id="trk" pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#38384a" stroke-width="12" stroke-linejoin="round"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#b14cff" stroke-width="8" stroke-dasharray="33 67" stroke-dashoffset="0"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="{{s2}}" stroke-width="8" stroke-dasharray="33 67" stroke-dashoffset="-33"/>
+<path pathLength="100" d="M120 300 C120 180 220 120 340 150 S520 90 640 130 S800 250 700 330 S520 400 440 330 S300 400 200 380 S120 360 120 300 Z" fill="none" stroke="#ffe600" stroke-width="8" stroke-dasharray="34 66" stroke-dashoffset="-66"/>
+<rect x="112" y="282" width="16" height="36" fill="#fff"/>
+<circle r="14" fill="#e10600" stroke="#fff" stroke-width="4"><animateMotion dur="16s" repeatCount="indefinite"><mpath href="#trk"/></animateMotion></circle>
+</svg>
+</div>
+
+<div style="flex:1;background:#1f1f2b;display:flex;align-items:center;gap:34px;padding:0 34px;min-height:0">
+<div style="display:flex;flex-direction:column;width:150px">
+<span style="font-weight:700;font-size:15px;letter-spacing:.14em;color:#c4c4d4">MARCHA</span>
+<span style="font-weight:900;font-size:170px;line-height:.95">{{gear}}</span>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:baseline;gap:12px"><span style="font-weight:900;font-size:120px;line-height:.95;font-variant-numeric:tabular-nums">{{speed}}</span><span style="font-weight:700;font-size:24px;color:#c4c4d4">KM/H</span><span style="margin-left:auto;font-weight:900;font-size:24px;padding:4px 18px;{{drs}}">DRS</span></div>
+<div style="display:flex;gap:4px">
+<sc-for list="{{leds}}" as="l" hint-placeholder-count="15">
+<i style="flex:1;height:22px;background:{{l.c}}"></i>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:12px"><span style="width:90px;font-weight:700;font-size:14px;letter-spacing:.12em;color:#c4c4d4">ACELERADOR</span><div style="flex:1;height:12px;background:#38384a"><div style="height:12px;width:{{thr}};background:#00d85a"></div></div></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:90px;font-weight:700;font-size:14px;letter-spacing:.12em;color:#c4c4d4">TRAVÃO</span><div style="flex:1;height:12px;background:#38384a"><div style="height:12px;width:{{brk}};background:#e10600"></div></div></div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="width:520px;flex:none;display:flex;flex-direction:column;gap:20px">
+<div style="height:400px;flex:none;background:#1f1f2b;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:900;font-size:24px;letter-spacing:.04em">PNEUS</span><span style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:#c4c4d4"><i style="width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:5px solid #ffe600;display:inline-block"></i>MÉDIO · 11 VOLTAS</span></div>
+<div style="flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{tyres}}" as="t" hint-placeholder-count="4">
+<div style="background:#15151e;border-top:6px solid {{t.c}};padding:10px 16px;display:flex;flex-direction:column;justify-content:space-between">
+<span style="font-weight:700;font-size:14px;letter-spacing:.14em;color:#c4c4d4">{{t.n}}</span>
+<span style="font-weight:900;font-size:62px;line-height:.95;color:{{t.c}}">{{t.temp}}°</span>
+<span style="font-weight:600;font-size:17px">{{t.psi}} PSI · DESGASTE {{t.wear}}%</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="height:148px;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<div style="background:#1f1f2b;padding:14px 16px"><div style="font-weight:700;font-size:14px;letter-spacing:.14em;color:#c4c4d4">ERS</div><div style="font-weight:900;font-size:56px;line-height:1.05">68%</div><div style="height:6px;background:#38384a"><div style="height:6px;width:68%;background:#00d85a"></div></div></div>
+<div style="background:#1f1f2b;padding:14px 16px"><div style="font-weight:700;font-size:14px;letter-spacing:.14em;color:#c4c4d4">COMBUSTÍVEL</div><div style="font-weight:900;font-size:56px;line-height:1.05">+0.8</div><div style="font-weight:600;font-size:15px;color:#c4c4d4">voltas de margem</div></div>
+<div style="background:#1f1f2b;padding:14px 16px"><div style="font-weight:700;font-size:14px;letter-spacing:.14em;color:#c4c4d4">BRAKE BIAS</div><div style="font-weight:900;font-size:56px;line-height:1.05">56.5</div><div style="font-weight:600;font-size:15px;color:#c4c4d4">% à frente</div></div>
+</div>
+
+<div style="flex:1;background:#1f1f2b;padding:16px 20px;display:flex;flex-direction:column;gap:10px;min-height:0;border-left:6px solid #e10600">
+<div style="font-weight:700;font-size:14px;letter-spacing:.14em;color:#c4c4d4">RÁDIO · ENGENHEIRO DE CORRIDA</div>
+<div style="font-weight:600;font-size:25px;line-height:1.25">“{{radio}}”</div>
+<div style="display:flex;gap:10px;margin-top:auto">
+<span style="background:#e10600;color:#fff;padding:7px 24px;font-weight:900;font-size:19px;letter-spacing:.06em;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)">ACEITAR</span>
+<span style="border:2px solid #6a6a80;color:#fff;padding:5px 22px;font-weight:900;font-size:19px;letter-spacing:.06em">IGNORAR</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props){ super(props); this.state = { flag: 'green', t: 0 }; }
+componentDidMount(){ this.timer = setInterval(() => this.setState({ t: this.state.t + 1 }), 400); }
+componentWillUnmount(){ clearInterval(this.timer); }
+renderVals() {
+const T = {
+green:  { acc:'#00a651', bg:'#15151e', bannerBg:'#1f1f2b', flagFill:'#fff', title:'Pista livre', sub:'Bandeira verde · pneus na janela, empurra no setor 3', radio:'Ritmo bom, Duarte. Estás 4.8 atrás do líder e a ganhar 0.1 por volta.' },
+yellow: { acc:'#ffe600', bg:'#15151e', bannerBg:'#3a3500', flagFill:'#15151e', title:'Bandeira amarela · Setor 2', sub:'Proibido ultrapassar · carro parado na curva 9', radio:'Amarela no setor 2. Levanta o pé na curva 9 e mantém a posição.' },
+sc:     { acc:'#ffe600', bg:'#15151e', bannerBg:'#3a3500', flagFill:'#15151e', title:'Safety Car', sub:'Mantém o delta · janela de box aberta, ganhas cerca de 12 s', radio:'Safety Car. Recomendo box agora para pneus duros. Aceitas?' },
+red:    { acc:'#e10600', bg:'#200a0d', bannerBg:'#e10600', flagFill:'#fff', title:'Bandeira vermelha', sub:'Sessão interrompida · volta às boxes, troca de pneus livre', radio:'Bandeira vermelha. Entra nas boxes. Podemos trocar para duros sem penalização.' }
+};
+const k = this.state.flag;
+const th = T[k];
+const names = { green:'Verde', yellow:'Amarela', sc:'Safety Car', red:'Vermelha' };
+const flags = Object.keys(names).map((f) => {
+const on = k === f;
+const c = f === 'red' ? '#e10600' : f === 'green' ? '#00a651' : '#ffe600';
+return { label: names[f], pick: () => this.setState({ flag: f }), style: 'min-height:44px;padding:0 20px;font-size:18px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:2px solid ' + c + ';background:' + (on ? c : 'transparent') + ';color:' + (on ? (f === 'yellow' || f === 'sc' ? '#15151e' : '#fff') : '#fff') + ';clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)' };
+});
+const tcol = { H:'#ffffff', M:'#ffe600', S:'#ff2a3d' };
+const data = [['VER','—','M','#3671c6'],['NOR','+2.1','M','#ff8000'],['DUA','+4.8','M','#00d2be'],['LEC','+6.2','H','#e8002d'],['PIA','+8.9','M','#ff8000'],['HAM','+11.4','H','#e8002d'],['RUS','+13.0','M','#27f4d2'],['ALO','+15.6','H','#229971'],['SAI','+18.3','M','#1868db'],['GAS','+21.7','H','#2293d1'],['ALB','+24.0','M','#1868db'],['TSU','+27.5','S','#6692ff'],['HUL','+29.9','H','#b6babd'],['OCO','+33.4','M','#b6babd']];
+const rows = data.map((d, i) => {
+const me = d[0] === 'DUA';
+return { pos: i + 1, code: d[0], gap: d[1], tl: d[2], tc: tcol[d[2]], team: d[3],
+posBg: me ? '#e10600' : '#fff', posFg: me ? '#fff' : '#15151e',
+style: 'height:57px;flex:none;box-sizing:border-box;display:flex;align-items:center;padding-right:14px;' + (me ? 'background:#38384a;box-shadow:inset 0 0 0 2px #fff;' : 'background:#1f1f2b;') };
+});
+const heat = (n, temp, psi, wear) => ({ n, temp, psi, wear, c: temp > 105 ? '#ff6a1f' : temp < 85 ? '#3aa0ff' : '#00d85a' });
+const tyres = [heat('DIANT. ESQ.', 98, '23.1', 31), heat('DIANT. DIR.', 107, '23.4', 38), heat('TRAS. ESQ.', 94, '21.6', 27), heat('TRAS. DIR.', 102, '21.8', 33)];
+const t = this.state.t;
+const s = Math.sin(t / 5);
+const speed = Math.round(230 + 85 * s);
+const gear = speed > 290 ? 8 : speed > 262 ? 7 : speed > 232 ? 6 : speed > 200 ? 5 : 4;
+const rpm = Math.max(0.1, Math.min(1, 0.55 + 0.4 * Math.abs(Math.sin(t / 3))));
+const lit = Math.floor(rpm * 15);
+const leds = [];
+for (let i = 0; i < 15; i++) leds.push({ c: i < lit ? (i < 5 ? '#00d85a' : i < 10 ? '#e10600' : '#3aa0ff') : '#38384a' });
+const thr = Math.round(Math.max(0, Math.min(100, 55 + 50 * Math.cos(t / 5))));
+const brk = thr < 10 ? 78 : 0;
+const drsOn = speed > 260;
+return { acc: th.acc, bg: th.bg, bannerBg: th.bannerBg, flagFill: th.flagFill, title: th.title, sub: th.sub, radio: th.radio, s2: (k === 'yellow' || k === 'sc') ? '#ffe600' : '#00d85a', flags, rows, tyres, leds, speed, gear, thr: thr + '%', brk: brk + '%', drs: drsOn ? 'background:#00d85a;color:#15151e' : 'background:#38384a;color:#c4c4d4' };
+}
+}
+</script>
+</body>
+</html>
