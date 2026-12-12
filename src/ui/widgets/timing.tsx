@@ -1,6 +1,6 @@
 // Widgets de tempo e volta: tempos, delta, relógio, telemetria vs referência, curvas, ritmo e gaps.
 import { useState, type MouseEvent } from 'react';
-import { useStore, useUnits } from '../store';
+import { useStore, useUnits, EMPTY } from '../store';
 import { formatLap, compound } from '../../shared/f1';
 import { Panel, Empty, ChartPanel, C, mono, kmLabels, yBand, type WidgetProps, type Series } from '../components/common';
 import type { LapState, Trace } from '../../shared/types';
@@ -276,7 +276,7 @@ export function WCompare({ w, h, options, hideHeader }: WidgetProps) {
 
 // ---------- Análise por curva ----------
 export function WCorners({ w, h, hideHeader }: WidgetProps) {
-  const corners = useStore((s) => s.heavy?.corners ?? []);
+  const corners = useStore((s) => s.heavy?.corners ?? EMPTY);
   const prevLap = useStore((s) => s.heavy?.previous?.lap);
   const units = useUnits();
   const total = corners.reduce((a, c) => a + (c.deltaMs ?? 0), 0);
@@ -322,8 +322,8 @@ function slope(pts: [number, number][]): number | null {
 }
 
 export function WPace({ w, h, options, hideHeader }: WidgetProps) {
-  const laps = useStore((s) => s.snap?.laps ?? []);
-  const stints = useStore((s) => s.snap?.stints ?? []);
+  const laps = useStore((s) => s.snap?.laps ?? EMPTY);
+  const stints = useStore((s) => s.snap?.stints ?? EMPTY);
   const fuelPerLap = useStore((s) => s.snap?.car?.fuelPerLap ?? null);
   const rival = null as null | { code: string; color: string; laps: { n: number; timeMs: number }[] };
   const whole = options?.variante === 'Corrida inteira';
@@ -367,10 +367,10 @@ export function WPace({ w, h, options, hideHeader }: WidgetProps) {
 
 // ---------- Gaps ----------
 export function WGaps({ w, h, options, hideHeader }: WidgetProps) {
-  const hist = useStore((s) => s.heavy?.gapHistory ?? []);
+  const hist = useStore((s) => s.heavy?.gapHistory ?? EMPTY);
   const lap = useStore((s) => s.snap?.lap);
   const session = useStore((s) => s.snap?.session);
-  const laps = useStore((s) => s.snap?.laps ?? []);
+  const laps = useStore((s) => s.snap?.laps ?? EMPTY);
   const aheadOnly = options?.variante === 'Só carro da frente';
   const pts = (k: 'ahead' | 'behind') => hist.filter((g) => g[k] !== null).map((g) => [g.lap, g[k]! / 1000] as [number, number]);
   const a = pts('ahead');

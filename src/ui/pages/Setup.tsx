@@ -1,7 +1,7 @@
 // Página de Setup: setup recebido do jogo, sensações do piloto, o que a telemetria mostra,
 // propostas do engenheiro (regras locais) e versões de setup.
 import { useEffect, useMemo, useState } from 'react';
-import { useStore } from '../store';
+import { useStore, EMPTY } from '../store';
 import { formatLap } from '../../shared/f1';
 import { C, mono } from '../components/common';
 import type { CarSetupInfo } from '../../shared/types';
@@ -66,9 +66,9 @@ interface Version { n: number; setup: CarSetupInfo; fromLap: number; feedback: s
 export function SetupPage() {
   const setup = useStore((s) => s.snap?.setup ?? null);
   const session = useStore((s) => s.snap?.session);
-  const laps = useStore((s) => s.snap?.laps ?? []);
+  const laps = useStore((s) => s.snap?.laps ?? EMPTY);
   const lapNum = useStore((s) => s.snap?.lap?.num ?? 1);
-  const corners = useStore((s) => s.heavy?.corners ?? []);
+  const corners = useStore((s) => s.heavy?.corners ?? EMPTY);
   const car = useStore((s) => s.snap?.car);
   const send = useStore((s) => s.send);
   const [m, setM] = useState<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0]);

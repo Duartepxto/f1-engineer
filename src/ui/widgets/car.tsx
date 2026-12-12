@@ -1,5 +1,5 @@
 // Widgets do carro: pneus, travões, energia, combustível, motor, danos e dinâmica.
-import { useStore, useUnits } from '../store';
+import { useStore, useUnits, EMPTY } from '../store';
 import { compound, ACTUAL_COMPOUNDS, ERS_MODE, FUEL_MIX } from '../../shared/f1';
 import {
   Panel, Empty, ChartPanel, C, mono, WHEEL_COLORS, WHEEL_NAMES, tyreHeat, brakeHeat, wearColor, damageColor, damageTint,
@@ -68,9 +68,9 @@ export function WTyres({ w, h, options, hideHeader }: WidgetProps) {
 
 // ---------- Desgaste dos pneus ----------
 export function WTyreWear({ w, h, options, hideHeader }: WidgetProps) {
-  const hist = useStore((s) => s.heavy?.wearHistory ?? []);
+  const hist = useStore((s) => s.heavy?.wearHistory ?? EMPTY);
   const car = useStore((s) => s.snap?.car);
-  const stints = useStore((s) => s.snap?.stints ?? []);
+  const stints = useStore((s) => s.snap?.stints ?? EMPTY);
   const session = useStore((s) => s.snap?.session);
   const lapNum = useStore((s) => s.snap?.lap?.num ?? 1);
   const numbersOnly = options?.variante === 'Só números';
@@ -259,7 +259,7 @@ export function WFuel({ w, h, options, hideHeader }: WidgetProps) {
 
 // ---------- ERS por volta ----------
 export function WERSLap({ w, h, hideHeader }: WidgetProps) {
-  const laps = useStore((s) => s.snap?.laps ?? []);
+  const laps = useStore((s) => s.snap?.laps ?? EMPTY);
   const D = laps.filter((l) => l.ersUsedMJ !== null && l.ersUsedMJ !== undefined).slice(-10);
   const n = Math.max(D.length, 1);
   const step = 1000 / n;
@@ -348,7 +348,7 @@ export function WDamage({ w, h, options, hideHeader }: WidgetProps) {
 
 // ---------- Jogos de pneus ----------
 export function WTyreSets({ w, h, hideHeader }: WidgetProps) {
-  const sets = useStore((s) => s.snap?.tyreSets ?? []);
+  const sets = useStore((s) => s.snap?.tyreSets ?? EMPTY);
   const list = sets.filter((s) => s.available || s.fitted);
   const best = list.filter((s) => !s.fitted).sort((a, b) => a.wear - b.wear)[0];
   return (

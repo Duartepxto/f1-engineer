@@ -6,3 +6,4 @@ release/
 tools/
 recordings/
 *.f1rec
+brand/scripts/.jobs.json

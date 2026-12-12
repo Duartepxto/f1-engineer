@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Marca nova: o símbolo é o Δ do delta sobre os três setores da volta. Livro de marca em `brand/index.html`.
+- Ícone da app, favicon e imagens do instalador do Windows com a marca; barra de cima da app com o logótipo.
+- Corrigido: a interface podia ficar em branco ao mudar de sessão ou antes de chegarem dados.
+
 ## 0.3.0
 
 - Reconstrução completa a partir do novo design: 27 widgets, três perfis de painel (Treinos, Qualificação, Corrida) que mudam sozinhos com o tipo de sessão.

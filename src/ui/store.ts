@@ -89,3 +89,6 @@ export function useUnits() {
     fuelLapsOnly: u?.fuel === 'laps',
   };
 }
+
+// Valor estável para seletores sem dados: um `[]` novo a cada leitura faz o React entrar em ciclo.
+export const EMPTY: never[] = Object.freeze([]) as unknown as never[];
