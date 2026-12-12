@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F1 Engineer · Livro de marca</title>
+<link rel="icon" href="icons/favicon.svg">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  html { background: var(--f1e-carbon); }
+  body { margin: 0; color: var(--f1e-text); font: 400 17px/1.55 var(--f1e-font-ui); -webkit-font-smoothing: antialiased; }
+  .page { min-height: 100vh; padding: 88px 7vw; position: relative; border-bottom: 1px solid var(--f1e-line); display: flex; flex-direction: column; justify-content: center; }
+  .kicker { font: 500 12px/1 var(--f1e-font-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--f1e-muted); display: flex; gap: 14px; align-items: center; margin-bottom: 26px; }
+  .kicker b { color: var(--f1e-red); font-weight: 500; }
+  h1, h2 { font-family: var(--f1e-font-display); font-weight: 700; margin: 0; line-height: 1; letter-spacing: -.005em; }
+  h2 { font-size: clamp(40px, 5vw, 76px); max-width: 14ch; }
+  .lead { font-size: 21px; color: var(--f1e-text); max-width: 46ch; margin: 24px 0 0; }
+  p { max-width: 62ch; color: #b9b9cc; }
+  .grid { display: grid; gap: 20px; }
+  .card { background: var(--f1e-panel); border: 1px solid var(--f1e-line); padding: 28px; position: relative; }
+  .card.light { background: #f3f3f6; color: var(--f1e-carbon); border-color: #ddd; }
+  .cap { font: 500 11px/1.4 var(--f1e-font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--f1e-muted); margin-top: 14px; }
+  .light .cap { color: #6a6a80; }
+  img { display: block; max-width: 100%; }
+  .num { font-family: var(--f1e-font-mono); }
+  .sectors { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; display: flex; }
+  .sectors i { flex: 1; } .sectors i:nth-child(1) { background: var(--f1e-purple); } .sectors i:nth-child(2) { background: var(--f1e-green); } .sectors i:nth-child(3) { background: var(--f1e-yellow); }
+
+  /* Capa */
+  .cover { background: radial-gradient(90% 70% at 15% 115%, rgba(225, 6, 0, .42), transparent 70%), var(--f1e-carbon); overflow: hidden; }
+  .cover::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px); background-size: 48px 48px; }
+  .cover > * { position: relative; }
+  .cover .lockup { width: min(880px, 86vw); }
+  .cover .meta { position: absolute; left: 7vw; right: 7vw; bottom: 40px; display: flex; justify-content: space-between; font: 500 12px var(--f1e-font-mono); letter-spacing: .2em; color: var(--f1e-muted); }
+
+  /* Ideia */
+  .idea { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6vw; align-items: center; }
+  .eq { font: 900 clamp(80px, 11vw, 168px)/1 var(--f1e-font-display); font-style: italic; display: flex; align-items: center; gap: 24px; }
+  .eq img { width: 1em; }
+  .eq small { font: 500 15px/1.5 var(--f1e-font-mono); font-style: normal; color: var(--f1e-muted); letter-spacing: .05em; }
+  .delta-read { font: 700 44px/1 var(--f1e-font-mono); color: var(--f1e-green); margin: 18px 0 6px; }
+
+  /* Símbolo */
+  .symbol { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .legend { display: grid; gap: 14px; margin-top: 10px; }
+  .legend div { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; color: #c5c5d6; font-size: 15px; }
+  .legend span { height: 10px; margin-top: 7px; }
+
+  /* Logótipo */
+  .logos { grid-template-columns: repeat(2, 1fr); }
+  .logos .card { min-height: 230px; display: flex; flex-direction: column; justify-content: center; }
+  .marks { grid-template-columns: repeat(5, 1fr); }
+  .marks .card { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; }
+  .marks img { width: 56%; }
+  .sizes { display: flex; align-items: end; gap: 34px; }
+  .clear { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+  .zone { position: relative; padding: 46px; outline: 1px dashed rgba(225, 6, 0, .7); outline-offset: -1px; background: repeating-linear-gradient(45deg, rgba(225,6,0,.06) 0 8px, transparent 8px 16px); }
+  .zone img { background: var(--f1e-carbon); }
+
+  /* Cor */
+  .palette { grid-template-columns: 2fr 1fr 1fr 1fr; grid-auto-rows: 230px; }
+  .sw { padding: 22px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--f1e-line); }
+  .sw b { font: 900 26px var(--f1e-font-display); }
+  .sw .num { font-size: 13px; opacity: .85; line-height: 1.6; }
+  .sw.big { grid-row: span 2; }
+  .timing { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 20px; }
+  .timing .card { padding: 20px; }
+  .timing .t { font: 700 34px var(--f1e-font-mono); }
+
+  /* Tipografia */
+  .type { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+  .aa { font: 900 220px/0.85 var(--f1e-font-display); font-style: italic; letter-spacing: -.03em; }
+  .glyphs { font: 700 26px/1.45 var(--f1e-font-display); letter-spacing: .04em; color: #d5d5e2; word-break: break-all; }
+  .mono-aa { font: 500 120px/0.9 var(--f1e-font-mono); color: var(--f1e-green); }
+  .mono-glyphs { font: 400 20px/1.6 var(--f1e-font-mono); color: #c5c5d6; letter-spacing: .06em; }
+  .scale { display: grid; gap: 10px; margin-top: 20px; }
+  .scale div { display: grid; grid-template-columns: 160px 1fr; align-items: baseline; border-top: 1px solid var(--f1e-line); padding-top: 10px; }
+
+  /* Ícone */
+  .icons { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; align-items: stretch; }
+  .icon-hero { display: flex; align-items: center; justify-content: center; background: radial-gradient(60% 60% at 50% 60%, #2a2a38, #101017); }
+  .icon-hero img { width: 62%; filter: drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
+  .icon-row { display: flex; align-items: end; gap: 22px; flex-wrap: wrap; }
+  .taskbar { margin-top: 20px; height: 64px; background: rgba(32, 32, 44, .92); border: 1px solid #333345; display: flex; align-items: center; justify-content: center; gap: 10px; backdrop-filter: blur(20px); }
+  .taskbar .app { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; position: relative; }
+  .taskbar .app.on { background: rgba(255,255,255,.08); }
+  .taskbar .app.on::after { content: ''; position: absolute; bottom: 2px; width: 16px; height: 3px; border-radius: 2px; background: var(--f1e-red); }
+  .taskbar .ph { width: 26px; height: 26px; border-radius: 6px; background: #3a3a4c; }
+
+  /* Aplicações */
+  .apps { grid-template-columns: repeat(6, 1fr); grid-auto-rows: 180px; }
+  .apps .card { padding: 0; overflow: hidden; }
+  .appbar { display: flex; align-items: center; height: 56px; background: #101017; border-bottom: 1px solid var(--f1e-line); gap: 26px; padding-right: 22px; }
+  .appbar .brandblock { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 22px; border-right: 1px solid var(--f1e-line); }
+  .appbar nav { display: flex; align-items: stretch; height: 56px; gap: 26px; font: 700 14px var(--f1e-font-display); letter-spacing: .06em; color: var(--f1e-muted); }
+  .appbar nav b, .appbar nav span { display: flex; align-items: center; } .appbar nav b { color: #fff; box-shadow: inset 0 -3px 0 var(--f1e-red); }
+  .radio { padding: 26px; height: 100%; border-left: 4px solid var(--f1e-red); background: var(--f1e-panel); display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .radio .who { font: 500 11px var(--f1e-font-mono); letter-spacing: .16em; color: var(--f1e-muted); }
+  .radio .msg { font: 700 26px/1.2 var(--f1e-font-display); color: #fff; }
+  .pass { height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding: 22px; background: linear-gradient(160deg, #1f1f2b, #121219); position: relative; }
+  .pass .role { font: 900 28px/1 var(--f1e-font-display); font-style: italic; }
+  .sticker { height: 100%; display: grid; place-items: center; background: #e8e8ee; }
+  .sticker div { width: 124px; height: 124px; border-radius: 50%; background: var(--f1e-carbon); display: grid; place-items: center; box-shadow: 0 0 0 8px #fff, 0 10px 26px rgba(0,0,0,.35); }
+  .sticker img { width: 56%; }
+  .overlay { height: 100%; background: url('../docs/media/corrida.png') center/cover; position: relative; }
+  .overlay::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(21,21,30,.92) 30%, rgba(21,21,30,.2)); }
+  .overlay .o { position: absolute; z-index: 1; left: 26px; top: 50%; transform: translateY(-50%); }
+
+  /* Voz */
+  .voice { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .say { font: 700 22px/1.35 var(--f1e-font-display); margin: 0; padding: 18px 0; border-top: 1px solid var(--f1e-line); }
+  .say .num { color: var(--f1e-green); }
+  .no { color: #8a8aa0; text-decoration: line-through; text-decoration-color: var(--f1e-red); }
+
+  /* Regras */
+  .rules { grid-template-columns: repeat(4, 1fr); }
+  .rules .card { aspect-ratio: 1.25; display: flex; flex-direction: column; justify-content: space-between; }
+  .rules .x { position: absolute; top: 14px; right: 16px; font: 900 22px var(--f1e-font-display); color: var(--f1e-red); }
+  .rules .ok { color: var(--f1e-green); }
+  .rules .demo { flex: 1; display: grid; place-items: center; }
+  .rules .demo img { width: 46%; }
+
+  footer { padding: 48px 7vw; display: flex; justify-content: space-between; color: var(--f1e-muted); font: 500 12px var(--f1e-font-mono); letter-spacing: .14em; }
+  @media (max-width: 900px) { .idea, .symbol, .type, .icons, .voice, .clear { grid-template-columns: 1fr; } .marks, .rules, .logos { grid-template-columns: 1fr 1fr; } .palette { grid-template-columns: 1fr 1fr; } .apps { grid-template-columns: 1fr 1fr; } .apps .card { grid-column: span 2 !important; } }
+  @media print { .page { min-height: auto; break-after: page; } }
+</style>
+</head>
+<body>
+
+<!-- 01 · Capa -->
+<section class="page cover" id="capa">
+  <div class="kicker"><b>01</b> Livro de marca · v1</div>
+  <img class="lockup" src="logo/f1e-lockup.svg" alt="F1 Engineer">
+  <p class="lead">O teu engenheiro de corrida, no segundo monitor.</p>
+  <div class="meta"><span>TELEMETRIA · DELTA · ESTRATÉGIA · SETUP</span><span>2026</span></div>
+</section>
+
+<!-- 02 · Ideia -->
+<section class="page" id="ideia">
+  <div class="kicker"><b>02</b> A ideia</div>
+  <div class="idea">
+    <div>
+      <h2>O número que o engenheiro mais diz.</h2>
+      <p class="lead">Na rádio, tudo começa no delta: a diferença para a melhor volta. É o primeiro número que o piloto ouve e o último que esquece.</p>
+      <p>O símbolo é esse Δ, pousado sobre a volta dividida em três setores, nas cores da cronometragem: roxo para o mais rápido de todos, verde para o teu melhor, amarelo para mais lento. A marca não decora os dados, <em>é</em> feita deles.</p>
+    </div>
+    <div class="card">
+      <div class="eq"><img src="logo/f1e-mark.svg" alt=""><small>delta<br>para a melhor volta</small></div>
+      <div class="delta-read">−0.184</div>
+      <div class="cap">S1 roxo · S2 verde · S3 amarelo</div>
+      <div class="sectors"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 · Símbolo -->
+<section class="page" id="simbolo">
+  <div class="kicker"><b>03</b> Símbolo e construção</div>
+  <h2>Uma forma, três setores.</h2>
+  <div class="symbol" style="margin-top:40px">
+    <div class="card"><img src="logo/f1e-construction.svg" alt="Construção do símbolo sobre uma grelha de 100"></div>
+    <div class="card">
+      <img src="logo/f1e-mark.svg" alt="" style="width:62%;margin:10px auto 26px">
+      <div class="legend">
+        <div><span style="background:#fff"></span>Δ quase equilátero, 92 × 80 na grelha de 100. O vazio é o mesmo Δ encolhido no incentro, por isso o traço tem 13 em todos os lados.</div>
+        <div><span style="background:var(--f1e-purple)"></span>Barra dos setores: mesma largura do Δ, três partes iguais, folga 3,5. Espessura 9, a 4,5 da base.</div>
+        <div><span style="background:var(--f1e-red)"></span>Tudo inclinado 12°, o mesmo ângulo do nome. A inclinação é a velocidade; nunca se endireita.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 · Logótipo -->
+<section class="page" id="logotipo">
+  <div class="kicker"><b>04</b> Logótipo</div>
+  <h2>Símbolo, nome e assinatura.</h2>
+  <p class="lead">O nome assenta na base do Δ. A assinatura em mono corre na linha da barra dos setores, como uma legenda de telemetria.</p>
+  <div class="grid logos" style="margin-top:36px">
+    <div class="card"><img src="logo/f1e-lockup.svg" alt="Logótipo para fundo escuro"><div class="cap">Principal · fundo escuro</div></div>
+    <div class="card light"><img src="logo/f1e-lockup-ink.svg" alt="Logótipo para fundo claro"><div class="cap">Fundo claro · amarelo escurecido para contraste</div></div>
+    <div class="card"><img src="logo/f1e-lockup-plain.svg" alt="Logótipo sem assinatura" style="width:82%"><div class="cap">Sem assinatura · menos de 240 px de largura</div></div>
+    <div class="card"><img src="logo/f1e-wordmark.svg" alt="Só o nome" style="width:74%"><div class="cap">Só o nome · quando o símbolo já está por perto</div></div>
+  </div>
+  <div class="grid marks" style="margin-top:20px">
+    <div class="card"><img src="logo/f1e-mark.svg" alt=""><div class="cap">Cor</div></div>
+    <div class="card"><img src="logo/f1e-mark-mono.svg" alt=""><div class="cap">Mono</div></div>
+    <div class="card" style="background:var(--f1e-red);border-color:var(--f1e-red)"><img src="logo/f1e-mark-mono.svg" alt=""><div class="cap" style="color:#fff">Sobre vermelho</div></div>
+    <div class="card light"><img src="logo/f1e-mark-ink.svg" alt=""><div class="cap">Fundo claro</div></div>
+    <div class="card light"><img src="logo/f1e-mark-mono-ink.svg" alt=""><div class="cap">Uma cor · impressão</div></div>
+  </div>
+  <div class="clear" style="margin-top:20px">
+    <div class="card"><div class="zone"><img src="logo/f1e-lockup-plain.svg" alt=""></div><div class="cap">Margem mínima: a altura da barra dos setores × 4 em todos os lados</div></div>
+    <div class="card"><div class="sizes">
+      <img src="icons/f1e-small.svg" alt="" style="width:16px"><img src="icons/f1e-small.svg" alt="" style="width:24px"><img src="icons/f1e-small.svg" alt="" style="width:32px"><img src="logo/f1e-mark.svg" alt="" style="width:48px"><img src="logo/f1e-mark.svg" alt="" style="width:96px">
+    </div><div class="cap">≤ 32 px: traço 19 e barra contínua · ≥ 40 px: símbolo completo · logótipo nunca abaixo de 120 px</div></div>
+  </div>
+</section>
+
+<!-- 05 · Cor -->
+<section class="page" id="cor">
+  <div class="kicker"><b>05</b> Cor</div>
+  <h2>Pit wall à noite.</h2>
+  <p class="lead">Carbono escuro para durar horas ao lado do jogo. Um só vermelho para a marca e para a ação. As cores dos dados só existem para dizer alguma coisa.</p>
+  <div class="grid palette" style="margin-top:36px">
+    <div class="sw big" style="background:var(--f1e-carbon)"><b>Carbono</b><span class="num">#15151E<br>Fundo · 70 % de tudo</span></div>
+    <div class="sw" style="background:var(--f1e-red);border-color:var(--f1e-red)"><b>Vermelho</b><span class="num">#E10600<br>Marca · ação · alerta</span></div>
+    <div class="sw" style="background:var(--f1e-panel)"><b>Painel</b><span class="num">#1F1F2B<br>Superfícies</span></div>
+    <div class="sw" style="background:var(--f1e-pit)"><b>Pit</b><span class="num">#101017<br>Barras e cromados</span></div>
+    <div class="sw" style="background:#fff;color:var(--f1e-carbon)"><b>Branco</b><span class="num">#FFFFFF<br>Números e nome</span></div>
+    <div class="sw" style="background:var(--f1e-text);color:var(--f1e-carbon)"><b>Texto</b><span class="num">#E8E8F0<br>Corpo</span></div>
+    <div class="sw" style="background:var(--f1e-muted);color:var(--f1e-carbon)"><b>Etiqueta</b><span class="num">#8A8AA0<br>Legendas e unidades</span></div>
+  </div>
+  <div class="timing">
+    <div class="card"><div class="t" style="color:var(--f1e-purple)">28.214</div><div class="cap">Roxo #B14CFF · melhor da sessão</div></div>
+    <div class="card"><div class="t" style="color:var(--f1e-green)">28.390</div><div class="cap">Verde #00D85A · o teu melhor · bom</div></div>
+    <div class="card"><div class="t" style="color:var(--f1e-yellow)">28.611</div><div class="cap">Amarelo #FFE600 · mais lento · atenção</div></div>
+    <div class="card"><div class="t" style="color:var(--f1e-blue)">96 °C</div><div class="cap">Azul #3AA0FF · frio · informação</div></div>
+  </div>
+</section>
+
+<!-- 06 · Tipografia -->
+<section class="page" id="tipografia">
+  <div class="kicker"><b>06</b> Tipografia</div>
+  <div class="type">
+    <div class="card">
+      <div class="aa">Aa</div>
+      <div class="cap" style="margin:18px 0 12px">Titillium Web · 900 inclinado 12° para a marca · 700 e 600 para a interface</div>
+      <div class="glyphs">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 Δ ° % · →</div>
+    </div>
+    <div class="card">
+      <div class="mono-aa">1:42.4</div>
+      <div class="cap" style="margin:18px 0 12px">Roboto Mono · todos os números que mudam</div>
+      <div class="mono-glyphs">0123456789<br>+0.184 −0.072 P5 V12/44<br>ERS 4.0 MJ · 23.4 psi</div>
+      <div class="scale">
+        <div><span class="cap" style="margin:0">Título</span><span style="font:900 34px var(--f1e-font-display)">Estratégia</span></div>
+        <div><span class="cap" style="margin:0">Etiqueta</span><span style="font:500 12px var(--f1e-font-mono);letter-spacing:.16em;color:var(--f1e-muted)">PNEUS E TRAVÕES</span></div>
+        <div><span class="cap" style="margin:0">Dado</span><span style="font:700 30px var(--f1e-font-mono)">223 km/h</span></div>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:24px">Regra: se um valor pode mudar a meio da volta, é mono, para os dígitos não saltarem. Etiquetas sempre em maiúsculas, mono a 11–12 px, espaçamento +16&nbsp;%.</p>
+</section>
+
+<!-- 07 · Ícone -->
+<section class="page" id="icone">
+  <div class="kicker"><b>07</b> Ícone da app</div>
+  <div class="icons">
+    <div class="card icon-hero" style="min-height:520px"><img src="icons/f1e-icon.svg" alt="Ícone da app"></div>
+    <div class="card">
+      <h2 style="font-size:44px">Carbono, luz vermelha, Δ metálico.</h2>
+      <p>Uma placa de fibra de carbono iluminada por baixo, como o pit lane à noite. O Δ em metal escovado, com os três setores em cor. Em 32 px ou menos, passa para a versão de traço grosso sem brilhos.</p>
+      <div class="icon-row" style="margin-top:28px">
+        <img src="icons/png/f1e-128.png" alt="" style="width:128px"><img src="icons/png/f1e-64.png" alt="" style="width:64px"><img src="icons/png/f1e-48.png" alt="" style="width:48px"><img src="icons/png/f1e-32.png" alt="" style="width:32px"><img src="icons/png/f1e-24.png" alt="" style="width:24px"><img src="icons/png/f1e-16.png" alt="" style="width:16px">
+      </div>
+      <div class="taskbar"><div class="app"><div class="ph"></div></div><div class="app"><div class="ph" style="background:#4a6cff"></div></div><div class="app on"><img src="icons/png/f1e-32.png" alt="" style="width:28px"></div><div class="app"><div class="ph" style="background:#2fbf71"></div></div><div class="app"><div class="ph" style="background:#e8a33c"></div></div></div>
+      <div class="cap">Barra de tarefas do Windows · app aberta</div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 · Aplicações -->
+<section class="page" id="aplicacoes">
+  <div class="kicker"><b>08</b> Aplicações</div>
+  <h2>Onde a marca vive.</h2>
+  <div class="grid apps" style="margin-top:36px">
+    <div class="card" style="grid-column:span 4">
+      <div class="appbar"><div class="brandblock"><img src="logo/f1e-mark.svg" alt="" style="width:28px"><img src="logo/f1e-wordmark.svg" alt="" style="height:17px;width:auto"></div><nav><b>PAINEL</b><span>SETUP</span><span>PERSONALIZAR</span><span>DEFINIÇÕES</span></nav></div>
+      <div style="padding:22px 24px;display:flex;gap:30px;align-items:center"><div><div class="cap" style="margin:0 0 6px">Delta</div><div style="font:700 52px var(--f1e-font-mono);color:var(--f1e-green)">−0.184</div></div><div style="flex:1;height:10px;background:#181822;position:relative"><div style="position:absolute;left:30%;width:20%;top:0;bottom:0;background:var(--f1e-green)"></div><div style="position:absolute;left:50%;width:2px;top:-6px;bottom:-6px;background:#fff"></div></div></div>
+    </div>
+    <div class="card" style="grid-column:span 2"><div class="sticker"><div><img src="logo/f1e-mark.svg" alt=""></div></div></div>
+    <div class="card" style="grid-column:span 2;grid-row:span 2"><div class="pass">
+      <img src="logo/f1e-lockup-plain.svg" alt="" style="width:78%">
+      <div style="align-self:end"><div class="cap" style="margin:0 0 8px">Acesso · Pit wall</div><div class="role">RACE<br>ENGINEER</div><div class="num" style="color:var(--f1e-muted);margin-top:10px;font-size:13px">CARRO #17 · BOX 05</div></div>
+      <div></div><div class="sectors" style="height:10px"><i></i><i></i><i></i></div>
+    </div></div>
+    <div class="card" style="grid-column:span 4"><div class="radio"><div class="who">ENGENHEIRO · V12 · RÁDIO</div><div class="msg">Box esta volta. Médios. Sais em P5, à frente do Hamilton.</div></div></div>
+    <div class="card" style="grid-column:span 4;grid-row:span 2"><img src="social-preview.png" alt="Cartão social do GitHub" style="width:100%;height:100%;object-fit:cover"></div>
+    <div class="card" style="grid-column:span 2"><div class="overlay"><div class="o"><img src="logo/f1e-mark.svg" alt="" style="width:46px"><div class="cap" style="color:#fff">Capturas e vídeo: canto inferior esquerdo, 6 % da altura</div></div></div></div>
+    <div class="card" style="grid-column:span 2"><img src="../build/installerSidebar.bmp" alt="Instalador" style="height:100%;margin:auto"></div>
+  </div>
+</section>
+
+<!-- 09 · Voz -->
+<section class="page" id="voz">
+  <div class="kicker"><b>09</b> Voz</div>
+  <div class="voice">
+    <div>
+      <h2>Fala como na rádio.</h2>
+      <p class="lead">Curto, com o número primeiro e o que fazer a seguir. Tu cá, tu lá: o engenheiro está do teu lado da garagem.</p>
+    </div>
+    <div>
+      <p class="say">Pneus traseiros a <span class="num">108 °C</span>. Alivia na saída da 9.</p>
+      <p class="say">Ganhaste <span class="num">0.2</span> no setor 2. Mantém.</p>
+      <p class="say">Chuva em <span class="num">10 min</span>, 45 %. Fica fora por agora.</p>
+      <p class="say no">Atenção: a temperatura do pneu traseiro esquerdo excedeu o limite ideal recomendado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · Regras -->
+<section class="page" id="regras">
+  <div class="kicker"><b>10</b> O que não fazer</div>
+  <div class="grid rules" style="margin-top:10px">
+    <div class="card"><span class="x">✕</span><div class="demo"><img src="logo/f1e-mark.svg" alt="" style="transform:skewX(12deg)"></div><div class="cap">Endireitar o Δ</div></div>
+    <div class="card"><span class="x">✕</span><div class="demo"><img src="logo/f1e-mark.svg" alt="" style="filter:hue-rotate(140deg)"></div><div class="cap">Mudar as cores dos setores</div></div>
+    <div class="card"><span class="x">✕</span><div class="demo"><img src="logo/f1e-mark.svg" alt="" style="transform:scaleX(1.5)"></div><div class="cap">Esticar ou deformar</div></div>
+    <div class="card"><span class="x">✕</span><div class="demo" style="background:var(--f1e-yellow)"><img src="logo/f1e-mark.svg" alt=""></div><div class="cap">Pôr sobre cores dos dados</div></div>
+    <div class="card"><span class="x">✕</span><div class="demo"><img src="logo/f1e-mark.svg" alt="" style="filter:drop-shadow(8px 8px 0 #e10600)"></div><div class="cap">Sombras duras e contornos</div></div>
+    <div class="card"><span class="x">✕</span><div class="demo"><span style="font:900 40px var(--f1e-font-display);color:#fff">F1 Engineer™</span></div><div class="cap">Escrever o nome noutro tipo</div></div>
+    <div class="card"><span class="x">✕</span><div class="demo"><div style="display:flex;gap:6px;align-items:center"><img src="logo/f1e-mark.svg" alt="" style="width:70px"><span style="font:900 30px var(--f1e-font-display);font-style:italic">F1</span></div></div><div class="cap">Imitar o logótipo oficial da F1</div></div>
+    <div class="card"><span class="x ok">✓</span><div class="demo"><img src="logo/f1e-mark.svg" alt=""></div><div class="cap">Carbono, branco e os três setores</div></div>
+  </div>
+</section>
+
+<footer><span>F1 ENGINEER · LIVRO DE MARCA</span><span>Projeto independente, sem ligação à Formula 1, à FIA ou à EA.</span></footer>
+</body>
+</html>

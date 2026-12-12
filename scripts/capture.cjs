@@ -1,4 +1,4 @@
-// Tira as capturas da documentação (docs/media/*.png) e gera o ícone (build/icon.png),
+// Tira as capturas da documentação (docs/media/*.png),
 // com a app real em modo de simulação.
 //
 // 1. npm run build
@@ -13,14 +13,6 @@ const root = join(__dirname, '..');
 const media = join(root, 'docs', 'media');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
-
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#15151e"/>
-  <path d="M60 150 H452 L412 362 H20 Z" fill="#e10600"/>
-  <text x="226" y="318" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="190" fill="#fff" font-style="italic">F1</text>
-  <rect x="96" y="398" width="320" height="22" rx="4" fill="#00d85a"/>
-  <rect x="96" y="398" width="200" height="22" rx="4" fill="#b14cff"/>
-</svg>`;
 
 async function source(win, kind) {
   await win.webContents.executeJavaScript(`fetch('/api/source',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({source:'sim',kind:'${kind}'})}).then(r=>r.ok)`);
@@ -37,14 +29,8 @@ async function shot(win, name, page, prep) {
 
 app.whenReady().then(async () => {
   mkdirSync(media, { recursive: true });
-  mkdirSync(join(root, 'build'), { recursive: true });
 
-  const icon = new BrowserWindow({ width: 512, height: 512, show: false, webPreferences: { offscreen: true } });
-  await icon.loadURL(`data:text/html,<body style="margin:0;background:transparent">${encodeURIComponent(ICON)}</body>`);
   await wait(500);
-  writeFileSync(join(root, 'build', 'icon.png'), (await icon.webContents.capturePage()).toPNG());
-  writeFileSync(join(root, 'build', 'icon.svg'), ICON);
-  console.log('ícone');
 
   const win = new BrowserWindow({ width: 1920, height: 1080, useContentSize: true, show: false, frame: false, webPreferences: { backgroundThrottling: false } });
   await win.loadURL(BASE);

@@ -42,7 +42,10 @@ function AppBar({ page, setPage, profile, setProfile, auto }: { page: Page; setP
           : link?.receiving ? `UDP 2025 · ${link.hz} Hz` : `À espera · porta ${link?.port ?? 20777}`;
   return (
     <header style={{ height: 56, flex: 'none', background: '#101017', borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 20, paddingRight: 20 }}>
-      <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 30px 0 22px', background: 'var(--accent)', fontWeight: 900, fontSize: 18, letterSpacing: '.06em', clipPath: 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', color: '#fff' }}>F1 ENGINEER</div>
+      <div style={{ height: 56, display: 'flex', alignItems: 'center', gap: 11, padding: '0 22px', borderRight: `1px solid ${C.line}` }} aria-label="F1 Engineer" role="img">
+        <img src="./brand/f1e-mark.svg" alt="" width={30} height={30} />
+        <img src="./brand/f1e-wordmark.svg" alt="" height={17} style={{ width: 'auto' }} />
+      </div>
       <nav style={{ display: 'flex', height: 56 }} aria-label="Páginas">
         {PAGES.map(([p, l]) => {
           const on = p === page;

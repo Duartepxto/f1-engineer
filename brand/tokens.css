@@ -1,0 +1,38 @@
+/* F1 Engineer · tokens da marca. A interface (src/ui/styles.css) usa os mesmos valores. */
+@font-face { font-family: 'Titillium Web'; font-weight: 900; font-display: swap; src: url('fonts/titillium-web-latin-900-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-weight: 700; font-display: swap; src: url('fonts/titillium-web-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Titillium Web'; font-weight: 400; font-display: swap; src: url('fonts/titillium-web-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 700; font-display: swap; src: url('fonts/roboto-mono-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 500; font-display: swap; src: url('fonts/roboto-mono-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Roboto Mono'; font-weight: 400; font-display: swap; src: url('fonts/roboto-mono-latin-400-normal.woff2') format('woff2'); }
+
+:root {
+  /* Superfícies */
+  --f1e-carbon: #15151e;   /* fundo */
+  --f1e-pit: #101017;      /* barras e cromados */
+  --f1e-panel: #1f1f2b;    /* painéis */
+  --f1e-inner: #181822;    /* dentro dos painéis */
+  --f1e-line: #2c2c3a;     /* bordas 1 px */
+
+  /* Texto */
+  --f1e-white: #ffffff;    /* números e nome */
+  --f1e-text: #e8e8f0;
+  --f1e-muted: #8a8aa0;    /* etiquetas e unidades */
+
+  /* Marca e ação: um só vermelho */
+  --f1e-red: #e10600;
+
+  /* Linguagem da cronometragem: só para dados */
+  --f1e-purple: #b14cff;   /* melhor da sessão */
+  --f1e-green: #00d85a;    /* o teu melhor · bom */
+  --f1e-yellow: #ffe600;   /* mais lento · atenção */
+  --f1e-yellow-ink: #e8b400; /* o amarelo em fundo claro */
+  --f1e-blue: #3aa0ff;     /* frio · informação */
+  --f1e-amber: #ffb020;    /* aviso */
+
+  /* Tipo */
+  --f1e-font-display: 'Titillium Web', system-ui, sans-serif;
+  --f1e-font-ui: 'Titillium Web', system-ui, sans-serif;
+  --f1e-font-mono: 'Roboto Mono', ui-monospace, monospace;
+  --f1e-skew: -12deg;      /* inclinação da marca */
+}

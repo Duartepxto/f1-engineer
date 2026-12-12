@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#15151e"/>
-  <path d="M60 150 H452 L412 362 H20 Z" fill="#e10600"/>
-  <text x="226" y="318" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="190" fill="#fff" font-style="italic">F1</text>
-  <rect x="96" y="398" width="320" height="22" rx="4" fill="#00d85a"/>
-  <rect x="96" y="398" width="200" height="22" rx="4" fill="#b14cff"/>
-</svg>

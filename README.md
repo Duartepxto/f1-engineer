@@ -1,8 +1,9 @@
 <div align="center">
 
-<img src="build/icon.png" alt="F1 Engineer" width="120">
-
-# F1 Engineer
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="brand/logo/f1e-lockup-ink@2x.png">
+  <img src="brand/logo/f1e-lockup@2x.png" alt="F1 Engineer" width="420">
+</picture>
 
 **O teu engenheiro de corrida, no segundo monitor.**
 
@@ -49,6 +50,13 @@ Arrasta e redimensiona os 27 widgets numa grelha de 24 × 16, com perfil, import
 
 <p align="center"><img src="docs/media/personalizar.png" alt="Editor de layout" width="760"></p>
 
+### Uma marca feita dos dados
+
+O símbolo é o **Δ** do delta, a diferença para a melhor volta, pousado sobre os três setores nas cores da
+cronometragem. Tudo está no [livro de marca](brand/index.html) e em [BRAND.md](brand/BRAND.md).
+
+<p align="center"><img src="docs/media/marca-aplicacoes.png" alt="A marca aplicada: barra da app, autocolante, passe de pit wall, rádio do engenheiro e cartão social" width="760"></p>
+
 ### E mais
 
 - **Formato UDP 2025**, os 16 pacotes, verificados contra os tamanhos oficiais.
@@ -91,6 +99,7 @@ npm run app
 | `npm test` | Testes do descodificador e do circuito completo |
 | `npm run build` | Verifica tipos, compila a interface e o processo do Electron |
 | `npm run dist` | Gera o instalador e a versão portátil em `release/` |
+| `npm run brand` | Gera outra vez o logótipo, os ícones, o favicon e as imagens do instalador |
 | `npm run capture` | Volta a tirar as capturas de `docs/media` (serviço a correr em simulação) |
 
 ### Publicar uma versão
@@ -99,8 +108,8 @@ Muda a versão em `package.json`, atualiza o [CHANGELOG](CHANGELOG.md) e cria a 
 o instalador e anexa-o à release, e é daí que vêm os links de descarga acima.
 
 ```powershell
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.3.1
+git push origin v0.3.1
 ```
 
 ## Como funciona
@@ -121,6 +130,7 @@ F1 25 ──UDP 20777──▶ serviço local (Node) ──WebSocket──▶ in
 | [`src/ui`](src/ui) | Interface: 27 widgets, Personalizar, Setup e Definições |
 | [`src/main`](src/main) | Processo principal do Electron |
 | [`scripts/`](scripts) | Build do Electron e capturas da documentação |
+| [`brand/`](brand) | Marca: símbolo, logótipo, ícones, cores, tipos e o livro de marca ([BRAND.md](brand/BRAND.md)) |
 | [`design/`](design) | Ficheiros do design original |
 
 **Por baixo:** o serviço serve a interface em HTTP e envia o estado por WebSocket (`/ws`, porta 4785) a 30 Hz;
@@ -142,7 +152,8 @@ Sem conta e sem telemetria de utilização.
 
 | Versão | O que traz |
 |---|---|
-| **v0.3 · redesenho** | Reconstrução completa com o novo design, instalador para Windows, replay, Setup e editor de layout |
+| **v0.3.1 · marca** | Identidade nova (Δ e três setores), ícone, instalador com imagens próprias, correção do ecrã em branco |
+| v0.3 · redesenho | Reconstrução completa com o novo design, instalador para Windows, replay, Setup e editor de layout |
 | v0.2.1 | A versão anterior, na tag [`v0.2.1-legacy`](../../tree/v0.2.1-legacy) |
 | próximo | Voz para fazer perguntas ao engenheiro, nomes reais das curvas, comparação de ritmo com rivais |
 

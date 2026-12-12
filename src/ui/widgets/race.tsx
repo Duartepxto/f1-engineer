@@ -1,6 +1,6 @@
 // Widgets de corrida: classificação, mostrador, mapa, estratégia, rádio, meteorologia.
 import { useMemo, useState, useEffect } from 'react';
-import { useStore, useUnits } from '../store';
+import { useStore, useUnits, EMPTY } from '../store';
 import { compound, formatLap, WEATHER, ERS_MODE, FUEL_MIX } from '../../shared/f1';
 import { Panel, Empty, C, mono, type WidgetProps } from '../components/common';
 import type { TrackMap } from '../../shared/types';
@@ -9,7 +9,7 @@ const fmtGap = (ms: number | null) => (ms === null ? '—' : `+${(ms / 1000).toF
 
 // ---------- Classificação ----------
 export function WTower({ w, h, options, hideHeader }: WidgetProps) {
-  const tower = useStore((s) => s.snap?.tower ?? []);
+  const tower = useStore((s) => s.snap?.tower ?? EMPTY);
   const lap = useStore((s) => s.snap?.lap);
   const session = useStore((s) => s.snap?.session);
   const quali = session?.kind !== 'corrida';
@@ -137,7 +137,7 @@ export function WMap({ w, h, options, hideHeader }: WidgetProps) {
   const map = useStore((s) => s.heavy?.map ?? null);
   const session = useStore((s) => s.snap?.session);
   const lap = useStore((s) => s.snap?.lap);
-  const tower = useStore((s) => s.snap?.tower ?? []);
+  const tower = useStore((s) => s.snap?.tower ?? EMPTY);
   const geo = useGeo(map);
   const variant = (options?.variante as string) ?? 'Mini-setores';
   const showRivals = options?.Rivais !== false;
@@ -219,7 +219,7 @@ export function WStrategy({ w, h, hideHeader }: WidgetProps) {
   const st = useStore((s) => s.snap?.strategy);
   const session = useStore((s) => s.snap?.session);
   const lap = useStore((s) => s.snap?.lap);
-  const stints = useStore((s) => s.snap?.stints ?? []);
+  const stints = useStore((s) => s.snap?.stints ?? EMPTY);
   if (!session || !st) return <Panel w={w} h={h} title="ESTRATÉGIA" hideHeader={hideHeader}><Empty>À espera da sessão.</Empty></Panel>;
   const total = Math.max(1, session.totalLaps || (lap?.num ?? 1) + 10);
   const cur = lap?.num ?? 1;
@@ -263,7 +263,7 @@ export function WStrategy({ w, h, hideHeader }: WidgetProps) {
 
 // ---------- Engenheiro (rádio) ----------
 export function WRadio({ w, h, options, hideHeader }: WidgetProps) {
-  const radio = useStore((s) => s.snap?.radio ?? []);
+  const radio = useStore((s) => s.snap?.radio ?? EMPTY);
   const send = useStore((s) => s.send);
   const [asking, setAsking] = useState(false);
   const [q, setQ] = useState('');
