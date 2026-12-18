@@ -8,7 +8,9 @@
 **F1 Engineer · Acompanha a sessão e analisa cada volta.**
 
 Telemetria e engenheiro para o **F1 25**. O jogo envia os dados por UDP; a app calcula delta, mini-setores,
-desgaste, estratégia e análise por curva, e mostra tudo em painéis que mudam sozinhos com o tipo de sessão.
+desgaste, estratégia e análise por curva. O perfil do painel pode mudar automaticamente com o tipo de sessão.
+
+Em **Início**, seleciona a volta atual ou anterior para comparar a telemetria. **Painel** abre os instrumentos personalizáveis. No **Histórico**, escolhe uma gravação e consulta a classificação por volta ou o resultado final. Se o jogo não enviou o resultado, a app identifica o último registo disponível.
 
 [![Release](https://img.shields.io/github/v/release/Duartepxto/f1-engineer?label=release&color=e10600&labelColor=15151e)](../../releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Duartepxto/f1-engineer/ci.yml?branch=main&label=CI&labelColor=15151e)](../../actions/workflows/ci.yml)

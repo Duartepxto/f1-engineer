@@ -146,7 +146,7 @@ export function WTyreTemp({ w, h, options, hideHeader }: WidgetProps) {
   const units = useUnits();
   const core = options?.variante === 'Núcleo' || options?.canal === 'nucleo';
   const keys = core ? (['iFL', 'iFR', 'iRL', 'iRR'] as const) : (['tFL', 'tFR', 'tRL', 'tRR'] as const);
-  const series = keys.map((k, i) => ({ pts: channelSeries(cur?.[k]), color: WHEEL_COLORS[i], width: 1.8 }));
+  const series = keys.map((k, i) => ({ pts: channelSeries(cur?.[k]), maxStep: 1.5 / Math.max(1,(cur?.[k]?.length ?? 0)-1), color: WHEEL_COLORS[i], width: 1.8 }));
   const now = car ? (core ? car.tyreInner : car.tyreSurface) : [0, 0, 0, 0];
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => {
     const mx = Math.max(0, ...series[i].pts.map((p) => p[1]));
@@ -171,7 +171,7 @@ export function WBrakeTemp({ w, h, hideHeader }: WidgetProps) {
   const length = useStore((s) => s.snap?.session?.trackLength ?? 5000);
   const units = useUnits();
   const keys = ['bFL', 'bFR', 'bRL', 'bRR'] as const;
-  const series = keys.map((k, i) => ({ pts: channelSeries(cur?.[k]), color: WHEEL_COLORS[i], width: 1.6 }));
+  const series = keys.map((k, i) => ({ pts: channelSeries(cur?.[k]), maxStep: 1.5 / Math.max(1,(cur?.[k]?.length ?? 0)-1), color: WHEEL_COLORS[i], width: 1.6 }));
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => {
     const now = car?.brakeTemp[i] ?? 0;
     const mx = Math.max(0, ...series[i].pts.map((p) => p[1]));
@@ -420,7 +420,7 @@ export function WTrace({ w, h, options, hideHeader }: WidgetProps) {
   const now = live[live.length - 1];
   const t1 = now?.t ?? 0;
   const x = (t: number) => (400 - ((t1 - t) / 8000) * 400).toFixed(1);
-  const mk = (f: (p: typeof live[number]) => number) => live.map((p) => `${x(p.t)},${f(p).toFixed(1)}`).join(' ');
+  const mk = (f: (p: typeof live[number]) => number) => live.map((p,i) => (!i || p.t-live[i-1].t>500 ? "M":"L") + `${x(p.t)},${f(p).toFixed(1)}`).join(' ');
   let bands = [
     { l: 'ACELERADOR', s: 'ACEL', pts: mk((p) => 96 - p.thr * 0.92), c: C.green, v: now ? `${Math.round(now.thr)}%` : '—' },
     { l: 'TRAVÃO', s: 'TRAV', pts: mk((p) => 96 - p.brk * 0.92), c: C.hot, v: now ? `${Math.round(now.brk)}%` : '—' },
@@ -436,7 +436,7 @@ export function WTrace({ w, h, options, hideHeader }: WidgetProps) {
               <span className="lbl">{b.l}</span>
               <svg viewBox="0 0 400 100" preserveAspectRatio="none" style={{ flex: 1, minHeight: 0, width: '100%', background: C.inner }} aria-hidden="true">
                 <line x1="0" y1="50" x2="400" y2="50" stroke={C.line} strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                <polyline points={b.pts} fill="none" stroke={b.c} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                <path d={b.pts} fill="none" stroke={b.c} strokeWidth="2" vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
           ))}
@@ -460,7 +460,7 @@ export function WSlip({ w, h, options, hideHeader }: WidgetProps) {
   const now = live[live.length - 1];
   const t1 = now?.t ?? 0;
   const wheels = all4 ? [0, 1, 2, 3] : [2, 3];
-  const series = wheels.map((i) => ({ pts: live.map((p) => [8 - (t1 - p.t) / 1000, Math.min(20, Math.abs(p.slipRatio[i]) * 100)] as [number, number]), color: WHEEL_COLORS[i], width: 1.8 }));
+  const series = wheels.map((i) => ({ maxStep: 0.5, pts: live.map((p) => [8 - (t1 - p.t) / 1000, Math.min(20, Math.abs(p.slipRatio[i]) * 100)] as [number, number]), color: WHEEL_COLORS[i], width: 1.8 }));
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => {
     const s = now ? Math.abs(now.slipRatio[i]) * 100 : 0;
     return [{ t: WHEEL_NAMES[i], label: true }, { t: `${s.toFixed(1)}%`, c: s > 10 ? C.hot : C.text, bold: true }, { t: now ? `${((now.slipAngle[i] * 180) / Math.PI).toFixed(1)}°` : '—' }];
@@ -499,7 +499,7 @@ export function WAero({ w, h, hideHeader }: WidgetProps) {
     <ChartPanel w={w} h={h} hideHeader={hideHeader} title="ALTURA AO SOLO · VOLTA ATUAL" meta="FUNDO A TOCAR ABAIXO DE 25 MM"
       legend={[{ l: 'Frente', c: C.blue }, { l: 'Traseira', c: C.yellow }, { l: 'Limite 25 mm', c: C.hot }]}
       yl={['100', '75', '50', '25', '0 mm']} xl={kmLabels(length)}
-      x0={0} x1={1} y0={0} y1={100} series={[{ pts: a, color: C.blue }, { pts: b, color: C.yellow }]} bands={[yBand(24.6, 25.4, 0, 100, C.hot)]}
+      x0={0} x1={1} y0={0} y1={100} series={[{ pts: a, color: C.blue, maxStep: 1.5 / Math.max(1,(cur?.hF.length ?? 0)-1) }, { pts: b, color: C.yellow, maxStep: 1.5 / Math.max(1,(cur?.hR.length ?? 0)-1) }]} bands={[yBand(24.6, 25.4, 0, 100, C.hot)]}
       side={{ width: 190, cols: '1fr 1fr', head: ['', ''], rows }}
       empty={!cur ? 'À espera do pacote Motion Ex.' : undefined}
       note="Nas retas a carga aerodinâmica baixa o carro. Ajuda a afinar alturas e suspensão. Dados: Motion Ex."

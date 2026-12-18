@@ -1,3 +1,5 @@
+import { ChevronLeft } from 'lucide-react';
+import { Home } from './pages/Home';
 // Moldura da aplicação: barra superior, barra de bandeiras, páginas, tema por bandeira e voz do rádio.
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from './store';
@@ -11,8 +13,8 @@ import { SetupPage } from './pages/Setup';
 import { CustomizePage } from './pages/Customize';
 import { SettingsPage } from './pages/Settings';
 
-type Page = 'historico' | 'painel' | 'setup' | 'personalizar' | 'definicoes';
-const PAGES: [Page, string][] = [['painel', 'Painel'], ['historico', 'Histórico'], ['setup', 'Setup'], ['personalizar', 'Personalizar'], ['definicoes', 'Definições']];
+type Page = 'inicio' | 'historico' | 'painel' | 'setup' | 'personalizar' | 'definicoes';
+const PAGES: [Page, string][] = [['inicio','Início'], ['painel', 'Painel'], ['historico', 'Histórico'], ['setup', 'Setup'], ['personalizar', 'Personalizar'], ['definicoes', 'Definições']];
 
 const FLAGS: Record<FlagState, { c: string; fg: string; l: string; b: string }> = {
   green: { c: C.green, fg: C.bg, l: 'VERDE', b: 'Verde' },
@@ -26,11 +28,11 @@ const FLAGS: Record<FlagState, { c: string; fg: string; l: string; b: string }> 
 const SIM_BUTTONS: FlagState[] = ['green', 'yellow', 'sc', 'vsc', 'red'];
 
 function readHash(): Page {
-  const h = location.hash.replace('#', '') as Page;
-  return PAGES.some(([p]) => p === h) ? h : 'painel';
+  const h = location.hash.slice(1).split('?')[0] as Page;
+  return PAGES.some(([p]) => p === h) ? h : 'inicio';
 }
 
-function AppBar({ page, setPage, profile, setProfile, auto }: { page: Page; setPage(p: Page): void; profile: SessionKind; setProfile(p: SessionKind | null): void; auto: boolean }) {
+function AppBar({ page, profile, setProfile, auto }: { page: Page; profile: SessionKind; setProfile(p: SessionKind | null): void; auto: boolean }) {
   const link = useStore((s) => s.snap?.link);
   const team = useStore((s) => s.snap?.team);
   const connected = useStore((s) => s.connected);
@@ -43,23 +45,19 @@ function AppBar({ page, setPage, profile, setProfile, auto }: { page: Page; setP
           : link?.receiving ? `UDP 2025 · ${link.hz} Hz` : `À espera · porta ${link?.port ?? 20777}`;
   return (
     <header className="app-bar">
-      <div style={{ height: 56, display: 'flex', alignItems: 'center', gap: 11, padding: '0 22px', borderRight: `1px solid ${C.line}` }} aria-label="F1 Engineer" role="img">
-        <img src="./brand/f1e-mark.svg" alt="" width={30} height={30} />
-        <img src="./brand/f1e-wordmark.svg" alt="" height={17} style={{ width: 'auto' }} />
-      </div>
-      <nav style={{ display: 'flex', height: 56 }} aria-label="Páginas">
-        {PAGES.map(([p, l]) => {
-          const on = p === page;
-          return <a key={p} href={`#${p}`} aria-current={on ? 'page' : undefined} onClick={(e) => { e.preventDefault(); setPage(p); }}>{l}</a>;
-        })}
-      </nav>
+      {page === 'painel' && <a className="back-home" href="#inicio"><ChevronLeft size={17}/>Início</a>}
+      {page !== 'painel' && <>
+        <a className="brand-link" href="#inicio"><img src="./brand/f1e-mark.svg" width="32" alt="F1 Engineer"/><img src="./brand/f1e-wordmark.svg" width="122" alt=""/></a>
+        <nav aria-label="Páginas">{PAGES.map(([key,label]) =>
+          <a key={key} href={'#'+key} aria-current={page === key ? 'page' : undefined}>{label}</a>)}</nav>
+      </>}
       <div style={{ flex: 1 }} />
       {page === 'painel' && <>
       <span className="lbl12 profile-label">Perfil</span>
       <div className="profiles" role="group" aria-label="Perfil do painel">
         {(Object.keys(PROFILE_NAMES) as SessionKind[]).map((k) => {
           const on = k === profile && page === 'painel';
-          return <button key={k} type="button" aria-pressed={on} onClick={() => { setProfile(k); setPage('painel'); }} style={{ height: 38, padding: '0 16px', fontSize: 14, fontWeight: 700, border: 0, color: on ? C.bg : C.text, background: on ? C.text : 'transparent' }}>{PROFILE_NAMES[k]}</button>;
+          return <button key={k} type="button" aria-pressed={on} onClick={() => { setProfile(k); }} style={{ height: 38, padding: '0 16px', fontSize: 14, fontWeight: 700, border: 0, color: on ? C.bg : C.text, background: on ? C.text : 'transparent' }}>{PROFILE_NAMES[k]}</button>;
         })}
       </div>
       <button type="button" onClick={() => setProfile(null)} title="Muda de perfil com o tipo de sessão" aria-pressed={auto} style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', color: auto ? C.green : C.muted, border: `1px solid ${auto ? C.green : C.field}`, padding: '3px 8px', background: 'transparent' }}>Auto</button></>}
@@ -170,11 +168,12 @@ export function App() {
   const team = useStore((s) => s.snap?.team);
   const connected = useStore((s) => s.connected);
   const saveSettings = useStore((s) => s.saveSettings);
-  const [page, setPageState] = useState<Page>(readHash);
+  const [route, setRoute] = useState(location.hash);
+  const page = readHash();
   const [manual, setManual] = useState<SessionKind | null>(null);
 
-  useEffect(() => { const f = () => setPageState(readHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  const setPage = (p: Page) => { location.hash = p; setPageState(p); };
+  useEffect(() => { const f = () => setRoute(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+
 
   const auto = settings?.autoProfile ?? true;
   const sessionProfile = session?.kind ?? 'corrida';
@@ -206,8 +205,9 @@ export function App() {
   }, [density, settings?.appearance.animations]);
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', zoom: density === 'large' ? 1.12 : density === 'compact' ? 0.92 : 1 }}>
-      <AppBar page={page} setPage={setPage} profile={profile} setProfile={setProfile} auto={auto} />
+    <div className={page === 'painel' ? 'live-view' : 'workspace'} style={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', zoom: density === 'large' ? 1.12 : density === 'compact' ? 0.92 : 1 }}>
+      <AppBar page={page} profile={profile} setProfile={setProfile} auto={auto} />
+      {page !== 'painel' && page !== 'inicio' && <h1 className="page-name">{PAGES.find(([key]) => key === page)?.[1]}</h1>}
       {!connected && (
         <div role="alert" style={{ height: 32, flex: 'none', background: '#3a1416', color: C.bad, display: 'flex', alignItems: 'center', padding: '0 16px', fontSize: 14, fontWeight: 600 }}>
           Sem ligação ao serviço de telemetria. A tentar de novo…
@@ -219,12 +219,13 @@ export function App() {
         <strong>COMISSÁRIOS</strong><b>{steward.decision}</b><span>{steward.reason}</span>
       </aside>}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        {page === 'inicio' && <Home />}
         {page === 'painel' && layout && <Grid widgets={layout.widgets} hideHeaders={layout.hideHeaders} />}
         {page === 'painel' && !layout && <div className="empty">A carregar…</div>}
-        {page === 'historico' && <HistoryPage />}
+        {page === 'historico' && <HistoryPage key={route} />}
         {page === 'setup' && <SetupPage />}
         {page === 'personalizar' && <CustomizePage initial={profile} />}
-        {page === 'definicoes' && <SettingsPage />}
+        {page === 'definicoes' && <SettingsPage key={route} />}
       </main>
       {themed && intensity !== 'bar' && (
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', border: `4px solid ${fc}`, ...(intensity === 'full' ? { boxShadow: `inset 0 0 0 4px ${fc}, inset 0 0 160px ${fc}55` } : {}) }} />

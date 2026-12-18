@@ -112,7 +112,7 @@ button:disabled { opacity: .5; cursor: default; }
 .delta-fill { position: absolute; inset: 0 0 0 50%; transform-origin: left; transition: transform .16s linear, background-color .16s; border-radius: 3px; }
 .trace-bands { cursor: crosshair; }
 .trace-bands svg, .w svg[viewBox="0 0 1000 300"] { border-radius: 4px; }
-.trace-bands polyline, .w svg[viewBox="0 0 1000 300"] polyline { stroke-linecap: round; stroke-linejoin: round; }
+.trace-bands path, .w svg[viewBox="0 0 1000 300"] path { stroke-linecap: round; stroke-linejoin: round; }
 .trace-bands > div:hover svg { outline: 1px solid #55576e; }
 
 .drs-cell { display: grid; place-items: center; border-right: 1px solid var(--line); }

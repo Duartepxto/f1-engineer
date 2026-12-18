@@ -42,12 +42,12 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 // ---------- gráfico de linhas com tabela lateral (padrão dos widgets de análise) ----------
-export interface Series { pts: [number, number][]; color: string; width?: number; dash?: string }
+export interface Series { maxStep?: number; pts: [number, number][]; color: string; width?: number; dash?: string }
 export interface Band { x: number; y: number; w: number; h: number; c: string }
 export interface SideCell { t: string; c?: string; bold?: boolean; label?: boolean }
 
-export function toPoints(arr: [number, number][], x0: number, x1: number, y0: number, y1: number): string {
-  return arr.map(([x, y]) => `${(((x - x0) / (x1 - x0)) * 1000).toFixed(1)},${(300 - ((y - y0) / (y1 - y0)) * 300).toFixed(1)}`).join(' ');
+export function chartPath(arr: [number, number][], x0: number, x1: number, y0: number, y1: number, maxStep = Infinity): string {
+  return arr.map(([x, y], i) => (!i || x - arr[i-1][0] > maxStep ? "M" : "L") + `${(((x - x0) / (x1 - x0)) * 1000).toFixed(1)},${(300 - ((y - y0) / (y1 - y0)) * 300).toFixed(1)}`).join(' ');
 }
 export function yBand(a: number, b: number, y0: number, y1: number, c: string): Band {
   const t = 300 - ((b - y0) / (y1 - y0)) * 300;
@@ -84,7 +84,7 @@ export function ChartPanel(p: {
                 </g>
                 {(p.bands ?? []).map((b, i) => <rect key={i} x={b.x} y={b.y} width={Math.max(0, b.w)} height={Math.max(0, b.h)} fill={b.c} />)}
                 {p.series.map((s, i) => (
-                  <polyline key={i} points={toPoints(s.pts, p.x0, p.x1, p.y0, p.y1)} fill="none" stroke={s.color} strokeWidth={s.width ?? 2.5} strokeDasharray={s.dash} vectorEffect="non-scaling-stroke" />
+                  <path key={i} d={chartPath(s.pts, p.x0, p.x1, p.y0, p.y1, s.maxStep)} fill="none" stroke={s.color} strokeWidth={s.width ?? 2.5} strokeDasharray={s.dash} vectorEffect="non-scaling-stroke" />
                 ))}
               </svg>
               <div style={{ height: 18, flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', ...mono, fontSize: 11, color: C.muted }}>

@@ -162,15 +162,15 @@ export function WSession({ w, h }: WidgetProps) {
 }
 
 // ---------- Telemetria vs referência ----------
-function polyline(arr: (number | null)[] | undefined, y: (v: number) => number, upto?: number): string {
+function tracePath(arr: (number | null)[] | undefined, y: (v: number) => number, upto?: number): string {
   if (!arr) return '';
   const n = arr.length - 1;
   let s = '';
   for (let i = 0; i <= n; i++) {
     if (upto !== undefined && i > upto) break;
     const v = arr[i];
-    if (v === null || v === undefined) continue;
-    s += `${((i / n) * 1000).toFixed(1)},${y(v).toFixed(1)} `;
+    if (v == null || !Number.isFinite(v)) continue;
+    s += (arr[i-1] == null || !Number.isFinite(arr[i-1]) ? "M" : "L") + `${((i / n) * 1000).toFixed(1)},${y(v).toFixed(1)} `;
   }
   return s;
 }
@@ -232,7 +232,7 @@ export function Comparison({ w, h, options, hideHeader, cur, reference: ref, len
   return (
     <Panel w={w} h={h} hideHeader={hideHeader} label="Telemetria contra a referência" title={title} right={
       <span style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, height: 2, background: C.text, display: 'inline-block' }} />{lap ? 'ATUAL' : 'SELECIONADA'}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, height: 2, background: C.text, display: 'inline-block' }} />{options?.previous ? 'ANTERIOR' : lap ? 'ATUAL' : 'SELECIONADA'}</span>
         {ref && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, borderTop: '2px dashed ' + C.blue, display: 'inline-block' }} />REFERÊNCIA</span>}
       </span>}>
       <div style={{ flex: 1, display: 'flex', gap: 12, padding: '10px 12px 8px', minHeight: 0 }}>
@@ -242,8 +242,8 @@ export function Comparison({ w, h, options, hideHeader, cur, reference: ref, len
               <span style={{ width: 96, flex: 'none', fontSize: 13, fontWeight: 600, color: C.text, alignSelf: 'center' }}>{b.l}</span>
               <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ flex: 1, height: '100%', minWidth: 0, background: C.inner }} aria-hidden="true">
                 <line x1={0} y1={50} x2={1000} y2={50} stroke={C.line2} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-                {ref && <polyline points={polyline(ref[b.k], b.y)} fill="none" stroke={C.blue} strokeWidth={2} strokeDasharray="7 4" vectorEffect="non-scaling-stroke" />}
-                <polyline points={polyline(cur[b.k], b.y)} fill="none" stroke={C.text} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+                {ref && <path d={tracePath(ref[b.k], b.y)} fill="none" stroke={C.blue} strokeWidth={2} strokeDasharray="7 4" vectorEffect="non-scaling-stroke" />}
+                <path d={tracePath(cur[b.k], b.y)} fill="none" stroke={C.text} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
                 <line x1={cx} y1={0} x2={cx} y2={100} stroke={C.red} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
@@ -253,7 +253,7 @@ export function Comparison({ w, h, options, hideHeader, cur, reference: ref, len
               <span style={{ width: 96, flex: 'none', fontSize: 13, fontWeight: 600, color: C.text, alignSelf: 'center' }}>Delta ±{dScale}s</span>
               <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ flex: 1, height: '100%', minWidth: 0, background: C.inner }} aria-hidden="true">
                 <line x1={0} y1={50} x2={1000} y2={50} stroke={C.line2} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-                <polyline points={polyline(delta, ys.d)} fill="none" stroke={C.amber} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                <path d={tracePath(delta, ys.d)} fill="none" stroke={C.amber} strokeWidth={2} vectorEffect="non-scaling-stroke" />
                 <line x1={cx} y1={0} x2={cx} y2={100} stroke={C.red} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
@@ -264,7 +264,7 @@ export function Comparison({ w, h, options, hideHeader, cur, reference: ref, len
         </div>
         {w >= 560 && (
           <div style={{ width: 180, overflowY: "auto", flex: 'none', display: 'flex', flexDirection: 'column', gap: 2, borderLeft: `1px solid ${C.line}`, paddingLeft: 12 }}>
-            <span className="lbl">{hover !== null ? 'NO CURSOR' : lap ? 'NO CARRO' : 'INÍCIO'}</span>
+            <span className="lbl">{hover !== null ? 'NO CURSOR' : options?.previous ? 'FIM DA VOLTA' : lap ? 'NO CARRO' : 'INÍCIO'}</span>
             <span style={{ ...mono, fontSize: 20, fontWeight: 500, marginBottom: 6 }}>{((pos / n) * length / 1000).toFixed(2)} km</span>
             {read.map((r) => (
               <div key={r.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', height: 26, borderBottom: `1px solid ${C.line2}` }}>
@@ -349,7 +349,7 @@ export function WPace({ w, h, options, hideHeader }: WidgetProps) {
   const xs = [0, 1, 2, 3, 4, 5].map((i) => `V${Math.round(from + ((lastLap - from) * i) / 5)}`);
   const dot = (p: [number, number], c: string) => ({ x: ((p[0] - from) / Math.max(1, lastLap - from)) * 1000 - 6, y: 300 - ((p[1] - y0) / (y1 - y0)) * 300 - 5, w: 12, h: 10, c });
   const avg = (a: [number, number][]) => (a.length ? a.slice(-5).reduce((s, p) => s + p[1], 0) / Math.min(5, a.length) : null);
-  const series: Series[] = [{ pts: raw, color: C.text, width: 1 }, { pts: corr, color: C.blue, width: 2 }];
+  const series: Series[] = [{ maxStep: 1, pts: raw, color: C.text, width: 1 }, { maxStep: 1, pts: corr, color: C.blue, width: 2 }];
   if (rv.length) series.push({ pts: rv, color: rival!.color, width: 1.5, dash: '5 4' });
   const myAvg = avg(raw);
   const rvAvg = avg(rv);
@@ -398,7 +398,7 @@ export function WGaps({ w, h, options, hideHeader }: WidgetProps) {
       yl={[0, 1, 2, 3, 4].map((i) => (i === 4 ? '0 s' : i === 0 ? `${y1} s` : String(+(y1 - (y1 * i) / 4).toFixed(1))))}
       xl={[0, 1, 2, 3, 4].map((i) => `V${Math.round(x0 + ((x1 - x0) * i) / 4)}`)}
       x0={x0} x1={x1} y0={0} y1={y1}
-      series={[{ pts: a, color: ca }, { pts: b, color: cb }]} bands={bands}
+      series={[{ maxStep: 1, pts: a, color: ca }, { maxStep: 1, pts: b, color: cb }]} bands={bands}
       side={{ width: 170, cols: '1fr 1fr', head: ['', ''], rows: [
         [{ t: `${lap?.codeAhead ?? '—'} (P${(lap?.position ?? 1) - 1})`, label: true }, { t: lap?.gapAheadMs !== null && lap?.gapAheadMs !== undefined ? `+${(lap.gapAheadMs / 1000).toFixed(1)} s` : '—', c: ca, bold: true }],
         [{ t: 'Tendência', label: true }, { t: ta === null ? '—' : `${sign(ta, 2)}/v`, c: ta !== null && ta < 0 ? C.green : C.amber }],

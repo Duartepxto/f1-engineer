@@ -1,3 +1,4 @@
+import { driverState } from '../classification';
 import { Sectors } from '../components/Sectors';
 // Widgets de corrida: classificação, mostrador, mapa, estratégia, rádio, meteorologia.
 import { useMemo, useState, useEffect, useRef, useLayoutEffect } from 'react';
@@ -48,21 +49,21 @@ export function WTower({ w, h, options, hideHeader }: WidgetProps) {
       <div ref={list} className="timing-tower" data-compact={compact} style={{ overflow: 'auto', containerType: 'inline-size' }}>
         <div className="tower-row tower-labels">
           <span>P</span><span>Piloto</span><span>Box</span>
-          <span>{quali ? 'Melhor' : 'Intervalo'}</span>
+          <span>{quali ? 'Melhor' : tower[0]?.points != null ? 'Pontos' : 'Intervalo'}</span>
           {!compact && <span>{quali ? 'Dif.' : 'Líder'}</span>}
           <span>Pneu</span>
         </div>
         {!rows.length && <Empty>À espera da classificação.</Empty>}
         {rows.map(r => {
           const tyre = compound(r.compound);
-          const tag = r.pit || (['dnf', 'dsq'].includes(r.status) ? r.status.toUpperCase() : '');
+          const {code: tag, label} = driverState(r);
           return <div key={r.idx} className="tower-row" data-driver={r.idx} data-player={r.isPlayer} style={{ height: rh }}>
             <i>{r.pos}</i>
             <strong title={r.name} style={{ borderColor: r.color }}>{r.code}</strong>
-            <span title="Paragens nas boxes" style={{ color: tag && !r.isPlayer ? C.yellow : undefined }}>{tag || r.numPitStops}</span>
-            <span>{quali ? formatLap(r.bestLapMs) : r.pos === 1 ? 'LÍDER' : fmtGap(r.intervalMs)}</span>
+            <span title={label + " · Paragens: " + r.numPitStops} style={{ color: tag && !r.isPlayer ? C.yellow : undefined }}>{tag || r.numPitStops}</span>
+            <span>{quali ? formatLap(r.bestLapMs) : r.points != null ? r.points + ' pts' : r.intervalMs == null ? '—' : r.pos === 1 ? 'LÍDER' : fmtGap(r.intervalMs)}</span>
             {!compact && <span>{r.pos === 1 ? '—' : fmtGap(r.gapLeaderMs)}</span>}
-            <span title={tyre.name}><b style={{ borderColor: tyre.color }}>{tyreCodes[r.compound] ?? tyre.letter}</b>{r.tyreAge}</span>
+            {!r.compound ? <span>—</span> : <span title={tyre.name}><b style={{ borderColor: tyre.color }}>{tyreCodes[r.compound] ?? tyre.letter}</b>{r.tyreAge}</span>}
           </div>;
         })}
       </div>
@@ -199,7 +200,7 @@ export function WMap({ w, h, options, hideHeader }: WidgetProps) {
     });
   }
   const me = tower.find((r) => r.isPlayer);
-  const rivals = showRivals && me ? tower.filter((r) => r.pos === me.pos - 1 || r.pos === me.pos + 1) : [];
+  const rivals = showRivals && me ? tower.filter(r => ['run','in','out'].includes(r.status) && Math.abs(me.pos-r.pos) === 1) : [];
   const SL = 100 / MINI_COUNT;
   const segs = ((reviewing ? lap.previousMini : lap?.miniSectors) ?? []).map((m, i) => ({ m, i })).filter((s) => s.m);
   const sw = geo?.stroke ?? 10;

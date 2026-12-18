@@ -26,7 +26,9 @@ const categories = ['Ligação ao jogo', 'Sessões e perfis', 'Unidades e format
 export function SettingsPage() {
   const [search, setSearch] = useState('');
   const matching = categories.filter(name => name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const [category, setCategory] = useState(categories[0]);
+  const section = new URLSearchParams(location.hash.split('?')[1]).get('section');
+  const category = section === null ? '' : categories[Number(section)];
+  const summaries = ['UDP, frequência e origem dos dados', 'Mudança automática de perfil', 'Velocidade, temperatura e delta', 'Monitor, cores e animações', 'Bandeiras e sinais sonoros', 'Idioma, volume e voz local', 'Modelo e respostas do engenheiro', 'Gravações, importação e exportação'];
   const s = useStore((x) => x.settings);
   const link = useStore((x) => x.snap?.link);
   const save = useStore((x) => x.saveSettings);
@@ -74,13 +76,14 @@ export function SettingsPage() {
   const FLAGS: [keyof Settings['flags']['react'], string, string][] = [['yellow', 'Amarela', C.yellow], ['sc', 'Safety Car', C.yellow], ['vsc', 'VSC', C.yellow], ['red', 'Vermelha', C.red], ['blue', 'Azul', C.blue], ['rain', 'Chuva', '#9ad0ff']];
 
   return (
-    <div className="form settings-page">
+    <div className={category ? "form settings-page detail" : "form settings-page directory"}>
       <nav aria-label="Categorias das definições">
-        <h2>Definições</h2>
+        {category && <a className="back-home" href="#definicoes">← Todas as definições</a>}
         <input type="search" aria-label="Procurar categoria" placeholder="Procurar categoria…" value={search} onChange={e => setSearch(e.target.value)} />
         {!matching.length && <span role="status">Sem resultados</span>}
         {matching.map((name) => (
-          <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>
+          <button key={name} type="button" aria-pressed={category === name} onClick={() => { location.hash = 'definicoes?section=' + categories.indexOf(name); }}>{name}
+            {!category && <small>{summaries[categories.indexOf(name)]}</small>}</button>
         ))}
       </nav>
       <Section visible={category === categories[0]} title={categories[0]}>

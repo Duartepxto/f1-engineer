@@ -16,6 +16,30 @@ describe('simulador → descodificador → estado', () => {
   const snap = state.snapshot({ source: 'sim', receiving: true, hz: 30, lastPacketAgoMs: 0, wrongFormat: null, port: 20777, recording: null });
   const heavy = state.heavy();
 
+  it('separa estados, saídas de pista e paragens sem manter intervalos de abandonos', () => {
+    const copy = Object.assign(new TelemetryState(), state);
+    copy.lapData = [0,1,2,3,4,5,6,7].map((resultStatus, i) => ({
+      ...state.lapData[i], resultStatus, carPosition: i+1, pitStatus: 2, driverStatus: 3,
+    }));
+    const rows = copy.tower();
+    expect(rows.map(r => r.status)).toEqual(['out','fin','dnf','dsq','nc','ret']);
+    expect(rows[0].pit).toBe('BOX');
+    expect(rows.slice(1).every(r => !r.pit && r.intervalMs == null && r.gapLeaderMs == null)).toBe(true);
+  });
+
+  it('usa o resultado final mesmo sem pacote de voltas e limpa-o na sessão seguinte', () => {
+    const copy = new TelemetryState();
+    copy.ingest({
+      id: PacketId.FinalClassification, numCars: 1,
+      header: { sessionUID: 1n, playerCarIndex: 0, sessionTime: 50 },
+      classificationData: [{ position: 1, resultStatus: 3, numLaps: 44, points: 25,
+        numPitStops: 2, bestLapTimeInMS: 102400, penaltiesTime: 5 }],
+    } as Packet);
+    expect(copy.tower()[0]).toMatchObject({ status: 'fin', lap: 44, points: 25, numPitStops: 2, bestLapMs: 102400, penaltiesSec: 5 });
+    copy.reset();
+    expect(copy.tower()).toEqual([]);
+  });
+
   it('todos os pacotes são válidos', () => {
     expect(packets).toBeGreaterThan(10000);
     expect(bad).toBe(0);

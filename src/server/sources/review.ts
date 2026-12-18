@@ -30,7 +30,7 @@ export async function review(dir: string, file: RecordingInfo, signal?: AbortSig
     if (header && state.session && header.sessionUID.toString() !== '0' && header.sessionUID.toString() !== state.sessionUID) break;
     const id = header?.packetId;
     if (id === undefined || ![PacketId.Session, PacketId.SessionHistory, PacketId.Event, PacketId.CarTelemetry,
-      PacketId.LapData, PacketId.Motion, PacketId.Participants, PacketId.CarStatus].includes(id) || (id === PacketId.Motion && state.mapComplete)) continue;
+      PacketId.LapData, PacketId.Motion, PacketId.Participants, PacketId.FinalClassification, PacketId.CarStatus].includes(id) || (id === PacketId.Motion && state.mapComplete)) continue;
     const result = decodePacket(buf);
     if (result.ok) state.ingest(result.packet);
   }

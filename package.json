@@ -77,5 +77,8 @@
     "portable": {
       "artifactName": "F1-Engineer-Portable.exe"
     }
+  },
+  "dependencies": {
+    "lucide-react": "^1.94.0"
   }
 }

@@ -66,7 +66,8 @@ export interface CarRow {
   tyreAge: number;
   pit: 'PIT' | 'BOX' | null;
   drs: boolean;
-  status: 'run' | 'out' | 'garage' | 'dnf' | 'dsq' | 'fin';
+  status: 'run' | 'in' | 'out' | 'garage' | 'dnf' | 'dsq' | 'fin' | 'nc' | 'ret';
+  points?: number;
   lapFraction: number; // 0..1 posição na volta
   x: number;
   z: number;

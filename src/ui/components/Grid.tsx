@@ -6,7 +6,7 @@ import { WIDGETS } from '../widgets';
 
 export const COLS = 24, ROWS = 16, GAP = 12;
 
-export function useSize<T extends HTMLElement>() {
+export function useSize<T extends HTMLElement>(mounted = true) {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -15,7 +15,7 @@ export function useSize<T extends HTMLElement>() {
     const ro = new ResizeObserver(([e]) => setSize({ w: Math.floor(e.contentRect.width), h: Math.floor(e.contentRect.height) }));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [mounted]);
   return [ref, size] as const;
 }
 

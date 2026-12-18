@@ -41,6 +41,7 @@ export class TelemetryState {
   session: SessionData | null = null;
   playerIdx = 0;
   numActiveCars = 0;
+  finalRows: Extract<Packet, { id: PacketId.FinalClassification }>['classificationData'] | null = null;
   participants: ParticipantData[] = [];
   lapData: LapDataEntry[] = [];
   telemetry: CarTelemetryData[] = [];
@@ -125,6 +126,9 @@ export class TelemetryState {
         if (trackChanged) { this.mapPoints = []; this.mapComplete = false; }
         break;
       }
+      case PacketId.FinalClassification:
+        this.finalRows = p.classificationData.slice(0, p.numCars);
+        break;
       case PacketId.Participants:
         this.participants = p.participants;
         this.numActiveCars = p.numActiveCars;
@@ -399,9 +403,9 @@ export class TelemetryState {
   gapsAround(): { ahead: number | null; behind: number | null; codeAhead: string | null; codeBehind: string | null; colorAhead: string | null; colorBehind: string | null } {
     const me = this.player;
     const none = { ahead: null, behind: null, codeAhead: null, codeBehind: null, colorAhead: null, colorBehind: null };
-    if (!me || !me.carPosition) return none;
+    if (!me || !me.carPosition || me.resultStatus !== 2 || this.finalRows) return none;
     const kind = sessionKind(this.session?.sessionType ?? 0);
-    const find = (pos: number) => this.lapData.findIndex((l, i) => i < Math.max(this.numActiveCars, 1) + 2 && l.carPosition === pos && l.resultStatus >= 2);
+    const find = (pos: number) => this.lapData.findIndex((l, i) => i < Math.max(this.numActiveCars, 1) + 2 && l.carPosition === pos && l.resultStatus === 2);
     const ia = find(me.carPosition - 1);
     const ib = find(me.carPosition + 1);
     let ahead: number | null = null;
@@ -503,25 +507,31 @@ export class TelemetryState {
     const n = this.numActiveCars || this.lapData.filter((l) => l.carPosition > 0).length;
     const kind = sessionKind(this.session?.sessionType ?? 0);
     const rows: CarRow[] = [];
-    for (let i = 0; i < Math.min(22, this.lapData.length); i++) {
+    for (let i = 0; i < Math.min(22, this.finalRows?.length ?? this.lapData.length); i++) {
       const l = this.lapData[i];
       const p = this.participants[i];
-      if (!l || !l.carPosition || l.resultStatus < 2 || (i >= n && !p?.name)) continue;
+      const final = this.finalRows?.[i];
+      const result = final?.resultStatus ?? l?.resultStatus;
+      const pos = final?.position ?? l?.carPosition;
+      if (!pos || !result || result < 2 || (!final && i >= n && !p?.name)) continue;
       const tm = team(p?.teamId ?? -1);
       const st = this.status[i];
       const tel = this.telemetry[i];
       const mo = this.motion[i];
-      const status: CarRow['status'] = l.resultStatus === 4 || l.resultStatus === 7 ? 'dnf' : l.resultStatus === 5 ? 'dsq' : l.resultStatus === 3 ? 'fin' : l.driverStatus === 0 ? 'garage' : 'run';
+      const status: CarRow['status'] = result === 4 ? 'dnf' : result === 7 ? 'ret' : result === 6 ? 'nc'
+        : result === 5 ? 'dsq' : result === 3 ? 'fin' : l?.driverStatus === 0 ? 'garage'
+        : l?.driverStatus === 2 ? 'in' : l?.driverStatus === 3 ? 'out' : 'run';
+      const racing = !final && result === 2;
       rows.push({
-        idx: i, pos: l.carPosition, code: driverCode(p?.name ?? ''), name: p?.name ?? '', team: tm.name,
-        color: this.liveryColor(i), number: p?.raceNumber ?? 0, isPlayer: i === this.playerIdx, lap: l.currentLapNum,
-        gapLeaderMs: kind === 'corrida' ? msOf(l.deltaToRaceLeaderMSPart, l.deltaToRaceLeaderMinutesPart) : null,
-        intervalMs: kind === 'corrida' ? msOf(l.deltaToCarInFrontMSPart, l.deltaToCarInFrontMinutesPart) : null,
-        bestLapMs: this.bestOf(i), lastLapMs: l.lastLapTimeInMS || null,
+        idx: i, pos, points: final?.points, code: driverCode(p?.name ?? ''), name: p?.name ?? '', team: tm.name,
+        color: this.liveryColor(i), number: p?.raceNumber ?? 0, isPlayer: i === this.playerIdx, lap: final?.numLaps ?? l.currentLapNum,
+        gapLeaderMs: racing && kind === 'corrida' ? msOf(l.deltaToRaceLeaderMSPart, l.deltaToRaceLeaderMinutesPart) : null,
+        intervalMs: racing && kind === 'corrida' ? msOf(l.deltaToCarInFrontMSPart, l.deltaToCarInFrontMinutesPart) : null,
+        bestLapMs: (final?.bestLapTimeInMS ?? this.bestOf(i)) || null, lastLapMs: l?.lastLapTimeInMS || null,
         compound: st?.visualTyreCompound ?? 0, tyreAge: st?.tyresAgeLaps ?? 0,
-        pit: l.pitStatus === 1 || l.pitStatus === 2 ? 'PIT' : null, drs: tel?.drs === 1, status,
-        lapFraction: this.trackLength ? Math.max(0, Math.min(1, l.lapDistance / this.trackLength)) : 0,
-        x: mo?.worldPositionX ?? 0, z: mo?.worldPositionZ ?? 0, penaltiesSec: l.penalties, numPitStops: l.numPitStops,
+        pit: !racing ? null : l.pitStatus === 2 ? 'BOX' : l.pitStatus === 1 ? 'PIT' : null, drs: racing && tel?.drs === 1, status,
+        lapFraction: l && this.trackLength ? Math.max(0, Math.min(1, l.lapDistance / this.trackLength)) : 0,
+        x: mo?.worldPositionX ?? 0, z: mo?.worldPositionZ ?? 0, penaltiesSec: final?.penaltiesTime ?? l.penalties, numPitStops: final?.numPitStops ?? l.numPitStops,
       });
     }
     rows.sort((a, b) => a.pos - b.pos);
@@ -754,7 +764,7 @@ export class TelemetryState {
     let rejoinPos: number | null = null;
     let rejoinBehind: string | null = null;
     if (sessionKind(s.sessionType) === 'corrida') {
-      const rows = this.tower().filter((r) => r.status === 'run' || r.status === 'garage');
+      const rows = this.tower().filter((r) => ['run','in','out','garage'].includes(r.status));
       const mine = rows.find((r) => r.isPlayer);
       if (mine && mine.gapLeaderMs !== null) {
         const target = mine.gapLeaderMs + effective * 1000;

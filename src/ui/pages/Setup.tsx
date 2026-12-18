@@ -135,11 +135,15 @@ export function SetupPage() {
     setSent(true); setTimeout(() => setSent(false), 2500);
   };
 
+  const [step, setStep] = useState(0);
   const [filter, setFilter] = useState('');
   const matching = ROWS.filter(r => r.n.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
   const head = (l: string, r: string) => <div className="wh"><span>{l}</span><span>{r}</span></div>;
   return (
-    <div className="setup-page" style={{ flex: 1, display: 'flex', gap: 12, padding: 12, minHeight: 0 }}>
+    <div className="garage">
+      <div className="segments garage-tabs">{['Parâmetros','Comportamento e análise','Propostas e versões'].map((label,i) =>
+        <button key={label} aria-pressed={step === i} onClick={() => setStep(i)}>{label}</button>)}</div>
+    <div className="setup-page" data-step={step} style={{ flex: 1, display: 'flex', gap: 12, padding: 12, minHeight: 0 }}>
       <section className="w" style={{ flex: '820 1 0', minWidth: 0 }}>
         <div style={{ height: 48, flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', borderBottom: `1px solid ${C.line}` }}>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 900, letterSpacing: '.04em' }}>SETUP · {(session?.trackName ?? 'SEM SESSÃO').toUpperCase()}</h1>
@@ -206,7 +210,7 @@ export function SetupPage() {
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: C.muted }}>NAS TUAS PALAVRAS
               <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex.: a traseira escorrega na saída da curva 4 quando abro o acelerador cedo" style={{ resize: 'none', background: C.bg, border: `1px solid ${C.field}`, color: C.text, fontFamily: 'inherit', fontSize: 14, padding: '8px 10px', letterSpacing: 0 }} />
             </label>
-            <button type="button" className="btn primary" style={{ height: 40 }} onClick={submit}>{sent ? 'Enviado — resposta no rádio' : 'Enviar ao engenheiro'}</button>
+            <button type="button" className="btn primary" style={{ height: 40 }} onClick={() => { submit(); setStep(2); }}>{sent ? 'Enviado — resposta no rádio' : 'Enviar ao engenheiro'}</button>
           </div>
         </section>
         <section className="w" style={{ flex: 1, minHeight: 0 }}>
@@ -261,6 +265,6 @@ export function SetupPage() {
           </div>
         </section>
       </div>
-    </div>
+    </div></div>
   );
 }

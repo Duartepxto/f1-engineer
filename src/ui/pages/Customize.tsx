@@ -25,6 +25,7 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
   const [lay, setLay] = useState<Record<SessionKind, ProfileLayout> | null>(null);
   const [undo, setUndo] = useState<Record<SessionKind, ProfileLayout>[]>([]);
   const [sel, setSel] = useState<string | null>(null);
+  const [library, setLibrary] = useState(false);
   const [q, setQ] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
   const [ref, size] = useSize<HTMLDivElement>();
@@ -64,7 +65,7 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
     let k = 2;
     while (p.widgets.some((w) => w.id === id)) id = `${type}-${k++}`;
     p.widgets.push({ id, type, ...spot, w: large ? 6 : 4, h: large ? 4 : 3 });
-    commit(n); setSel(id);
+    commit(n); setSel(id); setLibrary(false);
   };
   const remove = (id: string) => { update((p) => { p.widgets = p.widgets.filter((w) => w.id !== id); }); setSel(null); };
 
@@ -72,7 +73,7 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
   const onDown = (e: RPointerEvent, w: WidgetPlacement, mode: 'move' | 'size') => {
     e.preventDefault(); e.stopPropagation();
     (e.target as Element).setPointerCapture(e.pointerId);
-    setSel(w.id);
+    setLibrary(false); setSel(w.id);
     drag.current = { id: w.id, mode, sx: e.clientX, sy: e.clientY, o: { ...w }, pushed: false };
   };
   const onMove = (e: RPointerEvent) => {
@@ -119,7 +120,7 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
   };
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }} className="form editor">
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }} className="form editor" data-library={library}>
       <dialog ref={preview} className="layout-preview">
         <div className="wh"><span>{PROFILE_NAMES[preset]} · Pré-visualização</span>
           <button className="btn" onClick={() => preview.current?.close()}>Voltar ao editor</button>
@@ -127,7 +128,7 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
         <Grid widgets={ws} hideHeaders={cur.hideHeaders} />
       </dialog>
       <div className="edit-tools" style={{ height: 56, flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', borderBottom: `1px solid ${C.line}`, background: C.inner }}>
-        <span className="lbl12">Perfil</span>
+        <button className="btn" aria-pressed={library} onClick={() => setLibrary(!library)}>{library ? 'Fechar biblioteca' : '+ Instrumento'}</button>
         <div style={{ display: 'flex', border: `1px solid ${C.field}` }} role="tablist">
           {(Object.keys(PROFILE_NAMES) as SessionKind[]).map((k) => {
             const on = k === preset;
@@ -137,10 +138,11 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
         <label className="ck"><input type="checkbox" checked={settings.autoProfile} onChange={(e) => save({ autoProfile: e.target.checked })} />Perfil automático</label>
         <div style={{ flex: 1 }} />
         <button type="button" className="btn" disabled={!undo.length} onClick={() => { setLay(undo[undo.length - 1]); setUndo(undo.slice(0, -1)); }}>Desfazer</button>
+        <details className="profile-actions"><summary>Mais opções</summary><div>
         <button type="button" className="btn" onClick={() => { const n = clone(lay); n[preset] = clone(DEFAULT_LAYOUTS[preset]); commit(n); setSel(null); }}>Usar painel de engenharia</button>
         <button type="button" className="btn" onClick={() => fileRef.current?.click()}>Importar</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ''; }} />
-        <button type="button" className="btn" onClick={doExport}>Exportar</button>
+        <button type="button" className="btn" onClick={doExport}>Exportar</button></div></details>
         <button type="button" className="btn" onClick={() => preview.current?.showModal()}>Pré-visualizar</button>
         <button type="button" className="btn primary" onClick={doSave}>{saved ? 'Guardado' : `Guardar${dirty ? ' •' : ''}`}</button>
       </div>
@@ -213,8 +215,8 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
         </div>
 
         <aside className="w" style={{ width: 360, flex: 'none' }}>
-          <div className="wh"><span>Instrumento selecionado</span></div>
-          {!selW ? <div className="empty">Seleciona um instrumento na grelha para ajustar o tamanho e os dados.</div> : (
+          <div className="wh"><span>Propriedades</span></div>
+          {!selW ? <div className="empty">Seleciona um instrumento na grelha para o configurar ou abre a biblioteca em + Instrumento.</div> : (
             <div className="scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16, padding: '14px 16px', minHeight: 0 }}>
               <div style={{ display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 22, fontWeight: 900 }}>{CATALOG[selW.type].name}</span><span style={{ fontSize: 13, color: C.muted }}>Dados: {CATALOG[selW.type].source}</span></div>
               <label className="fl">VARIANTE

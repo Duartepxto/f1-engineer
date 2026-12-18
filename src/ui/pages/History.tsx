@@ -1,3 +1,6 @@
+import { driverState } from '../classification';
+import { ArrowLeft, ChevronRight, Flag, Search } from 'lucide-react';
+import { recordingDate, recordingName } from './Home';
 import { useEffect, useRef, useState } from 'react';
 import { MINI_COUNT } from '../../shared/types';
 import { compound, formatLap } from '../../shared/f1';
@@ -85,7 +88,9 @@ export function HistoryPage() {
   const save = useStore(s => s.settings?.data.saveTelemetry);
   const recording = useStore(s => s.snap?.link.recording);
   const [files, setFiles] = useState<FileInfo[]>([]);
-  const [file, setFile] = useState('');
+  const file = new URLSearchParams(location.hash.split('?')[1]).get('file');
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('Todas');
   const [refresh, setRefresh] = useState(0);
   const [data, setData] = useState<Review | null>(null);
   const [view, setView] = useState('Telemetria');
@@ -103,7 +108,7 @@ export function HistoryPage() {
       if (!response.ok) throw Error();
       const list: FileInfo[] = await response.json();
       setFiles(list);
-      const selected = list.find(r => r.file === file) ?? list[0];
+      const selected = list.find(r => r.file === file);
       if (!selected) return;
       const result = await fetch('/api/review?file=' + encodeURIComponent(selected.file), { signal });
       if (!result.ok) throw Error();
@@ -121,21 +126,57 @@ export function HistoryPage() {
     document.querySelector('.review-list [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   }, [row]);
   const current = files.find(r => r.file === file) ?? files[0];
+  if (!file) {
+    const matches = files.filter(item => {
+      const title = recordingName(item).toLowerCase();
+      return title.includes(query.toLowerCase().trim()) && (kind === 'Todas' || title.includes(kind.toLowerCase()));
+    });
+    return <div className="library">
+      <div className="library-tools">
+        <label><Search size={18}/><input aria-label="Pesquisar sessões" type="search" placeholder="Pesquisar pista ou sessão" value={query} onChange={e => setQuery(e.target.value)}/></label>
+        <div className="segments">{['Todas','Corrida','Qualificação','Treino','Contrarrelógio'].map(k =>
+          <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}</div>
+      </div>
+      <div className="library-summary">{files.length} sessões · {save ? 'Gravação automática ativa' : 'Gravação desligada'}</div>
+      <div className="library-list">
+        {matches.map(item => <a key={item.file} href={'#historico?file='+encodeURIComponent(item.file)}>
+          <Flag size={19}/><strong>{recordingName(item)}</strong><span>{recordingDate(item)}</span>
+          <span>{(item.bytes/1e6).toFixed(1)} MB</span><ChevronRight size={18}/>
+        </a>)}
+        {!matches.length && <div className="empty">{loading ? 'A carregar…' : error || (files.length ? 'Sem resultados para estes filtros.' : 'Ainda não há sessões gravadas.')}</div>}
+      </div>
+    </div>;
+  }
+  const latest = view === 'Resultado' || !row;
+  const field = (latest ? data?.field : data?.standings[num] ?? data?.field) ?? [];
+  const final = field.some(car => car.points != null);
+  const table = data && <section className="w">
+        <div className="wh"><span>{final ? 'Classificação final' : !latest && data.standings[num] ? `Ao concluir a volta ${num}` : 'Último registo da sessão'}</span><span>{data.session?.trackName}</span></div>
+        <div className="field-table">
+          <table aria-label="Classificação da sessão">
+            <thead><tr>{['P','Piloto','Estado','Volta','Líder','Última','Melhor','Boxes','Pen.','Pts'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+            <tbody>{(field).map(car => <tr key={car.idx} data-player={car.isPlayer}>
+              <td>{car.pos}</td><td><strong style={{ borderColor: car.color }}>{car.name || car.code}</strong></td>
+              <td title={driverState(car).label}>{driverState(car).code || "Em pista"}</td><td>{car.lap}</td><td>{car.pos === 1 || car.gapLeaderMs == null ? '—' : '+' + (car.gapLeaderMs / 1000).toFixed(3)}</td>
+              <td>{formatLap(car.lastLapMs)}</td><td>{formatLap(car.bestLapMs)}</td>
+              <td>{car.numPitStops}</td><td>{car.penaltiesSec ? car.penaltiesSec + ' s' : '—'}</td><td>{car.points ?? '—'}</td>
+            </tr>)}</tbody>
+          </table>
+          {!(field).length && <div className="empty">Sem classificação nesta gravação.</div>}
+        </div>
+      </section>;
   return <div className="history-page">
     <div className="history-toolbar">
-      <label htmlFor="recording">Sessão</label>
-      <select id="recording" value={current?.file ?? ''} onChange={e => setFile(e.target.value)}>
-        {!files.length && <option>Sem sessões</option>}
-        {files.map((r,i) => <option key={r.file} value={r.file}>{i === 0 ? 'Mais recente · ' : ''}{r.name.replace('Contrarrel_gio','Contrarrelógio').replace('Qualifica_o','Qualificação')} · {(r.bytes / 1e6).toFixed(0)} MB</option>)}
-      </select>
+      <a href="#historico" className="back-home"><ArrowLeft size={17}/>Sessões</a>
+      <strong>{current && recordingName(current)}</strong>
       <div className="review-tabs">
-        {['Telemetria','Minissetores','Classificação'].map(name =>
+        {['Telemetria','Minissetores','Classificação','Resultado'].map(name =>
           <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</button>)}
       </div>
       <button onClick={() => setRefresh(x => x+1)}>Atualizar</button>
       <span>{!save ? 'Gravação desligada' : recording ? 'Gravação aberta' : 'Gravação automática ativa'}</span>
     </div>
-    {row && data ? <div className="review-grid">
+    {latest && data && (row || field.length) ? table : row && data ? <div className="review-grid">
       <section className="w">
         <div className="wh"><span>VOLTAS</span><span>{data.laps.length} REGISTOS</span></div>
         <div className="review-list">
@@ -146,21 +187,7 @@ export function HistoryPage() {
           </button>)}
         </div>
       </section>
-      {view === 'Minissetores' ? <MiniAnalysis data={data} row={row} select={setNum} /> : view === 'Classificação' ? <section className="w">
-        <div className="wh"><span>{data.standings[num] ? `Ao concluir a volta ${num}` : 'Último registo da sessão'}</span><span>{data.session?.trackName}</span></div>
-        <div className="field-table">
-          <table aria-label="Classificação na volta selecionada">
-            <thead><tr>{['P','Piloto','Volta','Líder','Última','Melhor','Boxes','Pen.'].map(label => <th key={label}>{label}</th>)}</tr></thead>
-            <tbody>{(data.standings[num] ?? data.field).map(car => <tr key={car.idx} data-player={car.isPlayer}>
-              <td>{car.pos}</td><td><strong style={{ borderColor: car.color }}>{car.name || car.code}</strong></td>
-              <td>{car.lap}</td><td>{car.pos === 1 || car.gapLeaderMs == null ? '—' : '+' + (car.gapLeaderMs / 1000).toFixed(3)}</td>
-              <td>{formatLap(car.lastLapMs)}</td><td>{formatLap(car.bestLapMs)}</td>
-              <td>{car.numPitStops}{car.pit && ' · PIT'}</td><td>{car.penaltiesSec ? car.penaltiesSec + ' s' : '—'}</td>
-            </tr>)}</tbody>
-          </table>
-          {!(data.standings[num] ?? data.field).length && <div className="empty">Sem classificação nesta gravação.</div>}
-        </div>
-      </section> : <LapDetail data={data} row={row} best={best} />}
+      {view === 'Minissetores' ? <MiniAnalysis data={data} row={row} select={setNum} /> : view === 'Classificação' ? table : <LapDetail data={data} row={row} best={best} />}
     </div> : <div className="empty" role="status">{loading ? 'A reconstruir voltas e telemetria…' : error || (files.length ? 'Esta gravação não tem voltas com telemetria. Escolhe outra sessão na lista acima.' : save ? 'As sessões aparecem aqui quando o jogo enviar telemetria.' : 'Ativa a gravação de telemetria nas Definições.')}</div>}
   </div>;
 }
