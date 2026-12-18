@@ -5,7 +5,7 @@ import { CATALOG, CATEGORIES, PROFILE_NAMES, PROFILE_SESSIONS, DEFAULT_LAYOUTS }
 import type { ProfileLayout, WidgetPlacement, WidgetType } from '../../shared/types';
 import type { SessionKind } from '../../shared/f1';
 import { C, mono } from '../components/common';
-import { COLS, ROWS, useSize } from '../components/Grid';
+import { COLS, ROWS, useSize, Grid } from '../components/Grid';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const overlaps = (a: WidgetPlacement, b: WidgetPlacement) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -29,6 +29,8 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
   const [saved, setSaved] = useState<string | null>(null);
   const [ref, size] = useSize<HTMLDivElement>();
   const drag = useRef<{ id: string; mode: 'move' | 'size'; sx: number; sy: number; o: WidgetPlacement; pushed: boolean } | null>(null);
+  const preview = useRef<HTMLDialogElement>(null);
+  const [notice, setNotice] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (settings && !lay) setLay(clone(settings.layouts)); }, [settings, lay]);
@@ -51,10 +53,17 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
   const add = (type: WidgetType) => {
     const n = clone(lay);
     const p = n[preset];
-    const spot = freeSpot(p.widgets, 6, 4) ?? freeSpot(p.widgets, 4, 3) ?? { x: 0, y: 0 };
-    let id: string = type; let k = 2;
+    const large = freeSpot(p.widgets, 6, 4);
+    const spot = large ?? freeSpot(p.widgets, 4, 3);
+    if (!spot) {
+      setNotice('Painel cheio. Seleciona um instrumento para o substituir ou reduz o tamanho de outro.');
+      return;
+    }
+    setNotice('');
+    let id: string = type;
+    let k = 2;
     while (p.widgets.some((w) => w.id === id)) id = `${type}-${k++}`;
-    p.widgets.push({ id, type, x: spot.x, y: spot.y, w: spot.x + 6 <= COLS ? 6 : 4, h: spot.y + 4 <= ROWS ? 4 : 3 });
+    p.widgets.push({ id, type, ...spot, w: large ? 6 : 4, h: large ? 4 : 3 });
     commit(n); setSel(id);
   };
   const remove = (id: string) => { update((p) => { p.widgets = p.widgets.filter((w) => w.id !== id); }); setSel(null); };
@@ -110,41 +119,52 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
   };
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }} className="form">
-      <div style={{ height: 56, flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', borderBottom: `1px solid ${C.line}`, background: C.inner }}>
-        <span className="lbl12">A EDITAR</span>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }} className="form editor">
+      <dialog ref={preview} className="layout-preview">
+        <div className="wh"><span>{PROFILE_NAMES[preset]} · Pré-visualização</span>
+          <button className="btn" onClick={() => preview.current?.close()}>Voltar ao editor</button>
+        </div>
+        <Grid widgets={ws} hideHeaders={cur.hideHeaders} />
+      </dialog>
+      <div className="edit-tools" style={{ height: 56, flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', borderBottom: `1px solid ${C.line}`, background: C.inner }}>
+        <span className="lbl12">Perfil</span>
         <div style={{ display: 'flex', border: `1px solid ${C.field}` }} role="tablist">
           {(Object.keys(PROFILE_NAMES) as SessionKind[]).map((k) => {
             const on = k === preset;
             return <button key={k} type="button" role="tab" aria-selected={on} onClick={() => { setPreset(k); setSel(null); }} style={{ height: 36, padding: '0 16px', border: 0, fontSize: 14, fontWeight: 700, background: on ? C.text : 'transparent', color: on ? C.bg : C.text }}>{PROFILE_NAMES[k]}</button>;
           })}
         </div>
-        <label className="ck"><input type="checkbox" checked={settings.autoProfile} onChange={(e) => save({ autoProfile: e.target.checked })} />Mudar automaticamente com o tipo de sessão</label>
+        <label className="ck"><input type="checkbox" checked={settings.autoProfile} onChange={(e) => save({ autoProfile: e.target.checked })} />Perfil automático</label>
         <div style={{ flex: 1 }} />
         <button type="button" className="btn" disabled={!undo.length} onClick={() => { setLay(undo[undo.length - 1]); setUndo(undo.slice(0, -1)); }}>Desfazer</button>
-        <button type="button" className="btn" onClick={() => { const n = clone(lay); n[preset] = clone(DEFAULT_LAYOUTS[preset]); commit(n); setSel(null); }}>Repor predefinição</button>
+        <button type="button" className="btn" onClick={() => { const n = clone(lay); n[preset] = clone(DEFAULT_LAYOUTS[preset]); commit(n); setSel(null); }}>Usar painel de engenharia</button>
         <button type="button" className="btn" onClick={() => fileRef.current?.click()}>Importar</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ''; }} />
         <button type="button" className="btn" onClick={doExport}>Exportar</button>
-        <button type="button" className="btn primary" onClick={doSave}>{saved ? 'Guardado' : `Guardar perfil ${PROFILE_NAMES[preset]}${dirty ? ' •' : ''}`}</button>
+        <button type="button" className="btn" onClick={() => preview.current?.showModal()}>Pré-visualizar</button>
+        <button type="button" className="btn primary" onClick={doSave}>{saved ? 'Guardado' : `Guardar${dirty ? ' •' : ''}`}</button>
       </div>
 
       <div style={{ flex: 1, display: 'flex', gap: 12, padding: 12, minHeight: 0 }}>
         <aside className="w" style={{ width: 340, flex: 'none' }}>
-          <div className="wh"><span>BIBLIOTECA DE WIDGETS</span><span>{ws.length} / {Object.keys(CATALOG).length} NO PAINEL</span></div>
-          <div style={{ padding: '10px 12px 4px' }}><input type="search" aria-label="Procurar widget" placeholder="Procurar widget…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+          <div className="wh"><span>Instrumentos</span><span>{ws.length} / {Object.keys(CATALOG).length} NO PAINEL</span></div>
+          <div style={{ padding: '10px 12px 4px' }}><input type="search" aria-label="Procurar instrumento" placeholder="Procurar por nome…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <div className="scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '0 12px 10px', minHeight: 0 }}>
+            {notice && <p role="status">{notice}</p>}
+            {ql && !Object.values(CATALOG).some((item) => item.name.toLowerCase().includes(ql)) && (
+              <div className="empty">Nenhum instrumento encontrado.</div>
+            )}
             {CATEGORIES.map(([cat, types]) => {
               const list = types.filter((t) => !ql || CATALOG[t].name.toLowerCase().includes(ql));
               if (!list.length) return null;
               return (
                 <div key={cat}>
-                  <div style={{ height: 28, display: 'flex', alignItems: 'flex-end', paddingBottom: 3, fontSize: 11, fontWeight: 700, letterSpacing: '.14em', color: C.red }}>{cat}</div>
+                  <div style={{ height: 28, display: 'flex', alignItems: 'flex-end', paddingBottom: 3, fontSize: 11, fontWeight: 700, letterSpacing: '.14em', color: C.muted }}>{cat}</div>
                   {list.map((t) => (
                     <div key={t} style={{ height: 36, display: 'flex', alignItems: 'center', gap: 8, borderBottom: `1px solid ${C.line2}` }}>
                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{CATALOG[t].name}</span>
-                      {onPanel.has(t) && <span style={{ fontSize: 12, fontWeight: 700, color: C.green }}>no painel</span>}
-                      <button type="button" onClick={() => add(t)} style={{ height: 28, padding: '0 10px', background: 'transparent', border: `1px solid ${C.field}`, color: C.text, fontSize: 12, fontWeight: 700 }}>+ Adicionar</button>
+                      {onPanel.has(t) && <span style={{ fontSize: 12, fontWeight: 700, color: C.green }}>✓</span>}
+                      <button type="button" aria-label={`Adicionar ${CATALOG[t].name}`} onClick={() => add(t)} style={{ height: 28, padding: '0 10px', background: 'transparent', border: `1px solid ${C.field}`, color: C.text, fontSize: 12, fontWeight: 700 }}>+ Adicionar</button>
                     </div>
                   ))}
                 </div>
@@ -181,17 +201,10 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
             </div>
           </section>
           <section className="w" style={{ flex: 'none' }}>
-            <div className="wh"><span>COMPORTAMENTO DO PERFIL {PROFILE_NAMES[preset].toUpperCase()}</span></div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 24, padding: '14px 16px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>Abre automaticamente nestas sessões</span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {PROFILE_SESSIONS[preset].map((s) => <span key={s} style={{ height: 30, display: 'flex', alignItems: 'center', padding: '0 12px', fontSize: 13, fontWeight: 600, border: `1px solid ${C.text}` }}>{s}</span>)}
-                </div>
-                <span style={{ fontSize: 13, color: C.muted, lineHeight: 1.4 }}>Cada perfil guarda o seu próprio layout. As regras mudam entre sessões, por isso a estratégia só aparece em corrida e o relógio grande em treinos e qualificação.</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {([['themeOnFlags', 'O tema muda com as bandeiras'], ['showFlagBar', 'Mostrar a barra de bandeiras'], ['voice', 'Engenheiro fala por voz neste perfil'], ['hideHeaders', 'Esconder cabeçalhos dos widgets']] as const).map(([k, l]) => (
+            <div className="wh"><span>{PROFILE_NAMES[preset]}</span><span>{PROFILE_SESSIONS[preset].join(' · ')}</span></div>
+            <div style={{ padding: 12 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                {([['themeOnFlags', 'O tema muda com as bandeiras'], ['showFlagBar', 'Mostrar a barra de bandeiras'], ['voice', 'Engenheiro fala por voz neste perfil'], ['hideHeaders', 'Ocultar títulos dos instrumentos']] as const).map(([k, l]) => (
                   <label key={k} className="ck"><input type="checkbox" checked={cur[k]} onChange={(e) => update((p) => { p[k] = e.target.checked; })} />{l}</label>
                 ))}
               </div>
@@ -200,8 +213,8 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
         </div>
 
         <aside className="w" style={{ width: 360, flex: 'none' }}>
-          <div className="wh"><span>WIDGET SELECIONADO</span></div>
-          {!selW ? <div className="empty">Clica num widget da grelha para o editar.</div> : (
+          <div className="wh"><span>Instrumento selecionado</span></div>
+          {!selW ? <div className="empty">Seleciona um instrumento na grelha para ajustar o tamanho e os dados.</div> : (
             <div className="scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16, padding: '14px 16px', minHeight: 0 }}>
               <div style={{ display: 'flex', flexDirection: 'column' }}><span style={{ fontSize: 22, fontWeight: 900 }}>{CATALOG[selW.type].name}</span><span style={{ fontSize: 13, color: C.muted }}>Dados: {CATALOG[selW.type].source}</span></div>
               <label className="fl">VARIANTE
@@ -209,12 +222,32 @@ export function CustomizePage({ initial }: { initial: SessionKind }) {
                   {CATALOG[selW.type].variants.map((v) => <option key={v}>{v}</option>)}
                 </select>
               </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <span className="fl">DADOS A MOSTRAR</span>
-                {CATALOG[selW.type].data.map((d) => (
-                  <label key={d} className="ck"><input type="checkbox" checked={selW.options?.[d] !== false} onChange={(e) => patchW(selW.id, { options: { ...selW.options, [d]: e.target.checked } })} />{d}</label>
-                ))}
-              </div>
+              <label className="fl">Substituir instrumento
+                <select value={selW.type} onChange={e => {
+                  patchW(selW.id, { type: e.target.value as WidgetType, options: {} });
+                  setNotice('');
+                }}>
+                  {CATEGORIES.map(([name, types]) => <optgroup key={name} label={name}>
+                    {types.map(type => <option key={type} value={type}>{CATALOG[type].name}</option>)}
+                  </optgroup>)}
+                </select>
+              </label>
+              <label className="fl">Trocar de lugar com
+                <select value="" onChange={e => {
+                  const target = ws.find(w => w.id === e.target.value);
+                  if (!target) return;
+                  update(profile => {
+                    const a = profile.widgets.find(w => w.id === selW.id)!;
+                    const b = profile.widgets.find(w => w.id === target.id)!;
+                    for (const key of ['x','y','w','h'] as const) [a[key], b[key]] = [b[key], a[key]];
+                  });
+                }}>
+                  <option value="">Escolher instrumento…</option>
+                  {ws.filter(w => w !== selW).map(w => <option key={w.id} value={w.id}>{CATALOG[w.type].name}</option>)}
+                </select>
+              </label>
+              {selW.type === 'map' && <label className="ck"><input type="checkbox" checked={selW.options?.Rivais !== false}
+                onChange={e => patchW(selW.id, { options: { ...selW.options, Rivais: e.target.checked } })} />Mostrar rivais</label>}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <span className="fl">POSIÇÃO E TAMANHO (CÉLULAS)</span>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 6 }}>

@@ -1,10 +1,12 @@
+import { Sectors } from '../components/Sectors';
 // Widgets de corrida: classificação, mostrador, mapa, estratégia, rádio, meteorologia.
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useStore, useUnits, EMPTY } from '../store';
 import { compound, formatLap, WEATHER, ERS_MODE, FUEL_MIX } from '../../shared/f1';
 import { Panel, Empty, C, mono, type WidgetProps } from '../components/common';
-import type { TrackMap } from '../../shared/types';
+import { MINI_COUNT, type LapState, type TrackMap } from '../../shared/types';
 
+const tyreCodes: Record<number, string> = { 16: 'S', 17: 'M', 18: 'H', 8: 'W' };
 const fmtGap = (ms: number | null) => (ms === null ? '—' : `+${(ms / 1000).toFixed(3)}`);
 
 // ---------- Classificação ----------
@@ -13,43 +15,57 @@ export function WTower({ w, h, options, hideHeader }: WidgetProps) {
   const lap = useStore((s) => s.snap?.lap);
   const session = useStore((s) => s.snap?.session);
   const quali = session?.kind !== 'corrida';
-  const compact = w < 390;
+  const compact = w < 410;
   let rows = tower;
   if (options?.variante === 'Só à minha volta (±3)') {
     const me = tower.findIndex((r) => r.isPlayer);
     rows = tower.slice(Math.max(0, me - 3), me + 4);
   }
-  const rh = rows.length ? Math.max(22, Math.floor((h - (hideHeader ? 0 : 30) - 28) / Math.max(rows.length, 10))) : 30;
+  const phase = ['SESSÃO','P1','P2','P3','P','Q1','Q2','Q3','QUALIFYING','QUALIFYING',
+    'SQ1','SQ2','SQ3','SQ','SQ','RACE','RACE','RACE','TIME TRIAL'][session?.type ?? 0];
+  const order = rows.map(r => r.idx).join(',');
+  const list = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<string, number>());
+  const animate = useStore(s => s.settings?.appearance.animations);
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    list.current?.querySelectorAll<HTMLElement>('[data-driver]').forEach((el, index) => {
+      const id = el.dataset.driver!;
+      next.set(id, index);
+      const old = positions.current.get(id);
+      if (old === undefined || old === index || !animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      el.getAnimations().forEach(a => a.cancel());
+      el.animate([
+        { transform: `translateY(${(old - index) * el.offsetHeight}px)`, backgroundColor: old > index ? '#156843' : '#872f3d' },
+        { transform: 'translateY(0)' },
+      ], { duration: 420, easing: 'cubic-bezier(.2,.7,.25,1)' });
+    });
+    positions.current = next;
+  }, [order, animate]);
+  const rh = rows.length ? Math.max(22, Math.floor((h - (hideHeader ? 0 : 48) - 28) / Math.max(rows.length, 10))) : 30;
   return (
-    <Panel w={w} h={h} title="CLASSIFICAÇÃO" right={session?.totalLaps && !quali ? `VOLTA ${lap?.num ?? 0} / ${session.totalLaps}` : session?.name?.toUpperCase()} hideHeader={hideHeader}>
-      <div style={{ height: 26, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 10px', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', color: C.muted }}>
-        <span style={{ width: 30, textAlign: 'right' }}>P</span><span style={{ flex: 1, paddingLeft: 24 }}>PILOTO</span>
-        <span style={{ width: 78, textAlign: 'right' }}>{quali ? 'MELHOR' : 'INTERV.'}</span>
-        {!compact && <span style={{ width: 82, textAlign: 'right' }}>{quali ? 'GAP' : 'LÍDER'}</span>}
-        <span style={{ width: 56, textAlign: 'right' }}>PNEU</span>
+    <Panel w={w} h={h} label="Classificação" title={<span className="tower-brand"><img src="./brand/f1e-mark.svg" alt="F1 Engineer" />{phase}</span>} right={session?.totalLaps && !quali ? `LAP ${lap?.num ?? 0} / ${session.totalLaps}` : session?.trackShort} hideHeader={hideHeader}>
+      <div ref={list} className="timing-tower" data-compact={compact} style={{ overflow: 'auto', containerType: 'inline-size' }}>
+        <div className="tower-row tower-labels">
+          <span>P</span><span>Piloto</span><span>Box</span>
+          <span>{quali ? 'Melhor' : 'Intervalo'}</span>
+          {!compact && <span>{quali ? 'Dif.' : 'Líder'}</span>}
+          <span>Pneu</span>
+        </div>
+        {!rows.length && <Empty>À espera da classificação.</Empty>}
+        {rows.map(r => {
+          const tyre = compound(r.compound);
+          const tag = r.pit || (['dnf', 'dsq'].includes(r.status) ? r.status.toUpperCase() : '');
+          return <div key={r.idx} className="tower-row" data-driver={r.idx} data-player={r.isPlayer} style={{ height: rh }}>
+            <i>{r.pos}</i>
+            <strong title={r.name} style={{ borderColor: r.color }}>{r.code}</strong>
+            <span title="Paragens nas boxes" style={{ color: tag && !r.isPlayer ? C.yellow : undefined }}>{tag || r.numPitStops}</span>
+            <span>{quali ? formatLap(r.bestLapMs) : r.pos === 1 ? 'LÍDER' : fmtGap(r.intervalMs)}</span>
+            {!compact && <span>{r.pos === 1 ? '—' : fmtGap(r.gapLeaderMs)}</span>}
+            <span title={tyre.name}><b style={{ borderColor: tyre.color }}>{tyreCodes[r.compound] ?? tyre.letter}</b>{r.tyreAge}</span>
+          </div>;
+        })}
       </div>
-      {rows.length === 0 && <Empty>À espera da classificação.</Empty>}
-      {rows.map((r, i) => {
-        const tag = r.pit ? r.pit : r.status === 'dnf' ? 'DNF' : r.status === 'out' ? 'OUT' : r.drs ? 'DRS' : '';
-        const tagC = r.pit || r.status === 'out' ? C.amber : r.status === 'dnf' ? C.bad : C.green;
-        const c = compound(r.compound);
-        return (
-          <div key={r.idx} style={{
-            height: rh, flex: 'none', display: 'flex', alignItems: 'center', padding: '0 10px', borderTop: `1px solid ${C.line2}`,
-            ...(r.isPlayer ? { background: '#34344a', boxShadow: `inset 3px 0 0 ${C.red}` } : {}),
-          }}>
-            <span style={{ width: 30, textAlign: 'right', ...mono, fontSize: 15, fontWeight: 700 }}>{r.pos}</span>
-            <span style={{ width: 4, height: Math.min(22, rh - 6), background: r.color, margin: '0 10px' }} />
-            <span style={{ flex: 1, minWidth: 44, fontSize: 18, fontWeight: 700, letterSpacing: '.04em', overflow: 'hidden' }} title={r.name}>{r.code}</span>
-            <span style={{ width: compact ? 32 : 40, fontSize: 11, fontWeight: 700, letterSpacing: '.06em', color: tagC }}>{tag}</span>
-            <span style={{ width: 78, textAlign: 'right', ...mono, fontSize: 14 }}>{quali ? formatLap(r.bestLapMs) : i === 0 && r.pos === 1 ? 'LÍDER' : fmtGap(r.intervalMs)}</span>
-            {!compact && <span style={{ width: 82, textAlign: 'right', ...mono, fontSize: 14, color: C.muted }}>{r.pos === 1 ? '—' : fmtGap(r.gapLeaderMs)}</span>}
-            <span style={{ width: 56, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, ...mono, fontSize: 13, color: C.muted }}>
-              <i title={c.name} style={{ width: 16, height: 16, borderRadius: '50%', border: `3px solid ${c.color}`, display: 'inline-block' }} />{r.tyreAge}
-            </span>
-          </div>
-        );
-      })}
     </Panel>
   );
 }
@@ -65,7 +81,6 @@ export function WDash({ w, h, options, hideHeader }: WidgetProps) {
   const brk = Math.round(car.brake * 100);
   const gear = car.gear === 0 ? 'N' : car.gear < 0 ? 'R' : String(car.gear);
   let cells = [
-    { l: 'DRS', v: car.drs ? 'ABERTO' : car.drsAllowed ? 'DISPONÍVEL' : 'FECHADO', c: car.drs || car.drsAllowed ? C.green : C.muted },
     { l: 'MODO ERS', v: (ERS_MODE[car.ersMode] ?? '—').toUpperCase(), c: C.text },
     { l: 'BIAS', v: `${car.brakeBias}%`, c: C.text },
     { l: 'MISTURA', v: (FUEL_MIX[car.fuelMix] ?? '—').toUpperCase(), c: C.text },
@@ -97,11 +112,14 @@ export function WDash({ w, h, options, hideHeader }: WidgetProps) {
         </div>
         <div style={{ width: 10, height: '62%', background: C.line, display: 'flex', alignItems: 'flex-end' }} aria-hidden="true"><div style={{ width: 10, height: `${brk}%`, background: C.red }} /></div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cells.length},minmax(0,1fr))`, borderTop: `1px solid ${C.line}` }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cells.length + 1},minmax(0,1fr))`, borderTop: `1px solid ${C.line}` }}>
+        <div className="drs-cell">
+          <span data-active={car.drs} role="img" aria-label={car.drs ? 'DRS ativo' : 'DRS inativo'}>DRS</span>
+        </div>
         {cells.map((c) => (
           <div key={c.l} style={{ padding: '8px 12px', borderRight: `1px solid ${C.line}`, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span className="lbl">{c.l}</span>
-            <span style={{ ...mono, fontSize: 17, fontWeight: 500, color: c.c, whiteSpace: 'nowrap', overflow: 'hidden' }}>{c.v}</span>
+            <span style={{ ...mono, fontSize: Math.min(17, Math.max(11, (w / (cells.length + 1) - 26) / (0.61 * c.v.length))), fontWeight: 500, color: c.c, overflowWrap: 'anywhere' }}>{c.v}</span>
           </div>
         ))}
       </div>
@@ -111,7 +129,7 @@ export function WDash({ w, h, options, hideHeader }: WidgetProps) {
 
 // ---------- Mapa ----------
 interface Geo { d: string; at(f: number): [number, number]; vb: string; stroke: number }
-function useGeo(map: TrackMap | null): Geo | null {
+export function useGeo(map: TrackMap | null): Geo | null {
   return useMemo(() => {
     if (!map || map.points.length < 10) return null;
     const pts = map.points;
@@ -128,10 +146,20 @@ function useGeo(map: TrackMap | null): Geo | null {
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     };
     return { d, at, vb, stroke: span / 60 };
-  }, [map?.points.length, map?.complete, map?.trackId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [map]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const MS_COLOR = { purple: C.purple, green: C.green, yellow: C.yellow, current: C.text } as const;
+export const MS_COLOR = { invalid: C.bad, baseline: C.blue, purple: C.purple, green: C.green, yellow: C.yellow, current: C.line } as const;
+const miniLabels = { invalid: 'Inválida ou boxes', baseline: 'Primeiro registo', purple: 'Melhor da sessão', green: 'Melhor pessoal', yellow: 'Mais lento', current: 'Em curso' };
+export function MiniStrip({ values }: { values?: LapState['miniSectors'] }) {
+  return <div className="mini-strip" aria-label="Minissetores por distância">
+    {Array.from({ length: MINI_COUNT }, (_, i) => {
+      const m = values?.[i];
+      const label = `M${i + 1} · ${m ? miniLabels[m] : 'Sem dados'}`;
+      return <i key={i} title={label} aria-label={label} role="img" style={{ background: m ? MS_COLOR[m] : C.line }} />;
+    })}
+  </div>;
+}
 
 export function WMap({ w, h, options, hideHeader }: WidgetProps) {
   const map = useStore((s) => s.heavy?.map ?? null);
@@ -139,7 +167,11 @@ export function WMap({ w, h, options, hideHeader }: WidgetProps) {
   const lap = useStore((s) => s.snap?.lap);
   const tower = useStore((s) => s.snap?.tower ?? EMPTY);
   const geo = useGeo(map);
+  const [previous, setPrevious] = useState(false);
+  const records = useStore(s => s.snap?.laps);
+  const prior = records?.find(r => r.n === lap?.previousLap);
   const variant = (options?.variante as string) ?? 'Mini-setores';
+  const reviewing = variant === 'Mini-setores' && previous && !!lap?.previousLap;
   const showRivals = options?.Rivais !== false;
   const title = variant === 'Setores' ? 'MAPA · SETORES' : variant === 'Só traçado' ? 'MAPA' : 'MAPA · MINI-SETORES';
   const right = session ? `${session.trackShort.toUpperCase()} · ${(session.trackLength / 1000).toFixed(3)} KM` : '';
@@ -158,16 +190,32 @@ export function WMap({ w, h, options, hideHeader }: WidgetProps) {
     }
     return { l: `SETOR ${i + 1}`, v: '—', c: C.line };
   });
+  if (reviewing) {
+    [prior?.s1, prior?.s2, prior?.s3].forEach((time, i) => {
+      const best = lap.bestSectors[i];
+      const overall = lap.sessionBestSectors[i];
+      secs[i].v = time ? (time / 1000).toFixed(3) : '—';
+      secs[i].c = !time ? C.line : !prior?.valid ? C.bad : overall && time <= overall ? C.purple : best && time <= best ? C.green : C.yellow;
+    });
+  }
   const me = tower.find((r) => r.isPlayer);
   const rivals = showRivals && me ? tower.filter((r) => r.pos === me.pos - 1 || r.pos === me.pos + 1) : [];
-  const N = 24, SL = 100 / N;
-  const segs = (lap?.miniSectors ?? []).map((m, i) => ({ m, i })).filter((s) => s.m);
+  const SL = 100 / MINI_COUNT;
+  const segs = ((reviewing ? lap.previousMini : lap?.miniSectors) ?? []).map((m, i) => ({ m, i })).filter((s) => s.m);
   const sw = geo?.stroke ?? 10;
   return (
     <Panel w={w} h={h} title={title} right={right} hideHeader={hideHeader} label="Mapa da pista">
+      {variant === 'Mini-setores' && <div className="map-switch">
+        <button aria-pressed={!reviewing} onClick={() => setPrevious(false)}>
+          V{lap?.num ?? '—'} · Atual <MiniStrip values={lap?.miniSectors} />
+        </button>
+        <button disabled={!lap?.previousLap} aria-pressed={reviewing} onClick={() => setPrevious(true)}>
+          V{lap?.previousLap || '—'} · Anterior <MiniStrip values={lap?.previousMini} />
+        </button>
+      </div>}
       <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
         {!geo ? <Empty>O traçado é desenhado a partir da posição do carro durante a primeira volta.</Empty> : (
-          <svg viewBox={geo.vb} style={{ position: 'absolute', inset: '8px 8px 0 8px', width: 'calc(100% - 16px)', height: 'calc(100% - 8px)' }} role="img" aria-label="Traçado com os mini-setores da volta atual e a posição dos carros">
+          <svg viewBox={geo.vb} style={{ position: 'absolute', inset: '8px 8px 0 8px', width: 'calc(100% - 16px)', height: 'calc(100% - 8px)' }} role="img" aria-label={reviewing ? 'Traçado da volta anterior' : 'Traçado da volta atual e posição dos carros'}>
             <path d={geo.d} fill="none" stroke="#3a3a4e" strokeWidth={sw * 1.6} strokeLinejoin="round" />
             {(session?.yellowZones ?? []).map((z, i) => (
               <path key={i} d={geo.d} pathLength={100} fill="none" stroke={C.yellow} strokeOpacity={0.35} strokeWidth={sw * 3} strokeLinejoin="round" strokeDasharray={`${((z.end - z.start) * 100).toFixed(2)} 100`} strokeDashoffset={(-z.start * 100).toFixed(2)} />
@@ -176,7 +224,7 @@ export function WMap({ w, h, options, hideHeader }: WidgetProps) {
               const len = m === 'current' ? Math.max(0, frac * 100 - i * SL) : SL;
               return <path key={i} d={geo.d} pathLength={100} fill="none" stroke={MS_COLOR[m!]} strokeWidth={sw * 0.8} strokeDasharray={`${len.toFixed(3)} ${(100 - len).toFixed(3)}`} strokeDashoffset={(-i * SL).toFixed(3)} />;
             })}
-            {variant === 'Setores' && secs.map((s, i) => s.c !== C.line && (
+            {variant === 'Setores' && secs.map((s, i) => s.c !== C.line && s.c !== C.text && (
               <path key={i} d={geo.d} pathLength={100} fill="none" stroke={s.c} strokeWidth={sw * 0.8}
                 strokeDasharray={`${(((lap?.sector ?? 1) - 1 === i ? frac - B[i] : B[i + 1] - B[i]) * 100).toFixed(3)} 100`} strokeDashoffset={(-B[i] * 100).toFixed(3)} />
             ))}
@@ -189,27 +237,23 @@ export function WMap({ w, h, options, hideHeader }: WidgetProps) {
                 </g>
               );
             })}
-            {rivals.map((r) => {
+            {!reviewing && rivals.map((r) => {
               const q = geo.at(r.lapFraction);
               return (
                 <g key={r.idx}>
                   <circle cx={q[0]} cy={q[1]} r={sw * 0.9} fill={r.color} stroke={C.bg} strokeWidth={sw * 0.3} />
-                  <text x={q[0] + sw * 1.4} y={q[1] + sw * 2.6} fill={C.text} fontSize={sw * 2.2} fontWeight={700} fontFamily="Titillium Web">{r.code}</text>
+                  <text x={q[0] + sw * 1.4} y={q[1] + sw * (r.pos < me!.pos ? 2.6 : 5.2)} fill={C.text} fontSize={sw * 2.2} fontWeight={700} fontFamily="Titillium Web">{r.code}</text>
                 </g>
               );
             })}
-            {(() => { const q = geo.at(frac); return <circle cx={q[0]} cy={q[1]} r={sw * 1.3} fill={C.red} stroke="#fff" strokeWidth={sw * 0.4} />; })()}
+            {!reviewing && (() => { const q = geo.at(frac); return <circle cx={q[0]} cy={q[1]} r={sw * 1.3} fill={C.red} stroke="#fff" strokeWidth={sw * 0.4} />; })()}
           </svg>
         )}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 1, background: C.line, borderTop: `1px solid ${C.line}`, flex: 'none' }}>
-        {secs.map((s) => (
-          <div key={s.l} style={{ background: C.panel, padding: '8px 12px', display: 'flex', flexDirection: 'column', boxShadow: `inset 0 3px 0 ${s.c}` }}>
-            <span className="lbl">{s.l}</span>
-            <span style={{ ...mono, fontSize: 18, fontWeight: 500 }}>{s.v}</span>
-          </div>
-        ))}
-      </div>
+      {variant === 'Mini-setores' && h >= 380 && <div className="mini-key">
+        <span>Referência</span><span>Sessão</span><span>Pessoal</span><span>Mais lento</span><span>Inválida / boxes</span>
+      </div>}
+      <Sectors readings={secs} invalid={!reviewing && lap?.invalid} compact />
     </Panel>
   );
 }

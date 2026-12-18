@@ -135,13 +135,15 @@ export function SetupPage() {
     setSent(true); setTimeout(() => setSent(false), 2500);
   };
 
+  const [filter, setFilter] = useState('');
+  const matching = ROWS.filter(r => r.n.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
   const head = (l: string, r: string) => <div className="wh"><span>{l}</span><span>{r}</span></div>;
   return (
-    <div style={{ flex: 1, display: 'flex', gap: 12, padding: 12, minHeight: 0 }}>
+    <div className="setup-page" style={{ flex: 1, display: 'flex', gap: 12, padding: 12, minHeight: 0 }}>
       <section className="w" style={{ flex: '820 1 0', minWidth: 0 }}>
         <div style={{ height: 48, flex: 'none', display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', borderBottom: `1px solid ${C.line}` }}>
           <h1 style={{ margin: 0, fontSize: 18, fontWeight: 900, letterSpacing: '.04em' }}>SETUP · {(session?.trackName ?? 'SEM SESSÃO').toUpperCase()}</h1>
-          <span style={{ fontSize: 13, color: C.muted }}>{setup ? 'recebido do jogo' : 'à espera do pacote Car Setups'}</span>
+          <span style={{ fontSize: 13, color: C.muted }}>{setup ? 'recebido do jogo' : 'à espera do setup do jogo'}</span>
           <div style={{ marginLeft: 'auto', display: 'flex', border: `1px solid ${C.field}` }}>
             {versions.slice(-3).map((v) => <span key={v.n} style={{ height: 32, display: 'flex', alignItems: 'center', padding: '0 12px', fontSize: 13, fontWeight: 700, ...(v === cur ? { background: C.text, color: C.bg } : { color: C.muted }) }}>V{v.n}{v === cur ? ' atual' : ''}</span>)}
             {props.length > 0 && <span style={{ height: 32, display: 'flex', alignItems: 'center', padding: '0 12px', fontSize: 13, fontWeight: 700, color: C.bad }}>V{(cur?.n ?? 0) + 1} proposta</span>}
@@ -149,7 +151,9 @@ export function SetupPage() {
         </div>
         <div className="scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '8px 16px 12px', minHeight: 0 }}>
           {!setup && <div className="empty">Entra na pista com o carro para o jogo enviar o setup.</div>}
-          {setup && ROWS.map((r) => {
+          {setup && <input type="search" className="setup-search" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filtrar parâmetros" placeholder="Procurar parâmetro do carro…" />}
+          {setup && !matching.length && <div className="empty">Nenhum parâmetro encontrado.</div>}
+          {setup && matching.map((r) => {
             const p = props.find((x) => x.k === r.k);
             const a = p ? acc[p.id] : undefined;
             const v = val(setup, r.k);
@@ -158,13 +162,13 @@ export function SetupPage() {
               <div key={r.k}>
                 {r.sec && <div style={{ height: 28, display: 'flex', alignItems: 'flex-end', paddingBottom: 4, fontSize: 11, fontWeight: 700, letterSpacing: '.14em', color: C.red }}>{r.sec}</div>}
                 <div style={{ height: 38, display: 'flex', alignItems: 'center', gap: 14, borderBottom: `1px solid ${C.line2}` }}>
-                  <span style={{ width: 220, fontSize: 14, fontWeight: 600 }}>{r.n}</span>
+                  <span style={{ width: "45%", fontSize: 14, fontWeight: 600 }}>{r.n}</span>
                   <div style={{ flex: 1, height: 4, background: C.line, position: 'relative' }}>
                     <div style={{ position: 'absolute', top: -6, width: 3, height: 16, background: C.text, left: pct(v) }} />
                     {p && !a && <div style={{ position: 'absolute', top: -6, width: 3, height: 16, background: C.red, left: pct(p.to) }} />}
                   </div>
                   <span style={{ width: 84, textAlign: 'right', ...mono, fontSize: 15, fontWeight: 500 }}>{fmtv(v, r.u)}</span>
-                  <span style={{ width: 88, textAlign: 'center', ...mono, fontSize: 13, padding: '3px 0', ...(p ? (a === 'ok' ? { color: C.green, border: `1px solid ${C.green}` } : a === 'no' ? { color: C.muted, border: `1px solid ${C.field}` } : { color: C.bad, border: `1px solid ${C.red}` }) : {}) }}>
+                  <span style={{ display: p ? undefined : "none", width: 88, textAlign: 'center', ...mono, fontSize: 13, padding: '3px 0', ...(p ? (a === 'ok' ? { color: C.green, border: `1px solid ${C.green}` } : a === 'no' ? { color: C.muted, border: `1px solid ${C.field}` } : { color: C.bad, border: `1px solid ${C.red}` }) : {}) }}>
                     {p ? (a === 'ok' ? 'aceite' : a === 'no' ? 'ignorado' : `→ ${fmtv(p.to, r.u)}`) : ''}
                   </span>
                 </div>
@@ -176,7 +180,7 @@ export function SetupPage() {
 
       <div style={{ flex: '526 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <section className="w" style={{ flex: 'none' }}>
-          {head('COMO ESTÁ O CARRO?', cur ? `DESDE A VOLTA ${cur.fromLap} · V${cur.n}` : '')}
+          {head('Comportamento do carro', cur ? `DESDE A VOLTA ${cur.fromLap} · V${cur.n}` : '')}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 14px', minHeight: 0 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '76px repeat(3,minmax(0,1fr))', gap: 6, alignItems: 'center' }}>
               <span />{['ENTRADA', 'MEIO', 'SAÍDA'].map((x) => <span key={x} className="lbl" style={{ textAlign: 'center' }}>{x}</span>)}
@@ -192,7 +196,7 @@ export function SetupPage() {
                 }),
               ])}
             </div>
-            <div style={{ display: 'flex', gap: 16, fontSize: 12, color: C.muted }}><span>Clica para alternar:</span><span style={{ color: C.blue }}>■ Subviragem</span><span style={{ color: C.amber }}>■ Sobreviragem</span><span>■ Neutro</span></div>
+            <div style={{ display: 'flex', gap: 16, fontSize: 12, color: C.muted }}><span>Clica para alternar</span><span style={{ color: C.blue }}>■ Subviragem</span><span style={{ color: C.amber }}>■ Sobreviragem</span><span>■ Neutro</span></div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {CHIPS.map(([k, l]) => {
                 const on = !!chips[k];

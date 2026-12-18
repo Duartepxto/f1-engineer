@@ -1,6 +1,6 @@
 // Gravação e reprodução dos datagramas UDP tal como chegaram.
 // Formato .f1rec: cabeçalho "F1REC1\n" e depois registos [u32 ms desde o início][u16 tamanho][bytes].
-import { createWriteStream, type WriteStream, readFileSync, readdirSync, statSync, mkdirSync, unlinkSync } from 'node:fs';
+import { createReadStream, existsSync, createWriteStream, type WriteStream, readFileSync, readdirSync, statSync, mkdirSync, unlinkSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
 const MAGIC = Buffer.from('F1REC1\n');
@@ -15,9 +15,14 @@ export class Recorder {
   start(name: string): void {
     this.stop();
     mkdirSync(this.dir, { recursive: true });
-    const safe = name.replace(/[^\w\-. ]+/g, '_');
+    const safe = name.replace(/[^\p{L}\d_\-. ]+/gu, '_');
     this.file = join(this.dir, `${safe}.f1rec`);
+    for (let i = 2; existsSync(this.file); i++) this.file = join(this.dir, `${safe} (${i}).f1rec`);
     this.out = createWriteStream(this.file);
+    this.out.on('error', (err) => {
+      console.error('[recording]', err.message);
+      if (this.out?.destroyed) this.stop();
+    });
     this.out.write(MAGIC);
     this.t0 = Date.now();
   }
@@ -123,5 +128,28 @@ export class Replayer {
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+  }
+}
+
+// Processa uma gravação sem carregar todo o ficheiro na memória.
+export async function* packets(path: string, bytes: number, signal?: AbortSignal) {
+  let tail = Buffer.alloc(0);
+  let header = true;
+  if (bytes < MAGIC.length) throw new Error('Gravação vazia.');
+  for await (const chunk of createReadStream(path, { end: bytes - 1, signal })) {
+    const data = Buffer.concat([tail, chunk]);
+    let offset = 0;
+    if (header) {
+      if (!data.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('Gravação inválida.');
+      header = false;
+      offset = MAGIC.length;
+    }
+    while (offset + 6 <= data.length) {
+      const end = offset + 6 + data.readUInt16LE(offset + 4);
+      if (end > data.length) break;
+      yield data.subarray(offset + 6, end);
+      offset = end;
+    }
+    tail = Buffer.from(data.subarray(offset));
   }
 }

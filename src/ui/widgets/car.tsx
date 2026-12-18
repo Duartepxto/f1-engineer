@@ -30,7 +30,7 @@ export function WTyres({ w, h, options, hideHeader }: WidgetProps) {
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `minmax(0,1fr) ${carW}px minmax(0,1fr)`, gridTemplateRows: 'repeat(2,minmax(0,1fr))', gap: '8px 12px', padding: '2px 12px 12px' }}>
         <div style={{ gridColumn: 2, gridRow: '1 / span 2', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
-          <CarTop w={carW} h={carH} img={img} tfl={cols[0]} tfr={cols[1]} trl={cols[2]} trr={cols[3]} />
+          <CarTop w={carW} h={carH} img={img} engine={car.engineTemp > 0 ? units.temp(car.engineTemp) + "°" : undefined} tfl={cols[0]} tfr={cols[1]} trl={cols[2]} trr={cols[3]} />
         </div>
         {[0, 1, 2, 3].map((i) => {
           const left = i % 2 === 0;

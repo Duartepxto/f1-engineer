@@ -60,7 +60,7 @@ export class RuleEngineer {
       case 'PENA':
         if ('vehicleIdx' in ev && ev.vehicleIdx === s.playerIdx) {
           const e = ev as Extract<GameEvent, { code: 'PENA' }>;
-          const txt = e.penaltyType === 2 || e.penaltyType === 4
+          const txt = e.penaltyType === 4
             ? this.t(`Penalização de ${e.time} segundos.`, `${e.time} second penalty.`)
             : e.penaltyType === 0 ? this.t('Drive-through. Tens de cumprir.', 'Drive-through penalty. Box to serve.')
             : e.penaltyType === 5 ? this.t('Aviso dos comissários. Cuidado com os limites.', 'Warning from the stewards. Watch track limits.')

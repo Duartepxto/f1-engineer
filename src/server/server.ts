@@ -9,6 +9,7 @@ import { TelemetryState } from './state/telemetry';
 import { RuleEngineer } from './engineer/rules';
 import { CloudEngineer } from './engineer/cloud';
 import { Simulator } from './sources/simulator';
+import { review } from './sources/review';
 import { Recorder, Replayer, listRecordings, deleteRecordings } from './sources/recording';
 import { SettingsStore } from './settings';
 import { configureGame, readUdpConfig } from './game-config';
@@ -150,9 +151,17 @@ export async function startServer(opts: ServerOptions) {
         const portBefore = settings.value.udp.port;
         settings.update(patch);
         applySettingsToState();
+        if (!settings.value.data.saveTelemetry) { recorder.stop(); recordingSession = null; }
         if (settings.value.udp.port !== portBefore) openUdp();
         broadcast({ type: 'settings', data: settings.public() });
         return json(res, 200, settings.public());
+      }
+      if (p === '/api/review' && req.method === 'GET') {
+        const file = listRecordings(recDir).find(r => r.file === url.searchParams.get('file'));
+        if (!file) return json(res, 404, { error: 'Gravação não encontrada.' });
+        const controller = new AbortController();
+        res.on('close', () => controller.abort());
+        return json(res, 200, await review(recDir, file, controller.signal));
       }
       if (p === '/api/recordings' && req.method === 'GET') return json(res, 200, listRecordings(recDir));
       if (p === '/api/recordings' && req.method === 'DELETE') { recorder.stop(); recordingSession = null; return json(res, 200, { deleted: deleteRecordings(recDir) }); }
@@ -201,6 +210,9 @@ export async function startServer(opts: ServerOptions) {
         }
         case 'radio-ack':
           state.radio = state.radio.map((r) => (r.id === m.id ? { ...r, suggestion: undefined } : r));
+          break;
+        case 'preview-penalty':
+          if (source === 'sim') state.previewPenalty();
           break;
         case 'simulate-flag':
           if (source === 'sim') sim.setFlag(m.flag);

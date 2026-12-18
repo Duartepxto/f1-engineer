@@ -13,7 +13,7 @@ import type {
 import { TRACE_STEP } from '../../shared/types';
 import { emptyTrace, binOf, record, truncate, valueAt, coverage, downsample, type Sample } from './trace';
 
-const MINI = 24;
+import { Splits } from './splits';
 const ui = (a: Quad | number[]): Wheels => [a[2], a[3], a[0], a[1]]; // EA [TE,TD,DE,DD] -> [DE,DD,TE,TD]
 const msOf = (ms: number, min: number) => min * 60000 + ms;
 const avg = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
@@ -64,10 +64,10 @@ export class TelemetryState {
   pendingFlashback = false;
   mapPoints: ([number, number] | null)[] = [];
   mapComplete = false;
-  miniBest: (number | null)[] = new Array(MINI).fill(null);
-  miniPrev: (number | null)[] = new Array(MINI).fill(null);
-  miniCur: (number | null)[] = new Array(MINI).fill(null);
-  miniState: LapState['miniSectors'] = new Array(MINI).fill(null);
+  splits = new Splits();
+  get lastMini() { return this.splits.previous; }
+  get miniState() { return this.splits.current; }
+
 
   // histórico por volta
   lapExtras = new Map<number, { fuelUsed: number | null; wear: Wheels | null; compound: number; gapAhead: number | null; gapBehind: number | null; pit: boolean; ersUsed: number; ersHarvest: number }>();
@@ -76,6 +76,9 @@ export class TelemetryState {
   lapHadPit = false;
   wearHistory: { lap: number; wear: Wheels }[] = [];
   gapHistory: HeavyData['gapHistory'] = [];
+  private stintBest: Trace | null = null;
+  private fittedSet: number | null = null;
+  private changedTyres = false;
   stintCompound = -1;
   stintAge = -1;
   measuredPitLoss: number | null = null;
@@ -134,19 +137,57 @@ export class TelemetryState {
         this.suggestedGear = p.suggestedGear;
         this.sample();
         break;
-      case PacketId.CarStatus: this.status = p.carStatusData; break;
+      case PacketId.CarStatus: {
+        const old = this.status[this.playerIdx];
+        this.status = p.carStatusData;
+        const next = this.status[this.playerIdx];
+        if (old && next && (next.actualTyreCompound !== old.actualTyreCompound ||
+            next.visualTyreCompound !== old.visualTyreCompound || next.tyresAgeLaps < old.tyresAgeLaps)) {
+          this.startStint();
+        }
+        break;
+      }
       case PacketId.CarDamage: this.damage = p.carDamageData; break;
       case PacketId.Motion: this.motion = p.carMotionData; break;
       case PacketId.MotionEx: this.motionEx = p.motionEx; break;
       case PacketId.CarSetups: this.setups = p.carSetups; break;
       case PacketId.SessionHistory: this.histories.set(p.history.carIdx, p.history); break;
-      case PacketId.TyreSets: if (p.carIdx === this.playerIdx) this.tyreSets = p.tyreSetData; break;
+      case PacketId.TyreSets:
+        if (p.carIdx === this.playerIdx) {
+          this.tyreSets = p.tyreSetData;
+          if (p.fittedIdx < p.tyreSetData.length) {
+            if (this.fittedSet !== null && this.fittedSet !== p.fittedIdx) this.startStint();
+            this.fittedSet = p.fittedIdx;
+          }
+        }
+        break;
       case PacketId.Event: this.onEvent(p.event); break;
       default: break;
     }
   }
 
+  private steward: Snapshot['steward'] = null;
+
+  previewPenalty() {
+    this.onEvent({ code: 'PENA', penaltyType: 4, infringementType: 7, time: 5,
+      vehicleIdx: this.playerIdx, otherVehicleIdx: 255, lapNum: this.lastLapNum, placesGained: 0 });
+  }
+
   private onEvent(ev: GameEvent): void {
+    if (ev.code === 'PENA' && 'vehicleIdx' in ev && ev.vehicleIdx === this.playerIdx) {
+      const reasons: Record<number, string> = {
+        3: 'Colisão', 4: 'Colisão', 7: 'Ganho de tempo ao cortar a curva',
+        8: 'Ultrapassagem fora de pista', 9: 'Ultrapassagens fora de pista',
+        10: 'Linha de saída das boxes', 11: 'Bandeiras azuis ignoradas', 12: 'Bandeiras amarelas ignoradas',
+      };
+      const decisions: Record<number, string> = {
+        0: 'Drive-through', 1: 'Stop & go', 2: 'Penalização na grelha', 3: 'Lembrete',
+        4: 'Penalização no tempo', 5: 'Advertência', 6: 'Desclassificação', 10: 'Volta invalidada',
+      };
+      const decision = ev.penaltyType === 4 && ev.time ? `+${ev.time} s` : decisions[ev.penaltyType] ?? 'Decisão';
+      const reason = reasons[ev.infringementType] ?? `Infração ${ev.infringementType}`;
+      this.steward = { at: Date.now(), decision, reason };
+    }
     switch (ev.code) {
       case 'FLBK': this.pendingFlashback = true; break;
       case 'RDFL': this.redFlag = true; break;
@@ -160,6 +201,7 @@ export class TelemetryState {
   private onLapData(all: LapDataEntry[]): void {
     const prevPlayer = this.player;
     this.lapData = all;
+    if (this.session) this.splits.update(all, this.playerIdx, this.trackLength);
     const me = this.player;
     if (!me) return;
     const lapNum = me.currentLapNum;
@@ -171,7 +213,7 @@ export class TelemetryState {
         truncate(this.current, binOf(me.lapDistance) + 1);
         this.lastBin = null;
       } else if (lapNum !== this.lastLapNum) {
-        this.current = emptyTrace(lapNum, this.trackLength);
+        this.resetTrace(lapNum);
         this.lastBin = null;
         this.lastLapNum = lapNum;
       }
@@ -179,26 +221,38 @@ export class TelemetryState {
 
     if (this.lastLapNum === 0) {
       this.lastLapNum = lapNum;
-      this.current = emptyTrace(lapNum, this.trackLength);
+      this.resetTrace(lapNum);
       this.fuelAtLapStart = this.status[this.playerIdx]?.fuelInTank ?? null;
     } else if (lapNum === this.lastLapNum + 1) {
       this.closeLap(me.lastLapTimeInMS, !this.lapWasInvalid);
       this.lastLapNum = lapNum;
       this.lapWasInvalid = false;
-      this.current = emptyTrace(lapNum, this.trackLength);
+      this.resetTrace(lapNum);
       this.lastBin = null;
     } else if (lapNum !== this.lastLapNum) {
       // Mudança brusca (reinício, flashback longo): recomeça sem fechar a volta.
       this.lastLapNum = lapNum;
-      this.current = emptyTrace(lapNum, this.trackLength);
+      this.resetTrace(lapNum);
       this.lastBin = null;
       this.lapWasInvalid = false;
     }
+
     if (me.currentLapInvalid) this.lapWasInvalid = true;
     if (prevPlayer && prevPlayer.driverStatus !== me.driverStatus && me.driverStatus === 0) {
       // Na garagem: a próxima volta começa de novo.
       this.lapWasInvalid = false;
     }
+  }
+
+  private startStint() {
+    this.stintBest = null;
+    this.changedTyres = true;
+    this.heavyVersion++;
+  }
+
+  private resetTrace(lap: number) {
+    this.changedTyres = false;
+    this.current = emptyTrace(lap, this.trackLength);
   }
 
   private sample(): void {
@@ -236,30 +290,7 @@ export class TelemetryState {
       while (this.mapPoints.length <= bin) this.mapPoints.push(null);
       this.mapPoints[bin] = [mo.worldPositionX, mo.worldPositionZ];
     }
-    this.updateMini(this.lastBin, bin);
     this.lastBin = bin;
-  }
-
-  private updateMini(from: number | null, to: number): void {
-    if (!this.current) return;
-    const segLen = this.trackLength / MINI;
-    const cur = Math.min(MINI - 1, Math.floor((to * TRACE_STEP) / segLen));
-    for (let i = 0; i < MINI; i++) if (i > cur) this.miniState[i] = null;
-    this.miniState[cur] = 'current';
-    if (from === null || from >= to) return;
-    const prevSeg = Math.floor((from * TRACE_STEP) / segLen);
-    for (let seg = prevSeg; seg < cur; seg++) {
-      const a = valueAt(this.current.t, binOf(seg * segLen));
-      const b = valueAt(this.current.t, binOf((seg + 1) * segLen));
-      if (a === null || b === null || b <= a) { this.miniState[seg] = 'yellow'; continue; }
-      const time = seg === 0 ? b : b - a;
-      this.miniCur[seg] = time;
-      const best = this.miniBest[seg];
-      const prev = this.miniPrev[seg];
-      if (best === null || time <= best) { this.miniBest[seg] = time; this.miniState[seg] = 'purple'; }
-      else if (prev !== null && time < prev) this.miniState[seg] = 'green';
-      else this.miniState[seg] = 'yellow';
-    }
   }
 
   private closeLap(timeMs: number, valid: boolean): void {
@@ -275,6 +306,9 @@ export class TelemetryState {
     const bestBefore = this.best?.timeMs ?? null;
     const personalBest = usable && valid && (bestBefore === null || timeMs < bestBefore);
     if (personalBest) this.best = tr;
+    if (usable && valid && !this.changedTyres && !this.lapHadPit && timeMs < (this.stintBest?.timeMs ?? Infinity)) {
+      this.stintBest = tr;
+    }
     if (usable) this.previous = tr;
     if (usable && valid && this.session && (!this.alltimeRef?.timeMs || timeMs < this.alltimeRef.timeMs)) {
       this.alltimeRef = tr;
@@ -285,10 +319,6 @@ export class TelemetryState {
       const filled = this.mapPoints.filter(Boolean).length;
       if (filled / Math.max(1, this.mapPoints.length) > 0.9) this.mapComplete = true;
     }
-    this.miniPrev = this.miniCur.slice();
-    this.miniCur = new Array(MINI).fill(null);
-    this.miniState = new Array(MINI).fill(null);
-
     // combustível, desgaste e gaps desta volta
     const fuelNow = st?.fuelInTank ?? null;
     const fuelUsed = this.fuelAtLapStart !== null && fuelNow !== null && this.fuelAtLapStart > fuelNow ? this.fuelAtLapStart - fuelNow : null;
@@ -568,7 +598,13 @@ export class TelemetryState {
     };
   }
 
+  private get useStint() {
+    return this.settings.deltaRef === 'stint' ||
+      (this.settings.deltaRef === 'best' && sessionKind(this.session?.sessionType ?? 0) === 'corrida');
+  }
+
   reference(): Trace | null {
+    if (this.useStint) return this.stintBest;
     if (this.settings.deltaRef === 'previous') return this.previous;
     if (this.settings.deltaRef === 'alltime') return this.alltimeRef ?? this.best;
     return this.best;
@@ -602,7 +638,7 @@ export class TelemetryState {
     const refLapMs = ref?.timeMs ?? null;
     const gaps = this.gapsAround();
     const bestLapNum = h?.bestLapTimeLapNum || null;
-    const refLabel = this.settings.deltaRef === 'previous' ? 'VOLTA ANTERIOR' : this.settings.deltaRef === 'alltime' && this.alltimeRef ? 'MELHOR DE SEMPRE' : 'MELHOR VOLTA';
+    const refLabel = this.useStint ? 'MELHOR DO STINT' : this.settings.deltaRef === 'previous' ? 'VOLTA ANTERIOR' : this.settings.deltaRef === 'alltime' && this.alltimeRef ? 'MELHOR DE SEMPRE' : 'MELHOR VOLTA';
     return {
       num: me.currentLapNum,
       currentMs: me.currentLapTimeInMS,
@@ -619,6 +655,7 @@ export class TelemetryState {
       lapFraction: Math.max(0, Math.min(1, me.lapDistance / this.trackLength)),
       deltaMs,
       predictedMs: deltaMs !== null && refLapMs ? refLapMs + deltaMs : null,
+      refLap: ref?.lap ?? null,
       refLapMs,
       refLabel,
       position: me.carPosition,
@@ -633,6 +670,8 @@ export class TelemetryState {
       pitStatus: me.pitStatus,
       driverStatus: me.driverStatus,
       miniSectors: this.miniState.slice(),
+      previousMini: this.lastMini.slice(),
+      previousLap: this.splits.previousLap,
     };
   }
 
@@ -742,6 +781,7 @@ export class TelemetryState {
       t: Date.now(),
       link,
       session: this.sessionInfo(),
+      steward: this.steward && Date.now() - this.steward.at < 8500 ? this.steward : null,
       playerIdx: this.playerIdx,
       team: tm && p ? { name: tm.name, color: this.liveryColor(this.playerIdx), number: p.raceNumber } : null,
       car: this.carLive(),

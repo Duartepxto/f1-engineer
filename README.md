@@ -5,7 +5,7 @@
   <img src="brand/logo/f1e-lockup@2x.png" alt="F1 Engineer" width="420">
 </picture>
 
-**O teu engenheiro de corrida, no segundo monitor.**
+**F1 Engineer · Acompanha a sessão e analisa cada volta.**
 
 Telemetria e engenheiro para o **F1 25**. O jogo envia os dados por UDP; a app calcula delta, mini-setores,
 desgaste, estratégia e análise por curva, e mostra tudo em painéis que mudam sozinhos com o tipo de sessão.
@@ -14,9 +14,9 @@ desgaste, estratégia e análise por curva, e mostra tudo em painéis que mudam 
 [![CI](https://img.shields.io/github/actions/workflow/status/Duartepxto/f1-engineer/ci.yml?branch=main&label=CI&labelColor=15151e)](../../actions/workflows/ci.yml)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-3aa0ff?labelColor=15151e)
 
-<img src="docs/media/corrida.png" alt="Painel de corrida: classificação, mostrador, delta, mapa com mini-setores, pneus e travões, ERS, combustível, estratégia e engenheiro" width="860">
+<img src="docs/media/corrida.png" alt="Classificação, delta, mapa de minissetores, voltas e desgaste dos pneus" width="860">
 
-<sub>Tudo isto é a app real, em modo de simulação (<code>scripts/capture.cjs</code>).</sub>
+<sub>Capturas da aplicação com dados de demonstração em Spa. As alterações da branch principal podem ser mais recentes do que o instalador publicado.</sub>
 
 **[Descarregar para Windows](../../releases/latest/download/F1-Engineer-Setup.exe)** · [Versão portátil](../../releases/latest/download/F1-Engineer-Portable.exe) · [Novidades](CHANGELOG.md) · [Correr a partir do código](#correr-a-partir-do-código)
 
@@ -28,8 +28,34 @@ desgaste, estratégia e análise por curva, e mostra tudo em painéis que mudam 
 
 ### Um painel por tipo de sessão
 
-Três perfis: **Treinos**, **Qualificação** e **Corrida**. A app muda de perfil quando a sessão muda, e cada perfil
-guarda o seu próprio layout. Na corrida vês classificação, estratégia e desgaste; em qualificação, delta e setores.
+A app alterna entre **Treinos**, **Qualificação** e **Corrida**. A torre mostra os pilotos recebidos por UDP, os intervalos, as paragens e os pneus. O carro do jogador tem fundo branco. No mapa, escolhe **Atual** ou **Anterior** para consultar os setores e as duas filas de minissetores.
+
+Se já tens perfis guardados, escolhe **Personalizar → Exportar** para obter uma cópia. Para experimentar o novo desenho, seleciona um perfil, clica em **Usar painel de engenharia** e depois em **Guardar perfil**. Podes desfazer antes de guardar.
+
+A torre usa o símbolo do F1 Engineer e indica a fase da sessão. Mudanças de posição animam as linhas com a opção de animações ativa. O aviso dos comissários usa eventos PENA do jogador, incluindo o tempo e o motivo quando reconhecido. Para experimentar em simulação, usa **SC** e **+5 s** na barra de bandeiras.
+
+### Delta e pneus
+
+O delta indica o número e o tempo da volta de referência. No modo automático, em corrida, a referência é a melhor volta válida do stint atual. Uma troca de jogo, uma mudança de composto ou uma diminuição da idade dos pneus reinicia a referência. A app espera por uma volta válida fora das boxes. Nos restantes modos usa a melhor volta da sessão. Podes fixar a referência em **Definições → Unidades e formato**.
+
+### Histórico e comparação
+
+A gravação de sessões locais está ativa por defeito em **Definições → Perfis e dados**. Em **Histórico**, escolhe uma sessão e uma volta na lista à esquerda. **Telemetria** compara velocidade, acelerador, travão, mudança e delta com a melhor volta válida completa da gravação. **Minissetores** permite abrir a volta mais rápida em cada trecho e ver o tempo ganho ou perdido. A volta ideal soma os 24 melhores tempos pessoais medidos em voltas válidas completas, mesmo que venham de stints diferentes. **Classificação** mostra os dados disponíveis à passagem do jogador pela meta. Para uma volta em curso aparece o último registo. O histórico lê ficheiros locais e permite continuar a receber UDP.
+
+### Como interpretar os 24 minissetores
+
+A app divide a pista em 24 partes de igual distância e estima os tempos de passagem por interpolação dos pacotes Lap Data de cada carro. São estimativas locais. O jogo fornece os tempos dos três setores em separado.
+
+| Cor | Significado |
+| --- | --- |
+| Roxo | Mais rápido do que o melhor pessoal anterior e os adversários observados em voltas concluídas válidas |
+| Verde | Iguala ou melhora a referência pessoal |
+| Amarelo | Mais lento do que a referência pessoal |
+| Azul | Primeira referência disponível |
+| Vermelho | Volta inválida ou passagem pelas boxes |
+| Cinzento | Em curso ou dados insuficientes |
+
+A cobertura depende dos pacotes recebidos. Perdas de sinal, flashbacks e gravações iniciadas a meio limitam a comparação. Os resultados de voltas já fechadas refletem as referências conhecidas nesse momento.
 
 <p align="center"><img src="docs/media/quali.png" alt="Perfil de qualificação" width="760"></p>
 <p align="center"><img src="docs/media/treinos.png" alt="Perfil de treinos" width="760"></p>
@@ -46,7 +72,7 @@ do setup por pista para comparar o ritmo médio de 5 voltas.
 
 ### O ecrã é teu
 
-Arrasta e redimensiona os 27 widgets numa grelha de 24 × 16, com perfil, importação e exportação em JSON.
+Em **Personalizar**, seleciona um instrumento para o substituir ou trocar de lugar com outro. Podes arrastar, redimensionar pelo canto ou usar as setas para mover e Shift + setas para redimensionar. **Pré-visualizar** mostra a grelha com os dados disponíveis. Fecha com Esc e escolhe **Guardar**. A importação e a exportação usam JSON.
 
 <p align="center"><img src="docs/media/personalizar.png" alt="Editor de layout" width="760"></p>
 

@@ -12,16 +12,21 @@ declare global {
   interface Window { f1e?: { displays(): Promise<{ id: number; label: string }[]>; apply(): void; version: string } }
 }
 
-function Section({ title, children, accent }: { title: string; children: ReactNode; accent?: boolean }) {
+function Section({ visible, title, children, accent }: { visible: boolean; title: string; children: ReactNode; accent?: boolean }) {
   return (
-    <section className="w" style={{ minHeight: 0, ...(accent ? { borderTop: `3px solid ${C.red}` } : {}) }}>
+    <section hidden={!visible} className="w" style={{ minHeight: 0, ...(accent ? { borderTop: `3px solid ${C.red}` } : {}) }}>
       <h2>{title}</h2>
       <div className="body scroll">{children}</div>
     </section>
   );
 }
 
+const categories = ['Ligação ao jogo', 'Sessões e perfis', 'Unidades e formato', 'Aparência', 'Bandeiras e alertas', 'Rádio e voz', 'Engenheiro IA', 'Perfis e dados'];
+
 export function SettingsPage() {
+  const [search, setSearch] = useState('');
+  const matching = categories.filter(name => name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const [category, setCategory] = useState(categories[0]);
   const s = useStore((x) => x.settings);
   const link = useStore((x) => x.snap?.link);
   const save = useStore((x) => x.saveSettings);
@@ -69,8 +74,16 @@ export function SettingsPage() {
   const FLAGS: [keyof Settings['flags']['react'], string, string][] = [['yellow', 'Amarela', C.yellow], ['sc', 'Safety Car', C.yellow], ['vsc', 'VSC', C.yellow], ['red', 'Vermelha', C.red], ['blue', 'Azul', C.blue], ['rain', 'Chuva', '#9ad0ff']];
 
   return (
-    <div className="form" style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gridTemplateRows: 'repeat(2,minmax(0,1fr))', gap: 12, padding: 12, minHeight: 0 }}>
-      <Section title="LIGAÇÃO AO JOGO">
+    <div className="form settings-page">
+      <nav aria-label="Categorias das definições">
+        <h2>Definições</h2>
+        <input type="search" aria-label="Procurar categoria" placeholder="Procurar categoria…" value={search} onChange={e => setSearch(e.target.value)} />
+        {!matching.length && <span role="status">Sem resultados</span>}
+        {matching.map((name) => (
+          <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>
+        ))}
+      </nav>
+      <Section visible={category === categories[0]} title={categories[0]}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: C.bg, borderLeft: `3px solid ${stColor}` }} role="status">
           <i style={{ width: 10, height: 10, borderRadius: '50%', background: stColor, display: 'inline-block', flex: 'none' }} />
           <div style={{ display: 'flex', flexDirection: 'column' }}><b style={{ fontSize: 14 }}>{stTitle}</b><span style={{ ...mono, fontSize: 12, color: C.muted }}>{stSub}</span></div>
@@ -99,7 +112,7 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <Section title="SESSÕES E PERFIS">
+      <Section visible={category === categories[1]} title={categories[1]}>
         <label className="ck"><input type="checkbox" checked={s.autoProfile} onChange={(e) => save({ autoProfile: e.target.checked })} />Mudar de perfil com o tipo de sessão</label>
         {(Object.keys(PROFILE_SESSIONS) as SessionKind[]).flatMap((k) => PROFILE_SESSIONS[k].map((sess) => (
           <div key={sess} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, alignItems: 'center', minHeight: 24 }}>
@@ -109,16 +122,16 @@ export function SettingsPage() {
         <span style={{ fontSize: 13, color: C.muted, lineHeight: 1.4 }}>Em Personalizar editas o layout de cada perfil.</span>
       </Section>
 
-      <Section title="UNIDADES E FORMATO">
+      <Section visible={category === categories[2]} title={categories[2]}>
         <label className="fl">VELOCIDADE<select value={s.units.speed} onChange={(e) => set('units', { speed: e.target.value as 'kmh' })}><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
         <label className="fl">TEMPERATURA<select value={s.units.temp} onChange={(e) => set('units', { temp: e.target.value as 'c' })}><option value="c">°C</option><option value="f">°F</option></select></label>
         <label className="fl">PRESSÃO DOS PNEUS<select value={s.units.pressure} onChange={(e) => set('units', { pressure: e.target.value as 'psi' })}><option value="psi">psi</option><option value="bar">bar</option></select></label>
         <label className="fl">COMBUSTÍVEL<select value={s.units.fuel} onChange={(e) => set('units', { fuel: e.target.value as 'kg' })}><option value="kg">kg e voltas de margem</option><option value="laps">Só voltas</option></select></label>
-        <label className="fl">DELTA DE REFERÊNCIA<select value={s.deltaRef} onChange={(e) => save({ deltaRef: e.target.value as Settings['deltaRef'] })}><option value="best">Melhor volta da sessão</option><option value="previous">Volta anterior</option><option value="alltime">Melhor volta de sempre nesta pista</option></select></label>
+        <label className="fl">DELTA DE REFERÊNCIA<select value={s.deltaRef} onChange={(e) => save({ deltaRef: e.target.value as Settings['deltaRef'] })}><option value="best">Automático · stint na corrida, sessão nos restantes modos</option><option value="stint">Melhor do stint atual</option><option value="session">Melhor volta da sessão</option><option value="previous">Volta anterior</option><option value="alltime">Melhor volta de sempre nesta pista</option></select></label>
         <label className="fl">PERDA NO PIT (ESTIMATIVA INICIAL, s)<input type="number" step="0.1" defaultValue={s.pitLossS} onBlur={(e) => { const v = Number(e.target.value); if (v > 5 && v < 60) save({ pitLossS: v }); }} /></label>
       </Section>
 
-      <Section title="APARÊNCIA">
+      <Section visible={category === categories[3]} title={categories[3]}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span className="fl">COR DE DESTAQUE</span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" aria-pressed={s.appearance.accent === 'team'} onClick={() => set('appearance', { accent: 'team' })} style={{ flex: 1, height: 40, border: s.appearance.accent === 'team' ? `2px solid ${C.text}` : `1px solid ${C.field}`, background: C.bg, color: C.text, fontSize: 13, fontWeight: 700 }}>Equipa detetada</button>
@@ -148,7 +161,7 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <Section title="BANDEIRAS E ALERTAS">
+      <Section visible={category === categories[4]} title={categories[4]}>
         <label className="ck"><input type="checkbox" checked={s.flags.theme} onChange={(e) => set('flags', { theme: e.target.checked })} />O tema muda com as bandeiras</label>
         <label className="fl">INTENSIDADE<select value={s.flags.intensity} onChange={(e) => set('flags', { intensity: e.target.value as 'frame' })}><option value="frame">Moldura e barra</option><option value="bar">Só a barra</option><option value="full">Ecrã inteiro</option></select></label>
         <span className="fl">REAGIR A</span>
@@ -158,7 +171,7 @@ export function SettingsPage() {
         <label className="ck"><input type="checkbox" checked={s.flags.sound} onChange={(e) => set('flags', { sound: e.target.checked })} />Som de alerta</label>
       </Section>
 
-      <Section title="RÁDIO E VOZ">
+      <Section visible={category === categories[5]} title={categories[5]}>
         <label className="ck"><input type="checkbox" checked={s.radio.enabled} onChange={(e) => set('radio', { enabled: e.target.checked })} />Engenheiro fala por voz</label>
         <label className="fl">VOZ DO ENGENHEIRO<select value={s.radio.voice} onChange={(e) => set('radio', { voice: e.target.value })}>
           <option value="">Automática (voz do sistema)</option>
@@ -170,7 +183,7 @@ export function SettingsPage() {
         <button type="button" className="btn" onClick={() => { const u = new SpeechSynthesisUtterance(s.radio.language === 'pt' ? 'Rádio a funcionar. Boa sorte.' : 'Radio check. Good luck.'); u.volume = s.radio.volume / 100; const v = voices.find((x) => x.voiceURI === s.radio.voice); if (v) u.voice = v; u.lang = s.radio.language === 'pt' ? 'pt-PT' : 'en-GB'; speechSynthesis.speak(u); }}>Testar voz</button>
       </Section>
 
-      <Section title="ENGENHEIRO IA" accent>
+      <Section visible={category === categories[6]} title={categories[6]} accent>
         <label className="fl">MODO<select value={s.ai.mode} onChange={(e) => set('ai', { mode: e.target.value as 'local' })}><option value="local">Só local (sem internet)</option><option value="cloud">Local e modelo na nuvem</option></select></label>
         {s.ai.mode === 'cloud' && <>
           <label className="fl">CHAVE DA API ANTHROPIC<input type="password" autoComplete="off" value={key} placeholder="sk-ant-… (opcional se já tiveres sessão iniciada)" onChange={(e) => setKey(e.target.value)} onBlur={() => key !== s.ai.apiKey && set('ai', { apiKey: key.trim() })} /></label>
@@ -182,7 +195,7 @@ export function SettingsPage() {
         <p style={{ margin: 0, fontSize: 13, lineHeight: 1.4, color: C.muted }}>Os números vêm sempre da telemetria e são calculados pela app. A IA interpreta e sugere: nunca inventa valores. A chave fica só neste PC.</p>
       </Section>
 
-      <Section title="PERFIS E DADOS">
+      <Section visible={category === categories[7]} title={categories[7]}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="btn" style={{ flex: 1, height: 40, fontWeight: 700 }} onClick={() => {
             const blob = new Blob([JSON.stringify({ app: 'f1-engineer', layouts: s.layouts }, null, 2)], { type: 'application/json' });

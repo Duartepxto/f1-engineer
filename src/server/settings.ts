@@ -13,7 +13,7 @@ export function defaultSettings(): Settings {
     deltaRef: 'best',
     appearance: { accent: 'team', density: 'normal', fullscreen: false, animations: true, display: 1, carImage: '' },
     flags: { theme: true, intensity: 'frame', react: { yellow: true, sc: true, vsc: true, red: true, blue: false, rain: true }, sound: true },
-    radio: { voice: '', language: 'pt', volume: 80, silentOnHotlap: true, enabled: true },
+    radio: { voice: '', language: 'pt', volume: 80, silentOnHotlap: true, enabled: false },
     ai: { mode: 'local', verbosity: 'normal', shareSetup: false, setupProposals: true, apiKey: '', model: 'claude-opus-5-5' },
     data: { saveTelemetry: true },
     layouts: structuredClone(DEFAULT_LAYOUTS),

@@ -4,7 +4,7 @@ import type { WidgetType } from '../../shared/types';
 
 export const C = {
   bg: '#15151e', panel: '#1f1f2b', inner: '#181822', line: '#2c2c3a', line2: '#262634', field: '#38384a',
-  text: '#f2f2f7', muted: '#9a9ab0', red: '#e10600', green: '#00d85a', purple: '#b14cff', yellow: '#ffe600',
+  text: '#f2f2f7', muted: '#b2b5c7', red: '#e10600', green: '#00d85a', purple: '#d45aff', yellow: '#ffe600',
   blue: '#3aa0ff', amber: '#ffb020', hot: '#ff3b3b', bad: '#ff4d4d', orange: '#ff7a2e',
 };
 export const WHEEL_COLORS = [C.blue, C.orange, C.text, C.yellow];
@@ -84,7 +84,7 @@ export function ChartPanel(p: {
                 </g>
                 {(p.bands ?? []).map((b, i) => <rect key={i} x={b.x} y={b.y} width={Math.max(0, b.w)} height={Math.max(0, b.h)} fill={b.c} />)}
                 {p.series.map((s, i) => (
-                  <polyline key={i} points={toPoints(s.pts, p.x0, p.x1, p.y0, p.y1)} fill="none" stroke={s.color} strokeWidth={s.width ?? 2} strokeDasharray={s.dash} vectorEffect="non-scaling-stroke" />
+                  <polyline key={i} points={toPoints(s.pts, p.x0, p.x1, p.y0, p.y1)} fill="none" stroke={s.color} strokeWidth={s.width ?? 2.5} strokeDasharray={s.dash} vectorEffect="non-scaling-stroke" />
                 ))}
               </svg>
               <div style={{ height: 18, flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', ...mono, fontSize: 11, color: C.muted }}>

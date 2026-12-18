@@ -106,13 +106,15 @@ export interface LapState {
   sessionBestSectors: [number | null, number | null, number | null];
   sessionBestLapMs: number | null;
   invalid: boolean; lapDistance: number; lapFraction: number;
-  deltaMs: number | null; predictedMs: number | null; refLapMs: number | null; refLabel: string;
+  deltaMs: number | null; predictedMs: number | null; refLap: number | null; refLapMs: number | null; refLabel: string;
   position: number; carsOnTrack: number; gridPosition: number;
   gapAheadMs: number | null; gapBehindMs: number | null; codeAhead: string | null; codeBehind: string | null;
   colorAhead: string | null; colorBehind: string | null;
   pitStops: number; penaltiesSec: number; warnings: number; cornerWarnings: number;
   pitStatus: number; driverStatus: number;
-  miniSectors: ('purple' | 'green' | 'yellow' | 'current' | null)[];
+  previousMini: LapState['miniSectors'];
+  previousLap: number;
+  miniSectors: ('invalid' | 'baseline' | 'purple' | 'green' | 'yellow' | 'current' | null)[];
 }
 
 export interface StintInfo { n: number; startLap: number; endLap: number | null; compound: number; actual: number }
@@ -147,6 +149,7 @@ export interface RadioMessage {
 }
 
 export interface Snapshot {
+  steward: { at: number; decision: string; reason: string } | null;
   t: number;
   link: LinkStatus;
   session: SessionInfo | null;
@@ -215,6 +218,7 @@ export type ServerMessage =
 export type ClientMessage =
   | { type: 'ask'; text: string }
   | { type: 'radio-ack'; id: number; accept: boolean }
+  | { type: 'preview-penalty' }
   | { type: 'simulate-flag'; flag: FlagState }
   | { type: 'source'; source: SourceKind; file?: string }
   | { type: 'replay-control'; action: 'pause' | 'play' | 'seek' | 'speed'; value?: number };
@@ -245,7 +249,7 @@ export interface Settings {
   source: SourceKind;
   autoProfile: boolean;
   units: { speed: 'kmh' | 'mph'; temp: 'c' | 'f'; pressure: 'psi' | 'bar'; fuel: 'kg' | 'laps' };
-  deltaRef: 'best' | 'previous' | 'alltime';
+  deltaRef: 'best' | 'stint' | 'session' | 'previous' | 'alltime';
   appearance: { accent: 'team' | string; density: 'normal' | 'compact' | 'large'; fullscreen: boolean; animations: boolean; display: number; carImage: string };
   flags: { theme: boolean; intensity: 'frame' | 'bar' | 'full'; react: Record<'yellow' | 'sc' | 'vsc' | 'red' | 'blue' | 'rain', boolean>; sound: boolean };
   radio: { voice: string; language: 'pt' | 'en'; volume: number; silentOnHotlap: boolean; enabled: boolean };
@@ -253,4 +257,23 @@ export interface Settings {
   data: { saveTelemetry: boolean };
   layouts: Record<SessionKind, ProfileLayout>;
   pitLossS: number;
+}
+
+export const MINI_COUNT = 24;
+export type ComparisonTrace = Pick<Trace, 'lap' | 'timeMs' | 'valid' | 'speed' | 'gear' | 't' | 'throttle' | 'brake'>;
+export interface ReviewLap {
+  trace: ComparisonTrace;
+  mini: LapState['miniSectors'];
+  times: (number | null)[];
+  compound: number;
+  age: number;
+  sectors: number[];
+  partial: boolean;
+}
+export interface Review {
+  field: CarRow[];
+  standings: Record<number, CarRow[]>;
+  session: SessionInfo | null;
+  map: TrackMap | null;
+  laps: ReviewLap[];
 }

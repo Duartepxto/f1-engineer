@@ -7,8 +7,8 @@ export interface WidgetMeta { name: string; source: string; variants: string[]; 
 export const CATALOG: Record<WidgetType, WidgetMeta> = {
   tower: { name: 'Classificação', source: 'Lap Data, Participants', variants: ['Completa (20 pilotos)', 'Só à minha volta (±3)'], data: ['Intervalo', 'Gap ao líder', 'Pneu e idade', 'Etiquetas DRS e PIT'] },
   map: { name: 'Mapa e mini-setores', source: 'Motion, Lap Data', variants: ['Mini-setores', 'Setores', 'Só traçado'], data: ['Rivais', 'Bandeiras por zona', 'Tempos de setor', 'Zonas de DRS'] },
-  laps: { name: 'Tempos de volta', source: 'Lap Data, Session History', variants: ['Completo', 'Só volta atual'], data: ['Setores', 'Últimas 5 voltas', 'Validade', 'Melhor pessoal'] },
-  delta: { name: 'Delta', source: 'calculado pela app', variants: ['Barra e número', 'Só número'], data: ['Previsão de volta', 'Referência: melhor volta', 'Referência: volta anterior'] },
+  laps: { name: 'Tempos de volta', source: 'Lap Data, Session History', variants: ['Completo', 'Lista grande', 'Só volta atual'], data: ['Setores', 'Voltas anteriores', 'Validade', 'Melhor pessoal'] },
+  delta: { name: 'Delta', source: 'calculado pela app', variants: ['Barra e número', 'Só número'], data: ['Volta de referência', 'Referência: melhor volta', 'Referência: volta anterior'] },
   dash: { name: 'Mostrador', source: 'Car Telemetry', variants: ['Volante F1', 'Minimal'], data: ['LEDs de rotação', 'DRS', 'Modo ERS', 'Bias e diferencial'] },
   trace: { name: 'Inputs ao vivo', source: 'Car Telemetry', variants: ['3 canais', 'Só pedais'], data: ['Acelerador', 'Travão', 'Volante'] },
   tyres: { name: 'Pneus e travões', source: 'Car Telemetry, Car Damage', variants: ['Completo', 'Compacto'], data: ['Temperatura de superfície', 'Temperatura do núcleo', 'Temperatura dos travões', 'Pressão', 'Desgaste'] },
@@ -55,7 +55,16 @@ const place = (rows: Row[]): WidgetPlacement[] => rows.map(([type, x, y, w, h]) 
 const profile = (rows: Row[]): ProfileLayout => ({ widgets: place(rows), themeOnFlags: true, showFlagBar: true, voice: true, hideHeaders: false });
 
 export const DEFAULT_LAYOUTS: Record<SessionKind, ProfileLayout> = {
-  corrida: profile([['tower', 0, 0, 5, 16], ['dash', 5, 0, 12, 4], ['delta', 5, 4, 12, 2], ['map', 5, 6, 7, 10], ['laps', 12, 6, 5, 6], ['tyreWear', 12, 12, 5, 4], ['tyres', 17, 0, 7, 7], ['energy', 17, 7, 4, 3], ['fuel', 21, 7, 3, 3], ['strategy', 17, 10, 7, 3], ['radio', 17, 13, 7, 3]]),
-  quali: profile([['session', 0, 0, 8, 2], ['delta', 8, 0, 16, 2], ['laps', 0, 2, 8, 7], ['map', 8, 2, 8, 7], ['dash', 16, 2, 8, 7], ['compare', 0, 9, 16, 7], ['tyres', 16, 9, 8, 7]]),
-  treinos: profile([['session', 0, 0, 8, 2], ['laps', 0, 2, 8, 7], ['tyres', 0, 9, 8, 7], ['delta', 8, 0, 16, 2], ['compare', 8, 2, 16, 7], ['tyreTemp', 8, 9, 8, 7], ['corners', 16, 9, 8, 7]]),
+  corrida: profile([
+    ['tower', 0, 0, 8, 16], ['delta', 8, 0, 16, 3], ['map', 8, 3, 9, 13],
+    ['laps', 17, 3, 7, 8], ['tyreWear', 17, 11, 7, 5],
+  ]),
+  quali: profile([
+    ['tower', 0, 0, 8, 16], ['delta', 8, 0, 16, 3], ['map', 8, 3, 9, 13],
+    ['session', 17, 3, 7, 3], ['laps', 17, 6, 7, 10],
+  ]),
+  treinos: profile([
+    ['delta', 0, 0, 16, 3], ['map', 0, 3, 9, 13], ['laps', 9, 3, 7, 13],
+    ['session', 16, 0, 8, 3], ['tyres', 16, 3, 8, 9], ['weather', 16, 12, 8, 4],
+  ]),
 };
