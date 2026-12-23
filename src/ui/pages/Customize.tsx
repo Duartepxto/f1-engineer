@@ -5,7 +5,8 @@ import { CATALOG, CATEGORIES, PROFILE_NAMES, PROFILE_SESSIONS, DEFAULT_LAYOUTS }
 import type { ProfileLayout, WidgetPlacement, WidgetType } from '../../shared/types';
 import type { SessionKind } from '../../shared/f1';
 import { C, mono } from '../components/common';
-import { COLS, ROWS, useSize, Grid } from '../components/Grid';
+import { COLS, ROWS, Grid } from '../components/Grid';
+import { useSize } from '../components/useSize';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const overlaps = (a: WidgetPlacement, b: WidgetPlacement) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

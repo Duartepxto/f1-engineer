@@ -8,6 +8,8 @@ import type { FlagState, Settings } from '../shared/types';
 import type { SessionKind } from '../shared/f1';
 import { C, mono } from './components/common';
 import { Grid } from './components/Grid';
+import { Intro, Lights } from './components/Lights';
+import { formatLap } from '../shared/f1';
 import { HistoryPage } from './pages/History';
 import { SetupPage } from './pages/Setup';
 import { CustomizePage } from './pages/Customize';
@@ -98,7 +100,7 @@ function FlagBar() {
   const t = session ? (session.type === 18 ? `VOLTA ${lap?.num ?? '—'}` : session.kind === 'corrida' ? `VOLTA ${lap?.num ?? 0}/${session.totalLaps}` : `${Math.floor(session.timeLeft / 60)}:${String(session.timeLeft % 60).padStart(2, '0')}`) : '';
   return (
     <div className="race-strip" data-flag={flag} style={{ height: 40, flex: 'none', background: C.inner, borderBottom: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 18, paddingRight: 12 }} role="status" aria-live="polite">
-      <div style={{ height: 40, width: 200, flex: 'none', display: 'flex', alignItems: 'center', paddingLeft: 22, background: f.c, color: f.fg, fontWeight: 900, fontSize: 15, letterSpacing: '.08em' }}>{label}</div>
+      <div key={label} className="flag-chip" style={{ background: f.c, color: f.fg }}><span>{label}</span></div>
       <span style={{ fontSize: 15, fontWeight: 600, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{session?.flagMessage ?? 'À espera da sessão'}</span>
       <div style={{ flex: 1 }} />
       <span style={{ ...mono, fontSize: 14, color: C.muted, whiteSpace: 'nowrap' }}>{session ? `${session.name.toUpperCase()} · ${t}` : ''}</span>
@@ -162,6 +164,30 @@ function useFlagSound(flag: FlagState, on: boolean) {
   }, [flag, on]);
 }
 
+/** Faixa de volta mais rápida, como na transmissão: roxa se for a melhor da sessão, verde se for a tua melhor. */
+function LapBanner() {
+  const lap = useStore((s) => s.snap?.lap);
+  const me = useStore((s) => s.snap?.team);
+  const uid = useStore((s) => s.snap?.session?.uid);
+  const seen = useRef<string | null>(null);
+  const [show, setShow] = useState<{ n: number; ms: number; purple: boolean } | null>(null);
+  const best = lap?.bestLapNum && lap.bestMs ? `${uid}/${lap.bestLapNum}/${lap.bestMs}` : null;
+  useEffect(() => {
+    if (!best || !lap?.bestMs || !lap.bestLapNum) return;
+    const [before] = (seen.current ?? '').split('/');
+    const first = seen.current === null || before !== String(uid);
+    seen.current = best;
+    if (first) return;
+    setShow({ n: lap.bestLapNum, ms: lap.bestMs, purple: lap.sessionBestLapMs === null || lap.bestMs <= lap.sessionBestLapMs });
+    const t = setTimeout(() => setShow(null), 6000);
+    return () => clearTimeout(t);
+  }, [best]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!show) return null;
+  return <aside className="lap-banner" data-purple={show.purple} role="status">
+    <i style={{ background: me?.color }} /><b>{show.purple ? 'Volta mais rápida' : 'Melhor volta pessoal'}</b><span>V{show.n}</span><strong>{formatLap(show.ms)}</strong>
+  </aside>;
+}
+
 export function App() {
   const settings = useStore((s) => s.settings);
   const session = useStore((s) => s.snap?.session);
@@ -205,6 +231,8 @@ export function App() {
   }, [density, settings?.appearance.animations]);
 
   return (
+    <>
+    {settings && <Intro enabled={settings.appearance.animations !== false} />}
     <div className={page === 'painel' ? 'live-view' : 'workspace'} style={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative', zoom: density === 'large' ? 1.12 : density === 'compact' ? 0.92 : 1 }}>
       <AppBar page={page} profile={profile} setProfile={setProfile} auto={auto} />
       {page !== 'painel' && page !== 'inicio' && <h1 className="page-name">{PAGES.find(([key]) => key === page)?.[1]}</h1>}
@@ -218,9 +246,11 @@ export function App() {
         <img src="./brand/f1e-mark.svg" width="32" alt="F1 Engineer" />
         <strong>COMISSÁRIOS</strong><b>{steward.decision}</b><span>{steward.reason}</span>
       </aside>}
+      {page === 'painel' && settings?.appearance.animations !== false && <LapBanner />}
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {page === 'inicio' && <Home />}
-        {page === 'painel' && layout && <Grid widgets={layout.widgets} hideHeaders={layout.hideHeaders} />}
+        {page === 'painel' && layout && !session && <div className="waiting"><Lights loop /><h2>À espera do jogo</h2><p>Entra em pista no F1 25 e o painel arranca sozinho.</p><a href="#definicoes?section=0">Ver ligação</a></div>}
+        {page === 'painel' && layout && session && <Grid widgets={layout.widgets} hideHeaders={layout.hideHeaders} />}
         {page === 'painel' && !layout && <div className="empty">A carregar…</div>}
         {page === 'historico' && <HistoryPage key={route} />}
         {page === 'setup' && <SetupPage />}
@@ -231,5 +261,6 @@ export function App() {
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', border: `4px solid ${fc}`, ...(intensity === 'full' ? { boxShadow: `inset 0 0 0 4px ${fc}, inset 0 0 160px ${fc}55` } : {}) }} />
       )}
     </div>
+    </>
   );
 }

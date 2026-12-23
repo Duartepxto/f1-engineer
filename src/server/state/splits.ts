@@ -1,4 +1,5 @@
 import { MINI_COUNT, type LapState } from '../../shared/types';
+import { miniBounds } from '../../shared/minis';
 import type { LapDataEntry } from '../udp/packets';
 
 type Colors = LapState['miniSectors'];
@@ -6,6 +7,8 @@ type Sample = { lap: number; distance: number; ms: number; invalid: boolean; cro
 
 export class Splits {
   private cars = new Map<number, Sample>();
+  private bounds: number[] = [];
+  private boundsKey = '';
   private rivals = Array<number>(MINI_COUNT).fill(Infinity);
   personal = Array<number>(MINI_COUNT).fill(Infinity);
   current: Colors = Array(MINI_COUNT).fill(null);
@@ -24,8 +27,16 @@ export class Splits {
     });
   }
 
-  update(all: LapDataEntry[], player: number, length: number) {
-    const step = length / MINI_COUNT;
+  update(all: LapDataEntry[], player: number, length: number, s2 = 0, s3 = 0) {
+    const key = `${length}/${s2}/${s3}`;
+    if (key !== this.boundsKey) { this.boundsKey = key; this.bounds = miniBounds(length, s2, s3); }
+    const bounds = this.bounds;
+    const step = Math.min(...bounds.slice(1).map((b, i) => b - bounds[i]));
+    const indexOf = (d: number) => {
+      let i = MINI_COUNT - 1;
+      while (i > 0 && d < bounds[i]) i--;
+      return i;
+    };
     all.forEach((car, idx) => {
       if (car.resultStatus < 2 || !car.currentLapNum) return;
       const lap = car.currentLapNum;
@@ -58,11 +69,11 @@ export class Splits {
       }
       const times = prev.crossings;
       if (ms < prev.ms && distance < 100) times[0] = 0;
-      const sector = Math.max(0, Math.min(MINI_COUNT - 1, Math.floor(distance / step)));
+      const sector = indexOf(distance);
       if (ms < prev.ms || distance < prev.distance - 10) times.fill(NaN, sector + 1);
       if (distance - prev.distance >= step) times[sector] = NaN;
       if (distance > prev.distance && distance - prev.distance < step && ms > prev.ms) {
-        const boundary = sector * step;
+        const boundary = bounds[sector];
         if (sector && prev.distance < boundary) {
           times[sector] = Math.round(prev.ms + (ms - prev.ms) * (boundary - prev.distance) / (distance - prev.distance));
         }
@@ -74,6 +85,6 @@ export class Splits {
     const me = this.cars.get(player);
     if (!me) return;
     this.current = this.colors(me.crossings, !me.invalid);
-    if (me.distance >= 0 && me.distance < length) this.current[Math.floor(me.distance / step)] = 'current';
+    if (me.distance >= 0 && me.distance < length) this.current[indexOf(me.distance)] = 'current';
   }
 }

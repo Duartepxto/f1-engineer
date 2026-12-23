@@ -48,6 +48,16 @@ export async function startServer(opts: ServerOptions) {
   state.onAlltimeCandidate = (trackId, trace) => {
     try { writeFileSync(join(refDir, `track-${trackId}.json`), JSON.stringify(trace)); } catch { /* sem espaço ou permissões */ }
   };
+  // traçado medido no jogo, por pista: fica guardado para as próximas sessões
+  const mapDir = join(opts.dataDir, 'maps');
+  mkdirSync(mapDir, { recursive: true });
+  const loadMap = (trackId: number) => {
+    try { state.savedMap = JSON.parse(readFileSync(join(mapDir, `track-${trackId}.json`), 'utf8')); } catch { state.savedMap = null; }
+  };
+  state.onMapMeasured = (trackId, points) => {
+    if (source === 'sim') return;
+    try { writeFileSync(join(mapDir, `track-${trackId}.json`), JSON.stringify(points)); } catch { /* sem espaço ou permissões */ }
+  };
   let lastTrackId: number | null = null;
 
   state.hooks = {
@@ -74,7 +84,7 @@ export async function startServer(opts: ServerOptions) {
     lastPacket = Date.now();
     if (r.packet.id === PacketId.CarTelemetry) packets++;
     state.ingest(r.packet);
-    if (state.session && state.session.trackId !== lastTrackId) { lastTrackId = state.session.trackId; loadAlltime(lastTrackId); }
+    if (state.session && state.session.trackId !== lastTrackId) { lastTrackId = state.session.trackId; loadAlltime(lastTrackId); if (source !== 'sim') loadMap(lastTrackId); }
     if (fromLive && settings.value.data.saveTelemetry) {
       const uid = state.sessionUID;
       if (uid && uid !== recordingSession && state.session) {

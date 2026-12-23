@@ -3,9 +3,10 @@ import { useStore, useUnits, EMPTY } from '../store';
 import { compound, ACTUAL_COMPOUNDS, ERS_MODE, FUEL_MIX } from '../../shared/f1';
 import {
   Panel, Empty, ChartPanel, C, mono, WHEEL_COLORS, WHEEL_NAMES, tyreHeat, brakeHeat, wearColor, damageColor, damageTint,
-  kmLabels, yBand, channelSeries, type WidgetProps, type SideCell,
+  kmLabels, yBand, channelSeries, type WidgetProps, type SideCell, type Band,
 } from '../components/common';
 import { CarTop } from '../components/CarTop';
+import { Tyre } from '../components/Tyre';
 
 const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
 
@@ -17,14 +18,15 @@ export function WTyres({ w, h, options, hideHeader }: WidgetProps) {
   const full = options?.variante !== 'Compacto';
   if (!car) return <Panel w={w} h={h} title="PNEUS E TRAVÕES" hideHeader={hideHeader}><Empty>À espera da telemetria do carro.</Empty></Panel>;
   const c = compound(car.compoundVisual);
-  const names = ['DIANT. ESQ.', 'DIANT. DIR.', 'TRAS. ESQ.', 'TRAS. DIR.'];
+  const roomy = w >= 480, tall = h >= 340;
+  const names = roomy ? ['Diant. esq.', 'Diant. dir.', 'Tras. esq.', 'Tras. dir.'] : WHEEL_NAMES;
   const cols = car.tyreSurface.map(tyreHeat);
   const carH = Math.max(120, h - 30 - 34 - 14);
   const carW = Math.max(70, Math.min(180, Math.round((carH * 208) / 562), Math.round(w * 0.28)));
   return (
-    <Panel w={w} h={h} title="PNEUS E TRAVÕES" right={`JANELA ${units.temp(85)}–${units.temp(105)} ${units.tempUnit}`} hideHeader={hideHeader}>
+    <Panel w={w} h={h} title="PNEUS E TRAVÕES" right={`Janela ${units.temp(85)}–${units.temp(105)} ${units.tempUnit}`} hideHeader={hideHeader}>
       <div style={{ height: 34, flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden' }}>
-        <i style={{ width: 18, height: 18, borderRadius: '50%', border: `4px solid ${c.color}`, display: 'inline-block', flex: 'none' }} />
+        <Tyre visual={car.compoundVisual} />
         <span>{c.name} {ACTUAL_COMPOUNDS[car.compoundActual] ?? ''} · {car.tyreAge} {car.tyreAge === 1 ? 'volta' : 'voltas'}</span>
         <span style={{ marginLeft: 'auto', color: C.muted }}>Desgaste médio <b style={{ color: C.text, ...mono }}>{Math.round(avg(car.tyreWear))}%</b></span>
       </div>
@@ -39,16 +41,16 @@ export function WTyres({ w, h, options, hideHeader }: WidgetProps) {
           return (
             <div key={i} style={{
               gridColumn: left ? 1 : 3, gridRow: i < 2 ? 1 : 2, background: C.inner, [left ? 'borderRight' : 'borderLeft']: `4px solid ${cols[i]}`,
-              padding: '8px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 0, minWidth: 0,
+              padding: tall ? '8px 12px' : '4px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 0, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap',
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700, letterSpacing: '.12em', color: C.muted }}>
-                <span>{names[i]}</span><span style={{ ...mono, letterSpacing: 0, color: C.text }}>{units.pressure(car.tyrePressure[i])} {units.pressureUnit}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: C.muted }}>
+                <span>{names[i]}</span><span style={{ ...mono, letterSpacing: 0, color: C.text }}>{units.pressure(car.tyrePressure[i])}{roomy && ` ${units.pressureUnit}`}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                 <span style={{ ...mono, fontSize: Math.min(34, w / 16), fontWeight: 700, lineHeight: 1, color: cols[i] }}>{units.temp(surf)}°</span>
-                <span style={{ fontSize: 12, color: C.muted }}>superfície</span>
+                {roomy && <span style={{ fontSize: 12, color: C.muted }}>superfície</span>}
               </div>
-              {full && (
+              {full && (roomy || tall) && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: C.muted, gap: 6, flexWrap: 'wrap' }}>
                   <span>Núcleo <b style={{ ...mono, color: C.text }}>{units.temp(car.tyreInner[i])}°</b></span>
                   <span>Travão <b style={{ ...mono, color: brakeHeat(car.brakeTemp[i]) }}>{units.temp(car.brakeTemp[i])}°</b></span>
@@ -100,17 +102,17 @@ export function WTyreWear({ w, h, options, hideHeader }: WidgetProps) {
   });
   const yMax = Math.max(80, Math.ceil(Math.max(...proj.map((p) => p[1][1]).filter((x) => x < 120)) / 20) * 20);
   const win = session?.pitWindow;
-  const bands = [yBand(69.6, 70.4, 0, yMax, C.hot)];
+  const bands: Band[] = [];
   if (win) bands.push({ x: ((win.ideal - start + 1) / xMax) * 1000, y: 0, w: ((win.latest - win.ideal + 1) / xMax) * 1000, h: 300, c: '#f2f2f710' });
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => [
-    { t: WHEEL_NAMES[i], label: true },
-    { t: `${Math.round(car?.tyreWear[i] ?? 0)}%`, c: WHEEL_COLORS[i], bold: true },
+    { t: WHEEL_NAMES[i], label: true, swatch: WHEEL_COLORS[i] },
+    { t: `${Math.round(car?.tyreWear[i] ?? 0)}%`, bold: true },
     { t: `+${rate[i].toFixed(1)}` },
     { t: lim[i] ? `V${lim[i]}` : '—', c: lim[i] && lim[i]! <= total ? C.amber : C.muted },
   ]);
   if (numbersOnly) {
     return (
-      <Panel w={w} h={h} title={`DESGASTE DOS PNEUS · STINT ${stint?.n ?? 1}`} right={`${c.name.toUpperCase()} · ${car?.tyreAge ?? 0} VOLTAS`} hideHeader={hideHeader}>
+      <Panel w={w} h={h} title={`DESGASTE DOS PNEUS · STINT ${stint?.n ?? 1}`} right={`${c.name} · ${car?.tyreAge ?? 0} voltas`} hideHeader={hideHeader}>
         <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8, padding: 12 }}>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} style={{ background: C.inner, borderTop: `3px solid ${WHEEL_COLORS[i]}`, padding: '8px 12px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
@@ -124,16 +126,16 @@ export function WTyreWear({ w, h, options, hideHeader }: WidgetProps) {
     );
   }
   return (
-    <ChartPanel w={w} h={h} hideHeader={hideHeader} title={`DESGASTE DOS PNEUS · STINT ${stint?.n ?? 1}`} meta={`${c.name.toUpperCase()} · ${car?.tyreAge ?? 0} VOLTAS`}
-      legend={[...WHEEL_NAMES.map((n, i) => ({ l: n, c: WHEEL_COLORS[i] })), { l: 'limite 70%', c: C.hot }]}
+    <ChartPanel w={w} h={h} hideHeader={hideHeader} title={`DESGASTE DOS PNEUS · STINT ${stint?.n ?? 1}`} meta={`${c.name} · ${car?.tyreAge ?? 0} voltas`}
+      legend={[...WHEEL_NAMES.map((n, i) => ({ l: n, c: WHEEL_COLORS[i] }))]}
       yl={[0, 1, 2, 3, 4].map((k) => `${Math.round(yMax - (yMax * k) / 4)}%`)}
       xl={[0, 1, 2, 3, 4].map((k) => `V${Math.round(start + (xMax * k) / 4)}`)}
       x0={0} x1={xMax} y0={0} y1={yMax}
       series={[...pts.map((a, i) => ({ pts: a, color: WHEEL_COLORS[i] })), ...proj.map((a, i) => ({ pts: a, color: WHEEL_COLORS[i], width: 1.5, dash: '5 4' }))]}
-      bands={bands}
+      bands={bands} refs={[{ y: 70, l: 'Limite 70%', c: C.hot }]} fmt={(v) => `${v.toFixed(1)}%`} xfmt={(x) => `Volta ${Math.floor(start + x)}`}
       side={{ width: 210, cols: '34px 1fr 1fr 1fr', head: ['', 'AGORA', '/VOLTA', '70% EM'], rows }}
       empty={!car ? 'À espera dos dados de desgaste.' : undefined}
-      note={`Tracejado: projeção com o ritmo das últimas voltas.${win ? ` Zona clara: janela de box V${win.ideal}–V${win.latest}.` : ''}`}
+      note={`Tracejado: projeção.${win ? ` Zona clara: janela de box V${win.ideal}–V${win.latest}.` : ''}`}
       ariaLabel="Desgaste de cada pneu por volta, com projeção até ao limite de 70%" />
   );
 }
@@ -150,17 +152,17 @@ export function WTyreTemp({ w, h, options, hideHeader }: WidgetProps) {
   const now = car ? (core ? car.tyreInner : car.tyreSurface) : [0, 0, 0, 0];
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => {
     const mx = Math.max(0, ...series[i].pts.map((p) => p[1]));
-    return [{ t: WHEEL_NAMES[i], label: true }, { t: `${units.temp(now[i])}°`, c: tyreHeat(now[i]), bold: true }, { t: mx ? `${units.temp(mx)}°` : '—' }];
+    return [{ t: WHEEL_NAMES[i], label: true, swatch: WHEEL_COLORS[i] }, { t: `${units.temp(now[i])}°`, c: tyreHeat(now[i]), bold: true }, { t: mx ? `${units.temp(mx)}°` : '—' }];
   });
   return (
-    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="TEMPERATURA DOS PNEUS · VOLTA ATUAL" meta={core ? 'NÚCLEO' : 'SUPERFÍCIE'}
+    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="TEMPERATURA DOS PNEUS · VOLTA ATUAL" meta={core ? 'Núcleo' : 'Superfície'}
       legend={[...WHEEL_NAMES.map((n, i) => ({ l: n, c: WHEEL_COLORS[i] })), { l: `janela ${units.temp(85)}–${units.temp(105)} ${units.tempUnit}`, c: '#00d85a55' }]}
       yl={[130, 112, 95, 78, 60].map((v) => `${units.temp(v)}°`)} xl={kmLabels(length)}
       x0={0} x1={1} y0={60} y1={130} series={series} bands={[yBand(85, 105, 60, 130, '#00d85a14')]}
       side={{ width: 210, cols: '34px 1fr 1fr', head: ['', 'AGORA', 'MÁX.'], rows }}
       empty={!cur ? 'À espera da volta atual.' : undefined}
       note="Os dianteiros aquecem nas travagens e os traseiros nas saídas lentas. Dados: Car Telemetry."
-      ariaLabel="Temperatura de cada pneu ao longo da volta, com a janela de funcionamento" />
+      fmt={(v) => `${units.temp(v)}°`} xfmt={(x) => `${((x * length) / 1000).toFixed(2)} km`} ariaLabel="Temperatura de cada pneu ao longo da volta, com a janela de funcionamento" />
   );
 }
 
@@ -175,17 +177,17 @@ export function WBrakeTemp({ w, h, hideHeader }: WidgetProps) {
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => {
     const now = car?.brakeTemp[i] ?? 0;
     const mx = Math.max(0, ...series[i].pts.map((p) => p[1]));
-    return [{ t: WHEEL_NAMES[i], label: true }, { t: `${units.temp(now)}°`, c: now > 1000 ? C.hot : now < 300 ? C.blue : C.text, bold: true }, { t: mx ? `${units.temp(mx)}°` : '—' }];
+    return [{ t: WHEEL_NAMES[i], label: true, swatch: WHEEL_COLORS[i] }, { t: `${units.temp(now)}°`, c: now > 1000 ? C.hot : now < 300 ? C.blue : C.text, bold: true }, { t: mx ? `${units.temp(mx)}°` : '—' }];
   });
   return (
-    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="TEMPERATURA DOS TRAVÕES · VOLTA ATUAL" meta={`JANELA ${units.temp(400)}–${units.temp(1000)} ${units.tempUnit}`}
+    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="TEMPERATURA DOS TRAVÕES · VOLTA ATUAL" meta={`Janela ${units.temp(400)}–${units.temp(1000)} ${units.tempUnit}`}
       legend={WHEEL_NAMES.map((n, i) => ({ l: n, c: WHEEL_COLORS[i] }))}
       yl={[1200, 900, 600, 300, 0].map((v) => `${units.temp(v)}°`)} xl={kmLabels(length)}
       x0={0} x1={1} y0={0} y1={1200} series={series} bands={[yBand(400, 1000, 0, 1200, '#00d85a10')]}
       side={{ width: 180, cols: '34px 1fr 1fr', head: ['', 'AGORA', 'PICO'], rows }}
       empty={!cur ? 'À espera da volta atual.' : undefined}
       note="Os picos marcam as travagens fortes. Dados: Car Telemetry."
-      ariaLabel="Temperatura de cada disco de travão ao longo da volta" />
+      fmt={(v) => `${units.temp(v)}°`} xfmt={(x) => `${((x * length) / 1000).toFixed(2)} km`} ariaLabel="Temperatura de cada disco de travão ao longo da volta" />
   );
 }
 
@@ -236,7 +238,7 @@ export function WFuel({ w, h, options, hideHeader }: WidgetProps) {
   const left = session?.totalLaps ? Math.max(0, session.totalLaps - (lap?.num ?? 0) + 1 - (lap?.lapFraction ?? 0)) : null;
   const lapsInTank = car.fuelPerLap ? car.fuelKg / car.fuelPerLap : null;
   return (
-    <Panel w={w} h={h} title="COMBUSTÍVEL" right={w < 300 ? undefined : `MISTURA ${(FUEL_MIX[car.fuelMix] ?? '').toUpperCase()}`} hideHeader={hideHeader}>
+    <Panel w={w} h={h} title="COMBUSTÍVEL" right={w < 300 ? undefined : `Mistura ${(FUEL_MIX[car.fuelMix] ?? '').toLowerCase()}`} hideHeader={hideHeader}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 8, padding: '10px 12px 12px', minHeight: 0 }}>
         {!marginOnly && <>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -264,19 +266,18 @@ export function WERSLap({ w, h, hideHeader }: WidgetProps) {
   const n = Math.max(D.length, 1);
   const step = 1000 / n;
   const bw = step * 0.3;
-  const bands = D.flatMap((d, i) => {
-    const x = i * step + step * 0.18;
+  const bands: Band[] = D.flatMap((d, i) => {
+    const x = i * step + step * 0.185;
     const hd = (Math.min(4.5, d.ersUsedMJ ?? 0) / 4.5) * 300;
     const hh = (Math.min(4.5, d.ersHarvestMJ ?? 0) / 4.5) * 300;
-    return [{ x, y: 300 - hd, w: bw, h: hd, c: C.text }, { x: x + bw * 1.13, y: 300 - hh, w: bw, h: hh, c: C.green }];
+    return [{ x, y: 300 - hd, w: bw, h: hd, c: '#d95926', round: true }, { x: x + bw * 1.13, y: 300 - hh, w: bw, h: hh, c: '#199e70', round: true }];
   });
-  bands.push(yBand(3.98, 4.02, 0, 4.5, C.hot));
   const used = avg(D.map((d) => d.ersUsedMJ ?? 0));
   const rec = avg(D.map((d) => d.ersHarvestMJ ?? 0));
   return (
     <ChartPanel w={w} h={h} hideHeader={hideHeader} title="ERS POR VOLTA" meta={D.length ? `V${D[0].n}–V${D[D.length - 1].n}` : ''}
-      legend={[{ l: 'Usada', c: C.text }, { l: 'Recuperada (K + H)', c: C.green }, { l: 'Limite 4 MJ', c: C.hot }]}
-      yl={['4.5', '3.4', '2.3', '1.1', '0 MJ']} xl={D.filter((_, i) => i % 2 === 0).map((d) => `V${d.n}`)}
+      legend={[{ l: 'Usada', c: '#d95926' }, { l: 'Recuperada (K + H)', c: '#199e70' }]} refs={[{ y: 4, l: 'Limite 4 MJ' }]}
+      yl={['4.5', '3.4', '2.3', '1.1', '0 MJ']} columns xl={D.map((d) => `V${d.n}`)}
       x0={0} x1={1} y0={0} y1={4.5} series={[]} bands={bands}
       empty={D.length === 0 ? 'Os dados aparecem no fim de cada volta.' : undefined}
       note={D.length ? `Média: usas ${used.toFixed(1)} MJ e recuperas ${rec.toFixed(1)} MJ por volta.` : 'Dados: Car Status.'}
@@ -290,7 +291,7 @@ export function WPU({ w, h, hideHeader }: WidgetProps) {
   const units = useUnits();
   if (!car) return <Panel w={w} h={h} title="UNIDADE MOTRIZ · DESGASTE" hideHeader={hideHeader}><Empty>Sem dados.</Empty></Panel>;
   const R: [string, number][] = [['Motor de combustão', car.pu.ice], ['MGU-H', car.pu.mguh], ['MGU-K', car.pu.mguk], ['Bateria (ES)', car.pu.es], ['Eletrónica (CE)', car.pu.ce], ['Turbo (TC)', car.pu.tc], ['Caixa de velocidades', car.damage.gearbox]];
-  const state = car.pu.blown ? 'MOTOR PARTIDO' : car.pu.seized ? 'MOTOR GRIPADO' : 'MOTOR OK';
+  const state = car.pu.blown ? 'MOTOR PARTIDO' : car.pu.seized ? 'MOTOR GRIPADO' : 'Motor OK';
   return (
     <Panel w={w} h={h} title="UNIDADE MOTRIZ · DESGASTE" right={<span style={{ color: car.pu.blown || car.pu.seized ? C.bad : C.muted }}>{state}</span>} hideHeader={hideHeader}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', padding: '6px 14px', minHeight: 0 }}>
@@ -317,7 +318,7 @@ export function WDamage({ w, h, options, hideHeader }: WidgetProps) {
   const listOnly = options?.variante === 'Só lista';
   if (!car) return <Panel w={w} h={h} title="DANOS" hideHeader={hideHeader}><Empty>Sem dados.</Empty></Panel>;
   const D = car.damage;
-  const R: [string, number][] = [['Asa diant. esquerda', D.fwl], ['Asa diant. direita', D.fwr], ['Asa traseira', D.rw], ['Fundo', D.floor], ['Difusor', D.diffuser], ['Pontões', D.sidepod], ['Caixa de velocidades', D.gearbox], ['Motor', D.engine]];
+  const R: [string, number][] = [['Asa diant. esq.', D.fwl], ['Asa diant. dir.', D.fwr], ['Asa traseira', D.rw], ['Fundo', D.floor], ['Difusor', D.diffuser], ['Pontões', D.sidepod], ['Caixa', D.gearbox], ['Motor', D.engine]];
   const faults = `DRS ${D.drsFault ? 'FALHA' : 'OK'} · ERS ${D.ersFault ? 'FALHA' : 'OK'}`;
   const carH = Math.max(140, h - 30 - 20);
   const carW = Math.round((carH * 208) / 562);
@@ -352,7 +353,7 @@ export function WTyreSets({ w, h, hideHeader }: WidgetProps) {
   const list = sets.filter((s) => s.available || s.fitted);
   const best = list.filter((s) => !s.fitted).sort((a, b) => a.wear - b.wear)[0];
   return (
-    <Panel w={w} h={h} title="JOGOS DE PNEUS" right={`${list.length} DISPONÍVEIS`} hideHeader={hideHeader}>
+    <Panel w={w} h={h} title="JOGOS DE PNEUS" right={`${list.length} disponíveis`} hideHeader={hideHeader}>
       {list.length === 0 ? <Empty>À espera do pacote Tyre Sets.</Empty> : (
         <div className="scroll" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '4px 12px', minHeight: 0 }}>
           {list.map((s) => {
@@ -360,9 +361,9 @@ export function WTyreSets({ w, h, hideHeader }: WidgetProps) {
             const st = s.fitted ? 'MONTADO' : s.wear === 0 ? 'NOVO' : 'USADO';
             return (
               <div key={s.idx} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, flex: 'none', borderBottom: `1px solid ${C.line2}` }}>
-                <i style={{ width: 22, height: 22, borderRadius: '50%', border: `5px solid ${c.color}`, display: 'inline-block', flex: 'none' }} />
+                <Tyre visual={s.visual} size={26} />
                 <span style={{ flex: 1, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden' }}>{c.name} {ACTUAL_COMPOUNDS[s.actual] ?? ''}{best?.idx === s.idx ? <span style={{ color: C.green, fontSize: 11, marginLeft: 6 }}>SUGERIDO</span> : null}</span>
-                <span style={{ width: 64, fontSize: 12, fontWeight: 700, color: st === 'MONTADO' ? C.red : st === 'NOVO' ? C.green : C.muted }}>{st}</span>
+                <span style={{ width: 64, fontSize: 12, fontWeight: 700, color: st === 'MONTADO' ? C.text : st === 'NOVO' ? C.green : C.muted }}>{st}</span>
                 <div style={{ width: 70, height: 6, background: C.line }}><div style={{ height: 6, width: `${s.wear}%`, background: C.text }} /></div>
                 <span style={{ width: 40, textAlign: 'right', ...mono, fontSize: 13 }}>{s.wear}%</span>
               </div>
@@ -389,7 +390,7 @@ export function WGForce({ w, h, options, hideHeader }: WidgetProps) {
     { l: 'PICO', v: `${peak.toFixed(1)} G` },
   ];
   return (
-    <Panel w={w} h={h} title="FORÇAS G" right="ÚLTIMOS 2 s" hideHeader={hideHeader}>
+    <Panel w={w} h={h} title="FORÇAS G" right="últimos 2 s" hideHeader={hideHeader}>
       <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 10 }}>
         {numbersOnly ? (
           <span style={{ ...mono, fontSize: Math.min(64, w / 5), fontWeight: 700 }}>{now ? Math.hypot(now.lat, now.lon).toFixed(1) : '0.0'} G</span>
@@ -428,7 +429,7 @@ export function WTrace({ w, h, options, hideHeader }: WidgetProps) {
   ];
   if (pedalsOnly) bands = bands.slice(0, 2);
   return (
-    <Panel w={w} h={h} title="INPUTS AO VIVO" right="ÚLTIMOS 8 s" hideHeader={hideHeader}>
+    <Panel w={w} h={h} title="INPUTS AO VIVO" right="últimos 8 s" hideHeader={hideHeader}>
       <div style={{ flex: 1, display: 'flex', gap: 12, padding: '10px 12px 12px', minHeight: 0 }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
           {bands.map((b) => (
@@ -463,13 +464,13 @@ export function WSlip({ w, h, options, hideHeader }: WidgetProps) {
   const series = wheels.map((i) => ({ maxStep: 0.5, pts: live.map((p) => [8 - (t1 - p.t) / 1000, Math.min(20, Math.abs(p.slipRatio[i]) * 100)] as [number, number]), color: WHEEL_COLORS[i], width: 1.8 }));
   const rows: SideCell[][] = [0, 1, 2, 3].map((i) => {
     const s = now ? Math.abs(now.slipRatio[i]) * 100 : 0;
-    return [{ t: WHEEL_NAMES[i], label: true }, { t: `${s.toFixed(1)}%`, c: s > 10 ? C.hot : C.text, bold: true }, { t: now ? `${((now.slipAngle[i] * 180) / Math.PI).toFixed(1)}°` : '—' }];
+    return [{ t: WHEEL_NAMES[i], label: true, swatch: WHEEL_COLORS[i] }, { t: `${s.toFixed(1)}%`, c: s > 10 ? C.hot : C.text, bold: true }, { t: now ? `${((now.slipAngle[i] * 180) / Math.PI).toFixed(1)}°` : '—' }];
   });
   return (
-    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="ESCORREGAMENTO DAS RODAS" meta="ÚLTIMOS 8 s"
-      legend={[...wheels.map((i) => ({ l: WHEEL_NAMES[i], c: WHEEL_COLORS[i] })), { l: 'patinagem > 10%', c: C.hot }]}
+    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="ESCORREGAMENTO DAS RODAS" meta="últimos 8 s"
+      legend={[...wheels.map((i) => ({ l: WHEEL_NAMES[i], c: WHEEL_COLORS[i] }))]}
       yl={['20%', '15%', '10%', '5%', '0%']} xl={['−8 s', '−6', '−4', '−2', 'agora']}
-      x0={0} x1={8} y0={0} y1={20} series={series} bands={[yBand(9.8, 10.2, 0, 20, C.hot)]}
+      x0={0} x1={8} y0={0} y1={20} series={series} refs={[{ y: 10, l: 'Patinagem 10%', c: C.hot }]} fmt={(v) => `${v.toFixed(1)}%`} xfmt={(x) => `há ${(8 - x).toFixed(1)} s`}
       side={{ width: 160, cols: '30px 1fr 1fr', head: ['', 'RÁCIO', 'ÂNGULO'], rows }}
       empty={live.length < 2 ? 'À espera do pacote Motion Ex.' : undefined}
       note="Picos à saída das curvas lentas = patinagem ao acelerar. Dados: Motion Ex."
@@ -489,17 +490,17 @@ export function WAero({ w, h, hideHeader }: WidgetProps) {
   const mf = a.length ? Math.min(...a.map((p) => p[1])) : null;
   const mr = b.length ? Math.min(...b.map((p) => p[1])) : null;
   const rows: SideCell[][] = [
-    [{ t: 'Frente', label: true }, { t: `${f.toFixed(1)} mm`, c: C.blue, bold: true }],
-    [{ t: 'Traseira', label: true }, { t: `${r.toFixed(1)} mm`, c: C.yellow, bold: true }],
+    [{ t: 'Frente', label: true }, { t: `${f.toFixed(1)} mm`, bold: true }],
+    [{ t: 'Traseira', label: true }, { t: `${r.toFixed(1)} mm`, bold: true }],
     [{ t: 'Rake', label: true }, { t: `${(r - f).toFixed(1)} mm` }],
     [{ t: 'Mín. frente', label: true }, { t: mf === null ? '—' : `${mf.toFixed(1)} mm`, c: mf !== null && mf < 30 ? C.amber : C.text }],
     [{ t: 'Mín. traseira', label: true }, { t: mr === null ? '—' : `${mr.toFixed(1)} mm` }],
   ];
   return (
-    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="ALTURA AO SOLO · VOLTA ATUAL" meta="FUNDO A TOCAR ABAIXO DE 25 MM"
-      legend={[{ l: 'Frente', c: C.blue }, { l: 'Traseira', c: C.yellow }, { l: 'Limite 25 mm', c: C.hot }]}
+    <ChartPanel w={w} h={h} hideHeader={hideHeader} title="ALTURA AO SOLO · VOLTA ATUAL" meta="O fundo toca abaixo de 25 mm"
+      legend={[{ l: 'Frente', c: C.blue }, { l: 'Traseira', c: '#d95926' }]}
       yl={['100', '75', '50', '25', '0 mm']} xl={kmLabels(length)}
-      x0={0} x1={1} y0={0} y1={100} series={[{ pts: a, color: C.blue, maxStep: 1.5 / Math.max(1,(cur?.hF.length ?? 0)-1) }, { pts: b, color: C.yellow, maxStep: 1.5 / Math.max(1,(cur?.hR.length ?? 0)-1) }]} bands={[yBand(24.6, 25.4, 0, 100, C.hot)]}
+      x0={0} x1={1} y0={0} y1={100} series={[{ pts: a, color: C.blue, maxStep: 1.5 / Math.max(1,(cur?.hF.length ?? 0)-1) }, { pts: b, color: '#d95926', maxStep: 1.5 / Math.max(1,(cur?.hR.length ?? 0)-1) }]} refs={[{ y: 25, l: 'Limite 25 mm', c: C.hot }]} fmt={(v) => `${v.toFixed(1)} mm`} xfmt={(x) => `${((x * length) / 1000).toFixed(2)} km`}
       side={{ width: 190, cols: '1fr 1fr', head: ['', ''], rows }}
       empty={!cur ? 'À espera do pacote Motion Ex.' : undefined}
       note="Nas retas a carga aerodinâmica baixa o carro. Ajuda a afinar alturas e suspensão. Dados: Motion Ex."

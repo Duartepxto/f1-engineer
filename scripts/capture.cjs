@@ -32,7 +32,7 @@ app.whenReady().then(async () => {
 
   await wait(500);
 
-  const win = new BrowserWindow({ width: 1920, height: 1080, useContentSize: true, show: false, frame: false, webPreferences: { backgroundThrottling: false } });
+  const win = new BrowserWindow({ width: 1920, height: 1080, useContentSize: true, show: false, frame: false, webPreferences: { offscreen: true, backgroundThrottling: false } });
   await win.loadURL(BASE);
   for (const kind of ['corrida', 'quali', 'treinos']) {
     await source(win, kind);
@@ -41,6 +41,15 @@ app.whenReady().then(async () => {
   }
   await source(win, 'corrida');
   await wait(45000);
+  await shot(win, 'inicio', 'inicio');
+  // o Histórico só tem o que mostrar se a pasta de dados já tiver uma gravação
+  const recs = await win.webContents.executeJavaScript(`fetch('/api/recordings').then((r) => r.json())`);
+  if (recs.length) {
+    await win.loadURL(`${BASE}/#historico?file=${encodeURIComponent(recs[0].file)}`);
+    await wait(15000); // reconstruir a sessão demora
+    writeFileSync(join(media, 'historico.png'), (await win.webContents.capturePage()).toPNG());
+    console.log('captura historico');
+  }
   await shot(win, 'setup', 'setup', `(() => {
     const b = [...document.querySelectorAll('button')];
     const cell = (t) => b.find((x) => (x.getAttribute('aria-label') || '').startsWith(t));
@@ -48,7 +57,7 @@ app.whenReady().then(async () => {
     const c2 = cell('Curvas médias, meio'); c2?.click();
     b.find((x) => x.textContent === 'Patina à saída')?.click();
   })()`);
-  await shot(win, 'personalizar', 'personalizar', `document.querySelector('[aria-label^="Mapa e mini-setores"]')?.focus()`);
+  await shot(win, 'personalizar', 'personalizar', `document.querySelector('[aria-label^="Mapa e minissetores"]')?.focus()`);
   await shot(win, 'definicoes', 'definicoes');
   app.quit();
 });

@@ -1,10 +1,12 @@
 import { Sectors } from '../components/Sectors';
 // Widgets de tempo e volta: tempos, delta, relógio, telemetria vs referência, curvas, ritmo e gaps.
-import { useState, type MouseEvent } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useStore, useUnits, EMPTY } from '../store';
 import { formatLap, compound } from '../../shared/f1';
-import { Panel, Empty, ChartPanel, C, mono, kmLabels, yBand, type WidgetProps, type Series } from '../components/common';
-import type { LapState, ComparisonTrace } from '../../shared/types';
+import { useSize } from '../components/useSize';
+import { Tyre } from '../components/Tyre';
+import { Panel, Empty, ChartPanel, C, mono, yBand, linePath, type WidgetProps, type Series, type SideCell } from '../components/common';
+import type { LapState, ComparisonTrace, TrackCorner } from '../../shared/types';
 
 const s3 = (ms: number) => (ms / 1000).toFixed(3);
 const s2 = (ms: number) => (ms / 1000).toFixed(2);
@@ -23,6 +25,7 @@ function sectorColor(v: number, i: number, lap: LapState): string {
 export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
   const lap = useStore((s) => s.snap?.lap);
   const laps = useStore((s) => s.snap?.laps);
+  const me = useStore((s) => s.snap?.tower.find((r) => r.isPlayer));
   const onlyCurrent = options?.variante === 'Só volta atual';
   if (!lap) return <Panel w={w} h={h} title="TEMPOS DE VOLTA" hideHeader={hideHeader}><Empty>À espera de dados de volta do jogo.</Empty></Panel>;
   const best = lap.bestMs;
@@ -42,13 +45,11 @@ export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
   const showS = w >= (large ? 580 : 440);
   const narrow = w < (large ? 415 : 340);
   return (
-    <Panel w={w} h={h} style={{ containerType: "size" }} title="TEMPOS DE VOLTA" right={best ? `MELHOR ${formatLap(best)}${lap.bestLapNum ? ` · V${lap.bestLapNum}` : ''}` : 'SEM VOLTA VÁLIDA'} hideHeader={hideHeader}>
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: large ? "5px 12px" : "12px 14px 10px" }}>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span className="lbl12">VOLTA {lap.num} · EM CURSO</span>
-          <span style={{ ...mono, fontSize: 'clamp(23px, 9cqw, 40px)', fontWeight: 500, lineHeight: 1.1 }}>{formatLap(lap.currentMs) === '—' ? '0.000' : formatLap(lap.currentMs)}</span>
-        </div>
-        <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', color: lap.invalid ? C.bad : C.green, border: `1px solid ${lap.invalid ? C.bad : C.green}`, padding: '3px 8px', marginBottom: 6 }}>{lap.invalid ? 'INVÁLIDA' : 'VÁLIDA'}</span>
+    <Panel w={w} h={h} style={{ containerType: "size" }} title="TEMPOS DE VOLTA" right={best ? `Melhor ${formatLap(best)}${lap.bestLapNum ? ` · V${lap.bestLapNum}` : ''}` : 'Sem volta válida'} hideHeader={hideHeader}>
+      <div className="lap-card" data-invalid={lap.invalid}>
+        <div><i style={{ background: me?.color ?? C.red }} /><b>{me?.code ?? 'EU'}</b><span>P{lap.position || '—'}</span>{me && !!me.compound && <Tyre visual={me.compound} size={20} />}<span>V{lap.num}</span></div>
+        <strong>{lap.currentMs > 0 ? formatLap(Math.floor(lap.currentMs / 100) * 100).slice(0, -2) : '0.0'}</strong>
+        {lap.invalid && <em>Volta inválida</em>}
       </div>
       {!large && <Sectors readings={secs} invalid={lap.invalid} />}
       {!onlyCurrent && (
@@ -69,7 +70,7 @@ export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
                   <span style={{ flex: 1, textAlign: 'right' }}>{l.s2 ? s2(l.s2) : '—'}</span>
                   <span style={{ flex: 1, textAlign: 'right' }}>{l.s3 ? s2(l.s3) : '—'}</span>
                 </> : <span style={{ flex: 1, textAlign: 'right', color: C.muted }}>{!l.valid ? 'Inv.' : isBest ? 'PB' : best ? `+${s3(l.timeMs - best)}` : '—'}</span>}
-                <span style={{ display: narrow ? 'none' : undefined, width: 76, textAlign: 'right', fontFamily: 'var(--sans)', fontSize: 12, fontWeight: 700, color: !l.valid ? C.bad : isBest ? C.green : C.muted }}>{!l.valid ? 'LIMITES' : isBest ? 'MELHOR' : l.pit ? 'BOX' : 'VÁLIDA'}</span>
+                <span style={{ display: narrow ? 'none' : undefined, width: 76, textAlign: 'right', fontFamily: 'var(--sans)', fontSize: 12, fontWeight: 700, color: !l.valid ? C.bad : isBest ? C.green : C.muted }}>{!l.valid ? 'LIMITES' : isBest ? 'MELHOR' : l.pit ? 'BOX' : ''}</span>
               </div>
             );
           })}
@@ -80,31 +81,58 @@ export function WLaps({ w, h, options, hideHeader }: WidgetProps) {
 }
 
 // ---------- Delta ----------
+/** Delta ao longo da volta: verde abaixo da linha (a ganhar), vermelho acima (a perder). */
+function DeltaTrace({ w, h, delta, scale, marks = [] }: { w: number; h: number; delta: (number | null)[]; scale: number; marks?: number[] }) {
+  const id = useId();
+  const n = Math.max(1, delta.length - 1), mid = h / 2;
+  const y = (v: number) => mid - Math.max(-1, Math.min(1, v / scale)) * (mid - 3);
+  const runs: [number, number][][] = [[]];
+  delta.forEach((v, i) => { if (v === null) { if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push([(i / n) * w, y(v)]); });
+  const line = (r: [number, number][]) => 'M' + r.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L');
+  const area = (r: [number, number][]) => `${line(r)}L${r[r.length - 1][0].toFixed(1)},${mid}L${r[0][0].toFixed(1)},${mid}Z`;
+  const good = runs.filter((r) => r.length > 1);
+  return (
+    <svg width={w} height={h} style={{ display: 'block' }} aria-hidden="true">
+      <clipPath id={id + 'u'}><rect width={w} height={mid} /></clipPath><clipPath id={id + 'd'}><rect y={mid} width={w} height={mid} /></clipPath>
+      {marks.map((m) => <line key={m} x1={m * w} x2={m * w} y1="0" y2={h} stroke={C.line} />)}
+      <line x1="0" x2={w} y1={mid} y2={mid} stroke={C.field} />
+      {([['u', C.hot], ['d', C.green]] as const).map(([k, c]) => <g key={k} clipPath={`url(#${id}${k})`}>
+        {good.map((r, i) => <g key={i}><path d={area(r)} fill={c} fillOpacity=".25" /><path d={line(r)} fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round" /></g>)}
+      </g>)}
+    </svg>
+  );
+}
+const niceScale = (m: number) => (m <= 0.25 ? 0.25 : m <= 0.5 ? 0.5 : m <= 1 ? 1 : m <= 2 ? 2 : 5);
+function deltaOf(cur: ComparisonTrace | null | undefined, ref: ComparisonTrace | null | undefined): (number | null)[] {
+  return cur ? cur.t.map((t, i) => { const r = ref?.t[i]; return t != null && r != null ? (t - r) / 1000 : null; }) : [];
+}
+
 export function WDelta({ w, h, options, hideHeader }: WidgetProps) {
   const lap = useStore((s) => s.snap?.lap);
+  const session = useStore((s) => s.snap?.session);
+  const cur = useStore((s) => s.heavy?.current);
+  const ref = useStore((s) => s.heavy?.reference);
+  const [box, size] = useSize<HTMLDivElement>();
   const numberOnly = options?.variante === 'Só número';
-  const d = lap?.deltaMs ?? null;
-  const ds = d === null ? null : d / 1000;
+  const ds = lap?.deltaMs == null ? null : lap.deltaMs / 1000;
   const fast = ds !== null && ds < 0;
-  const pct = ds === null ? 0 : Math.min(1, Math.abs(ds)) * 50;
   const col = ds === null || ds === 0 ? C.text : fast ? C.green : C.bad;
+  const delta = useMemo(() => deltaOf(cur, ref), [cur, ref]);
+  const scale = niceScale(Math.max(Math.abs(ds ?? 0), ...delta.map((d) => Math.abs(d ?? 0))));
+  const L = session?.trackLength || 1;
+  const trace = size.h >= 64;
   return (
-    <Panel w={w} h={h} title="DELTA" right={lap?.refLabel ?? 'REFERÊNCIA'} hideHeader={hideHeader}>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 16, padding: '0 14px', minHeight: 0 }}>
-        <span style={{ flex: 'none', ...mono, fontSize: Math.min(40, h * 0.45, w * 0.085), fontWeight: 700, color: col }} aria-live="off">{ds === null ? '—' : (fast ? '−' : '+') + Math.abs(ds).toFixed(3)}</span>
+    <Panel w={w} h={h} title="DELTA" right={lap?.refLabel ?? 'Referência'} hideHeader={hideHeader}>
+      <div className="delta">
+        <strong style={{ color: col, fontSize: Math.min(52, h * 0.42, w * 0.09) }}>{ds === null ? '—' : (fast ? '−' : '+') + Math.abs(ds).toFixed(3)}</strong>
         {!numberOnly && (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <div style={{ height: Math.min(24, h * 0.23), background: C.inner, position: 'relative', borderRadius: 4 }}>
-              <div className="delta-fill" style={{ background: fast ? C.green : C.hot, transform: `scaleX(${(fast ? -1 : 1) * pct / 50})` }} />
-              <div style={{ position: 'absolute', left: '50%', top: -4, bottom: -4, width: 2, background: C.text }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', ...mono, fontSize: 11, color: C.muted }}><span>−1.0</span><span>−0.5</span><span>0</span><span>+0.5</span><span>+1.0</span></div>
+          <div ref={box} className="delta-plot">
+            <div className="delta-bar"><i style={{ background: fast ? C.green : C.hot, transform: `scaleX(${Math.max(-1, Math.min(1, (ds ?? 0) / scale))})` }} /></div>
+            {trace && <DeltaTrace w={size.w} h={size.h - 30} delta={delta} scale={scale} marks={session ? [session.sector2Start / L, session.sector3Start / L] : []} />}
+            <div className="delta-scale">{trace && session ? [0, session.sector2Start / L, session.sector3Start / L].map((x, i) => <span key={i} style={{ position: 'absolute', left: `${x * 100}%` }}>S{i + 1}{i === 2 && ` · ±${scale} s`}</span>) : <><span>−{scale}</span><span>0</span><span>+{scale}</span></>}</div>
           </div>
         )}
-        <div style={{ flex: 'none', marginLeft: numberOnly ? 'auto' : 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-          <span className="lbl">{lap?.refLap ? `VOLTA ${lap.refLap}` : 'A aguardar volta válida'}</span>
-          <span style={{ ...mono, fontSize: h < 80 ? 18 : 24, lineHeight: 1.1, fontWeight: 500 }}>{formatLap(lap?.refLapMs)}</span>
-        </div>
+        <div className="delta-ref"><span>{lap?.refLap ? `Volta ${lap.refLap}` : 'Sem volta válida'}</span><b>{formatLap(lap?.refLapMs)}</b></div>
       </div>
     </Panel>
   );
@@ -150,7 +178,7 @@ export function WSession({ w, h }: WidgetProps) {
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 20, padding: '0 16px', minHeight: 0 }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <span className="lbl12">{label}</span>
-          <span style={{ ...mono, fontSize: Math.min(44, h * 0.38), fontWeight: 500, lineHeight: 1.1 }}>{big}</span>
+          <span style={{ ...mono, fontSize: Math.min(48, h * 0.42), fontWeight: 700, lineHeight: 1.05, letterSpacing: '-.04em' }}>{big}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, fontSize: 14, color: C.muted, whiteSpace: 'nowrap' }}>
           <span>{f1}</span><span>{f2}</span>
@@ -162,115 +190,105 @@ export function WSession({ w, h }: WidgetProps) {
 }
 
 // ---------- Telemetria vs referência ----------
-function tracePath(arr: (number | null)[] | undefined, y: (v: number) => number, upto?: number): string {
-  if (!arr) return '';
-  const n = arr.length - 1;
-  let s = '';
-  for (let i = 0; i <= n; i++) {
-    if (upto !== undefined && i > upto) break;
-    const v = arr[i];
-    if (v == null || !Number.isFinite(v)) continue;
-    s += (arr[i-1] == null || !Number.isFinite(arr[i-1]) ? "M" : "L") + `${((i / n) * 1000).toFixed(1)},${y(v).toFixed(1)} `;
-  }
-  return s;
-}
 const at = (arr: (number | null)[] | undefined, i: number) => {
   if (!arr) return null;
   for (let k = Math.min(i, arr.length - 1); k >= 0 && k > i - 6; k--) if (arr[k] !== null && arr[k] !== undefined) return arr[k] as number;
   return null;
 };
+export interface TrackMarks { corners: TrackCorner[]; s2: number; s3: number }
+
+/** Curvas e setores da pista em uso, para marcar os gráficos. */
+export function useMarks(): TrackMarks | undefined {
+  const map = useStore((s) => s.heavy?.map);
+  const session = useStore((s) => s.snap?.session);
+  return map && session ? { corners: map.corners, s2: session.sector2Start / session.trackLength, s3: session.sector3Start / session.trackLength } : undefined;
+}
 
 export function WCompare(props: WidgetProps) {
   const heavy = useStore((s) => s.heavy);
   const lap = useStore((s) => s.snap?.lap);
   const length = useStore((s) => s.snap?.session?.trackLength ?? 5000);
-  return <Comparison {...props} cur={heavy?.current ?? null} reference={heavy?.reference ?? null} length={length} lap={lap} />;
+  const marks = useMarks();
+  return <Comparison {...props} cur={heavy?.current ?? null} reference={heavy?.reference ?? null} length={length} lap={lap} marks={marks} />;
 }
 
-export function Comparison({ w, h, options, hideHeader, cur, reference: ref, length, lap }: WidgetProps & {
+export function Comparison({ w, h, options, hideHeader, cur, reference: ref, length, lap, marks, onCursor }: WidgetProps & {
   cur: ComparisonTrace | null; reference: ComparisonTrace | null; length: number;
-  lap?: Pick<LapState, 'refLabel' | 'lapFraction'> | null;
+  lap?: Pick<LapState, 'refLabel' | 'lapFraction'> | null; marks?: TrackMarks; onCursor?(f: number | null): void;
 }) {
   const units = useUnits();
+  const [box, size] = useSize<HTMLDivElement>(!!cur);
   const [hover, setHover] = useState<number | null>(null);
   const speedOnly = options?.variante === 'Só velocidade';
-  const title = `TELEMETRIA · VOLTA ${cur?.lap ?? '—'}${ref ? ` VS ${lap?.refLabel ?? 'MELHOR'} (V${ref.lap})` : ''}`;
+  const delta = useMemo(() => deltaOf(cur, ref), [cur, ref]);
+  const title = `TELEMETRIA · VOLTA ${cur?.lap ?? '—'}`;
   if (!cur) return <Panel w={w} h={h} title={title} hideHeader={hideHeader}><Empty>Completa uma volta para comparar.</Empty></Panel>;
   const n = cur.speed.length - 1;
-  const pos = hover !== null ? hover : Math.round((lap?.lapFraction ?? 0) * n);
-  const delta = cur.t.map((t, i) => { const r = ref?.t[i]; return t !== null && r !== null && r !== undefined ? (t - r) / 1000 : null; });
-  const maxD = Math.max(0.25, ...delta.map((d) => (d === null ? 0 : Math.abs(d))));
-  const dScale = maxD <= 0.5 ? 0.5 : maxD <= 1 ? 1 : maxD <= 2 ? 2 : 5;
-  const vMax = Math.max(300, ...[...(ref?.speed ?? []), ...cur.speed].map((v) => v ?? 0));
-  const vTop = Math.ceil(vMax / 20) * 20;
-  const ys = {
-    v: (v: number) => 96 - ((v - 40) / (vTop - 40)) * 92,
-    p: (v: number) => 96 - v * 0.92,
-    g: (v: number) => 96 - ((v - 1) / 7) * 92,
-    d: (v: number) => 50 - (v / dScale) * 46,
-  };
+  const pos = Math.min(n, hover ?? Math.round((lap?.lapFraction ?? 0) * n));
+  const live = hover === null && !options?.previous && lap;
+  const scale = niceScale(Math.max(...delta.map((d) => Math.abs(d ?? 0)), 0));
+  const vTop = Math.ceil(Math.max(300, ...[...(ref?.speed ?? []), ...cur.speed].map((v) => v ?? 0)) / 50) * 50;
+  const L = 44, T = 20, B = 20, gap = 10;
+  const W = Math.max(10, size.w - L - 10), H = Math.max(10, size.h - T - B);
   const all = [
-    { l: 'Velocidade', k: 'speed' as const, y: ys.v, flex: 17 },
-    { l: 'Acelerador', k: 'throttle' as const, y: ys.p, flex: 7 },
-    { l: 'Travão', k: 'brake' as const, y: ys.p, flex: 6 },
-    { l: 'Mudança', k: 'gear' as const, y: ys.g, flex: 6 },
+    { l: 'Velocidade', k: 'speed' as const, lo: 50, hi: vTop, ticks: [100, 200, 300], flex: 18, f: (v: number) => String(units.speed(v)) },
+    ...(ref ? [{ l: 'Delta', k: 'delta' as const, lo: -scale, hi: scale, ticks: [-scale, scale], flex: 7, f: (v: number) => (v > 0 ? '+' : '−') + Math.abs(v) }] : []),
+    { l: 'Acelerador', k: 'throttle' as const, lo: -4, hi: 104, ticks: [0, 100], flex: 6, f: String },
+    { l: 'Travão', k: 'brake' as const, lo: -4, hi: 104, ticks: [0, 100], flex: 6, f: String },
+    { l: 'Mudança', k: 'gear' as const, lo: 0.5, hi: 8.5, ticks: [2, 5, 8], flex: 6, f: String },
   ];
-  const bands = speedOnly ? all.slice(0, 1) : all;
-  const cx = ((pos / n) * 1000).toFixed(1);
-  const onMove = (e: MouseEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const f = (e.clientX - r.left - 96) / Math.max(1, r.width - 96);
-    setHover(f >= 0 && f <= 1 ? Math.round(f * n) : null);
-  };
+  const bands = speedOnly ? all.slice(0, ref ? 2 : 1) : all;
+  const flex = bands.reduce((s, b) => s + b.flex, 0);
+  const usable = H - gap * (bands.length - 1);
+  let top = T;
+  const rows = bands.map((b) => { const r = { ...b, y: top, h: (usable * b.flex) / flex }; top += r.h + gap; return r; });
+  const px = (i: number) => L + (i / n) * W;
+  const path = (arr: (number | null)[], r: typeof rows[number]) => linePath(arr.flatMap((v, i) => (v == null || !Number.isFinite(v) ? [] : [[i, v] as [number, number]])), px, (v) => r.y + r.h - ((v - r.lo) / (r.hi - r.lo)) * r.h, 1.5);
   const read = [
     { l: units.speedLabel, a: at(cur.speed, pos), b: at(ref?.speed, pos), f: (v: number) => String(units.speed(v)) },
-    { l: 'ACEL %', a: at(cur.throttle, pos), b: at(ref?.throttle, pos), f: (v: number) => String(Math.round(v)) },
-    { l: 'TRAV %', a: at(cur.brake, pos), b: at(ref?.brake, pos), f: (v: number) => String(Math.round(v)) },
-    { l: 'MUD.', a: at(cur.gear, pos), b: at(ref?.gear, pos), f: (v: number) => String(Math.round(v)) },
-    { l: 'DELTA', a: at(delta as (number | null)[], pos), b: null, f: (v: number) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(3) },
+    { l: 'Acelerador', a: at(cur.throttle, pos), b: at(ref?.throttle, pos), f: (v: number) => `${Math.round(v)}%` },
+    { l: 'Travão', a: at(cur.brake, pos), b: at(ref?.brake, pos), f: (v: number) => `${Math.round(v)}%` },
+    { l: 'Mudança', a: at(cur.gear, pos), b: at(ref?.gear, pos), f: (v: number) => String(Math.round(v)) },
   ];
+  const d = at(delta, pos);
+  const near = marks?.corners.find((c) => Math.abs(c.f - pos / n) * length < 70);
+  let lastLabel = -99;
+  const labels = (marks?.corners ?? []).filter((c) => { const x = L + c.f * W; if (x - lastLabel < 16) return false; lastLabel = x; return true; });
+  const move = (i: number | null) => { setHover(i); onCursor?.(i === null ? null : i / n); };
   return (
     <Panel w={w} h={h} hideHeader={hideHeader} label="Telemetria contra a referência" title={title} right={
-      <span style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, height: 2, background: C.text, display: 'inline-block' }} />{options?.previous ? 'ANTERIOR' : lap ? 'ATUAL' : 'SELECIONADA'}</span>
-        {ref && <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, borderTop: '2px dashed ' + C.blue, display: 'inline-block' }} />REFERÊNCIA</span>}
-      </span>}>
-      <div style={{ flex: 1, display: 'flex', gap: 12, padding: '10px 12px 8px', minHeight: 0 }}>
-        <div className="trace-bands" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-          {bands.map((b) => (
-            <div key={b.k} style={{ flex: b.flex, display: 'flex', minHeight: 0 }}>
-              <span style={{ width: 96, flex: 'none', fontSize: 13, fontWeight: 600, color: C.text, alignSelf: 'center' }}>{b.l}</span>
-              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ flex: 1, height: '100%', minWidth: 0, background: C.inner }} aria-hidden="true">
-                <line x1={0} y1={50} x2={1000} y2={50} stroke={C.line2} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-                {ref && <path d={tracePath(ref[b.k], b.y)} fill="none" stroke={C.blue} strokeWidth={2} strokeDasharray="7 4" vectorEffect="non-scaling-stroke" />}
-                <path d={tracePath(cur[b.k], b.y)} fill="none" stroke={C.text} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
-                <line x1={cx} y1={0} x2={cx} y2={100} stroke={C.red} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-              </svg>
-            </div>
-          ))}
-          {!speedOnly && (
-            <div style={{ flex: 6, display: 'flex', minHeight: 0 }}>
-              <span style={{ width: 96, flex: 'none', fontSize: 13, fontWeight: 600, color: C.text, alignSelf: 'center' }}>Delta ±{dScale}s</span>
-              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style={{ flex: 1, height: '100%', minWidth: 0, background: C.inner }} aria-hidden="true">
-                <line x1={0} y1={50} x2={1000} y2={50} stroke={C.line2} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-                <path d={tracePath(delta, ys.d)} fill="none" stroke={C.amber} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-                <line x1={cx} y1={0} x2={cx} y2={100} stroke={C.red} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-              </svg>
-            </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: 96, ...mono, fontSize: 11, color: C.muted }}>
-            {kmLabels(length).map((x) => <span key={x}>{x}</span>)}
-          </div>
+      <span className="chart-key inline"><span><i style={{ background: '#fff' }} />{options?.previous ? 'Anterior' : lap ? 'Atual' : 'Volta ' + cur.lap}</span>
+        {ref && <span><i style={{ background: C.blue }} />{lap?.refLabel ?? 'Melhor'} (V{ref.lap})</span>}</span>}>
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <div ref={box} className="compare-plot" tabIndex={0} aria-label="Gráfico da volta. Setas para mover o cursor."
+          onKeyDown={(e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); move(Math.max(0, Math.min(n, pos + (e.key === 'ArrowLeft' ? -4 : 4)))); } if (e.key === 'Escape') move(null); }}
+          onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const f = ((e.clientX - r.left) * (size.w / r.width) - L) / W; move(f >= 0 && f <= 1 ? Math.round(f * n) : null); }}
+          onPointerLeave={() => move(null)}>
+          {size.w > 80 && size.h > 60 && <svg width={size.w} height={size.h} style={{ display: 'block' }} aria-hidden="true">
+            {marks && marks.s2 > 0 && <><rect x={L + marks.s2 * W} y={T} width={(marks.s3 - marks.s2) * W} height={H} fill="#fff" fillOpacity=".025" />
+              {[0, marks.s2, marks.s3].map((f, i) => <text key={i} x={L + f * W + 5} y={size.h - 5} className="tick sector-tick">S{i + 1}</text>)}</>}
+            {labels.map((c) => <g key={c.n}><line x1={L + c.f * W} x2={L + c.f * W} y1={T} y2={T + H} stroke={C.line2} />
+              <text x={L + c.f * W} y={T - 7} textAnchor="middle" className="tick" fill={near?.n === c.n ? '#fff' : undefined}>{c.n}</text></g>)}
+            {rows.map((r) => <g key={r.k}>
+              <line x1={L} x2={L + W} y1={r.y + r.h} y2={r.y + r.h} stroke={C.line} />
+              {r.ticks.map((t) => { const y = r.y + r.h - ((t - r.lo) / (r.hi - r.lo)) * r.h; return <text key={t} x={L - 7} y={Math.max(r.y + 9, Math.min(r.y + r.h, y + 4))} textAnchor="end" className="tick">{r.f(t)}</text>; })}
+              {r.k === 'delta' ? <g transform={`translate(${L} ${r.y})`}><DeltaTrace w={W} h={r.h} delta={delta} scale={scale} /></g> : <>
+                {ref && <path d={path(ref[r.k], r)} fill="none" stroke={C.blue} strokeWidth="1.75" strokeLinejoin="round" />}
+                <path d={path(cur[r.k], r)} fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+              </>}
+              <text x={L + 6} y={r.y + 12} className="band-label">{r.l}</text>
+            </g>)}
+            <line x1={px(pos)} x2={px(pos)} y1={T - 2} y2={T + H} stroke={C.red} strokeWidth="1.5" />
+            <path d={`M${px(pos) - 5} ${T - 6}h10l-5 6Z`} fill={C.red} />
+          </svg>}
         </div>
         {w >= 560 && (
-          <div style={{ width: 180, overflowY: "auto", flex: 'none', display: 'flex', flexDirection: 'column', gap: 2, borderLeft: `1px solid ${C.line}`, paddingLeft: 12 }}>
-            <span className="lbl">{hover !== null ? 'NO CURSOR' : options?.previous ? 'FIM DA VOLTA' : lap ? 'NO CARRO' : 'INÍCIO'}</span>
-            <span style={{ ...mono, fontSize: 20, fontWeight: 500, marginBottom: 6 }}>{((pos / n) * length / 1000).toFixed(2)} km</span>
+          <div className="compare-read">
+            <small>{live ? 'No carro' : hover === null ? 'Fim da volta' : 'No cursor'}</small>
+            <strong>{near ? near.name ?? `Curva ${near.n}` : `${((pos / n) * length / 1000).toFixed(2)} km`}</strong>
+            {d !== null && <b style={{ color: d < 0 ? C.green : C.bad }}>{d < 0 ? '−' : '+'}{Math.abs(d).toFixed(3)}</b>}
             {read.map((r) => (
-              <div key={r.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', height: 26, borderBottom: `1px solid ${C.line2}` }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>{r.l}</span>
-                <span style={{ ...mono, fontSize: 14 }}><b style={{ fontWeight: 500 }}>{r.a === null ? '—' : r.f(r.a)}</b> <span style={{ color: C.blue }}>{r.b === null ? '' : r.f(r.b)}</span></span>
-              </div>
+              <div key={r.l}><span>{r.l}</span><em>{r.a === null ? '—' : r.f(r.a)}</em><i>{r.b === null ? '' : r.f(r.b)}</i></div>
             ))}
           </div>
         )}
@@ -285,34 +303,42 @@ export function WCorners({ w, h, hideHeader }: WidgetProps) {
   const prevLap = useStore((s) => s.heavy?.previous?.lap);
   const units = useUnits();
   const total = corners.reduce((a, c) => a + (c.deltaMs ?? 0), 0);
-  const cols = 'minmax(0,1.6fr) 44px minmax(0,1fr) minmax(0,1fr) 70px 96px';
+  // em pouco espaço ficam só a curva, a velocidade mínima e o tempo perdido
+  const roomy = w >= 480;
+  const cols = roomy ? 'minmax(0,1.6fr) 44px 76px 92px 64px 92px' : 'minmax(0,1fr) 72px 60px';
   const BC = { sub: C.blue, sobre: C.amber, neutro: C.muted };
   const BL = { sub: 'Subviragem', sobre: 'Sobreviragem', neutro: 'Neutro' };
   return (
-    <Panel w={w} h={h} title={`ANÁLISE POR CURVA · ${prevLap ? `V${prevLap}` : '—'} VS MELHOR`} right={corners.length ? `PERDA TOTAL ${sign(total / 1000)} s` : ''} hideHeader={hideHeader}>
+    <Panel w={w} h={h} title={`ANÁLISE POR CURVA · ${prevLap ? `V${prevLap}` : '—'} VS MELHOR`} right={corners.length ? `Perda total ${sign(total / 1000)} s` : ''} hideHeader={hideHeader}>
       {corners.length === 0 ? <Empty>As curvas aparecem depois de duas voltas completas.</Empty> : (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '4px 12px 0', minHeight: 0, overflow: 'hidden' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, height: 28, flex: 'none', alignItems: 'center', fontSize: 11, fontWeight: 700, letterSpacing: '.1em', color: C.muted, borderBottom: `1px solid ${C.line}` }}>
-            <span>CURVA</span><span>MUD.</span><span>VEL. MÍN.</span><span>TRAVAGEM</span><span style={{ textAlign: 'right' }}>TEMPO</span><span style={{ textAlign: 'right' }}>BALANÇO</span>
+          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, height: 28, flex: 'none', alignItems: 'center', fontSize: 11, fontWeight: 700, whiteSpace: 'nowrap', color: C.muted, borderBottom: `1px solid ${C.line}` }}>
+            <span>CURVA</span>{roomy && <span>MUD.</span>}<span>VEL. MÍN.</span>{roomy && <span>TRAVAGEM</span>}<span style={{ textAlign: 'right' }}>TEMPO</span>{roomy && <span style={{ textAlign: 'right' }}>BALANÇO</span>}
           </div>
           {corners.slice(0, Math.max(1, Math.floor((h - 100) / 30))).map((c) => {
             const bd = c.brakeDist !== null && c.refBrakeDist !== null ? c.brakeDist - c.refBrakeDist : null;
             return (
-              <div key={c.n} style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, flex: 1, maxHeight: 36, minHeight: 26, alignItems: 'center', borderBottom: `1px solid ${C.line2}`, ...mono, fontSize: 13 }}>
-                <span style={{ fontFamily: 'var(--sans)', fontSize: 14, fontWeight: 600 }}>{c.name} <span style={{ color: C.muted, fontSize: 11 }}>{(c.apexDist / 1000).toFixed(2)} km</span></span>
-                <span>{c.gear}</span>
+              <div key={c.n} style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, flex: 1, maxHeight: 36, minHeight: 26, alignItems: 'center', borderBottom: `1px solid ${C.line2}`, ...mono, fontSize: 13, whiteSpace: 'nowrap' }}>
+                <span style={{ fontFamily: 'var(--sans)', fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}><b className="turn">{c.n}</b>{c.name}</span>
+                {roomy && <span>{c.gear}</span>}
                 <span>{units.speed(c.minSpeed)} <span style={{ color: C.blue }}>{c.refMinSpeed !== null ? units.speed(c.refMinSpeed) : ''}</span></span>
-                <span>{c.brakeDist === null ? 'pé no fundo' : `${c.brakeDist} m`} <span style={{ color: bd !== null && bd > 0 ? C.amber : C.muted }}>{bd === null || c.brakeDist === null ? '' : sign(bd, 0)}</span></span>
+                {roomy && <span>{c.brakeDist === null ? 'pé no fundo' : `${c.brakeDist} m`} <span style={{ color: bd !== null && bd > 0 ? C.amber : C.muted }}>{bd === null || c.brakeDist === null ? '' : sign(bd, 0)}</span></span>}
                 <span style={{ textAlign: 'right', fontWeight: 700, color: c.deltaMs === null ? C.muted : c.deltaMs > 0 ? C.bad : C.green }}>{c.deltaMs === null ? '—' : sign(c.deltaMs / 1000)}</span>
-                <span style={{ textAlign: 'right', fontFamily: 'var(--sans)', fontSize: 13, fontWeight: 700, color: BC[c.balance] }}>{BL[c.balance]}</span>
+                {roomy && <span style={{ textAlign: 'right', fontFamily: 'var(--sans)', fontSize: 13, fontWeight: 700, color: BC[c.balance] }}>{BL[c.balance]}</span>}
               </div>
             );
           })}
         </div>
       )}
-      <div style={{ flex: 'none', padding: '6px 12px 8px', fontSize: 12, color: C.muted }}>Branco: última volta · azul: referência. Travagem: metros antes do ápice. Calculado pela app.</div>
+      <div style={{ flex: 'none', padding: '6px 12px 8px', fontSize: 12, color: C.muted }}>Branco: última volta · azul: referência.{roomy && ' Travagem: metros antes do ápice. Calculado pela app.'}</div>
     </Panel>
   );
+}
+
+/** Até seis voltas inteiras e igualmente espaçadas; sem divisão certa, só a primeira e a última. */
+function lapTicks(a: number, b: number): string[] {
+  const n = [5, 4, 3, 2].find((k) => (b - a) % k === 0) ?? 1;
+  return Array.from({ length: n + 1 }, (_, i) => `V${a + ((b - a) * i) / n}`);
 }
 
 // ---------- Ritmo e degradação ----------
@@ -346,10 +372,10 @@ export function WPace({ w, h, options, hideHeader }: WidgetProps) {
   const y0 = ys.length ? Math.floor((Math.min(...ys) - 0.3) * 5) / 5 : 0;
   const y1 = ys.length ? Math.ceil((Math.max(...ys) + 0.3) * 5) / 5 : 1;
   const yl = [0, 1, 2, 3, 4].map((i) => formatLap((y1 - ((y1 - y0) * i) / 4) * 1000).replace(/(\.\d)\d\d$/, '$1'));
-  const xs = [0, 1, 2, 3, 4, 5].map((i) => `V${Math.round(from + ((lastLap - from) * i) / 5)}`);
-  const dot = (p: [number, number], c: string) => ({ x: ((p[0] - from) / Math.max(1, lastLap - from)) * 1000 - 6, y: 300 - ((p[1] - y0) / (y1 - y0)) * 300 - 5, w: 12, h: 10, c });
+  const xs = lapTicks(from, lastLap);
+  const dot = (p: [number, number], c: string) => ({ x: ((p[0] - from) / Math.max(1, lastLap - from)) * 1000 - 6, y: 300 - ((p[1] - y0) / (y1 - y0)) * 300 - 5, w: 12, h: 10, c, dot: true });
   const avg = (a: [number, number][]) => (a.length ? a.slice(-5).reduce((s, p) => s + p[1], 0) / Math.min(5, a.length) : null);
-  const series: Series[] = [{ maxStep: 1, pts: raw, color: C.text, width: 1 }, { maxStep: 1, pts: corr, color: C.blue, width: 2 }];
+  const series: Series[] = [{ maxStep: 1, pts: raw, color: C.text, width: 1.5 }, { maxStep: 1, pts: corr, color: C.blue, width: 2 }];
   if (rv.length) series.push({ pts: rv, color: rival!.color, width: 1.5, dash: '5 4' });
   const myAvg = avg(raw);
   const rvAvg = avg(rv);
@@ -366,6 +392,7 @@ export function WPace({ w, h, options, hideHeader }: WidgetProps) {
       ] }}
       empty={raw.length < 2 ? 'O ritmo aparece depois de duas voltas válidas neste stint.' : undefined}
       note={`Correção: ${(fuelPerLap ?? 1.5).toFixed(2)} kg por volta × 0.036 s por kg. A subida da linha azul é o desgaste real.`}
+      fmt={(v) => formatLap(v * 1000)} xfmt={(x) => `Volta ${x}`}
       ariaLabel="Tempos de volta do stint, corrigidos pelo combustível" />
   );
 }
@@ -388,15 +415,15 @@ export function WGaps({ w, h, options, hideHeader }: WidgetProps) {
   const ta = trend(a);
   const tb = trend(b);
   const pits = laps.filter((l) => l.pit).map((l) => l.n);
-  const bands = [yBand(0, 1, 0, y1, '#00d85a14'), ...pits.filter((n) => n >= x0 && n <= x1).map((n) => ({ x: ((n - x0) / (x1 - x0)) * 1000, y: 0, w: 2, h: 300, c: C.muted }))];
+  const bands = [yBand(0, 1, 0, y1, '#00d85a1a'), ...pits.filter((n) => n >= x0 && n <= x1).map((n) => ({ x: ((n - x0) / (x1 - x0)) * 1000, y: 0, w: 2, h: 300, c: C.muted }))];
   const catchLap = ta !== null && ta < -0.02 && lap?.gapAheadMs ? Math.ceil((lap.gapAheadMs / 1000) / -ta) + (lap.num ?? 0) : null;
   const ca = lap?.colorAhead ?? '#ff8000';
   const cb = lap?.colorBehind ?? '#e8002d';
   return (
-    <ChartPanel w={w} h={h} hideHeader={hideHeader} title={`GAPS · ${session?.kind === 'corrida' ? 'CORRIDA' : 'SESSÃO'}`} meta={session?.totalLaps ? `VOLTA ${lap?.num ?? 0} / ${session.totalLaps}` : `VOLTA ${lap?.num ?? 0}`}
+    <ChartPanel w={w} h={h} hideHeader={hideHeader} title={`GAPS · ${session?.kind === 'corrida' ? 'CORRIDA' : 'SESSÃO'}`} meta={session?.totalLaps ? `Volta ${lap?.num ?? 0} / ${session.totalLaps}` : `Volta ${lap?.num ?? 0}`}
       legend={[{ l: `Atrás do ${lap?.codeAhead ?? '—'}`, c: ca }, ...(aheadOnly ? [] : [{ l: `À frente do ${lap?.codeBehind ?? '—'}`, c: cb }]), { l: 'Zona de DRS (< 1 s)', c: '#00d85a55' }]}
       yl={[0, 1, 2, 3, 4].map((i) => (i === 4 ? '0 s' : i === 0 ? `${y1} s` : String(+(y1 - (y1 * i) / 4).toFixed(1))))}
-      xl={[0, 1, 2, 3, 4].map((i) => `V${Math.round(x0 + ((x1 - x0) * i) / 4)}`)}
+      xl={lapTicks(x0, x1)}
       x0={x0} x1={x1} y0={0} y1={y1}
       series={[{ maxStep: 1, pts: a, color: ca }, { maxStep: 1, pts: b, color: cb }]} bands={bands}
       side={{ width: 170, cols: '1fr 1fr', head: ['', ''], rows: [
@@ -405,10 +432,11 @@ export function WGaps({ w, h, options, hideHeader }: WidgetProps) {
         ...(aheadOnly ? [] : [
           [{ t: `${lap?.codeBehind ?? '—'} (P${(lap?.position ?? 0) + 1})`, label: true }, { t: lap?.gapBehindMs !== null && lap?.gapBehindMs !== undefined ? `−${(lap.gapBehindMs / 1000).toFixed(1)} s` : '—', c: cb, bold: true }],
           [{ t: 'Tendência', label: true }, { t: tb === null ? '—' : `${sign(tb, 2)}/v`, c: tb !== null && tb < 0 ? C.amber : C.green }],
-        ] as { t: string; c?: string; bold?: boolean; label?: boolean }[][]),
+        ] as SideCell[][]),
       ] }}
       empty={hist.length < 2 ? 'Os gaps aparecem depois de duas voltas.' : undefined}
       note={catchLap && session?.totalLaps && catchLap <= session.totalLaps ? `A este ritmo apanhas o ${lap?.codeAhead} na volta ${catchLap}.` : pits.length ? `Linhas verticais: as tuas paragens (V${pits.join(', V')}).` : 'Tendência: média das últimas 5 voltas.'}
+      fmt={(v) => `${v.toFixed(2)} s`} xfmt={(x) => `Volta ${x}`}
       ariaLabel="Distância em segundos para o carro da frente e o de trás em cada volta" />
   );
 }

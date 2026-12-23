@@ -1,13 +1,16 @@
 import { driverState } from '../classification';
 import { ArrowLeft, ChevronRight, Flag, Search } from 'lucide-react';
 import { recordingDate, recordingName } from './Home';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MINI_COUNT } from '../../shared/types';
+import { miniBounds } from '../../shared/minis';
 import { compound, formatLap } from '../../shared/f1';
 import type { Review, ReviewLap } from '../../shared/types';
 import { useStore } from '../store';
 import { Comparison } from '../widgets/timing';
-import { MiniStrip, MS_COLOR, useGeo } from '../widgets/race';
+import { MiniKey, MiniStrip } from '../widgets/race';
+import { TrackView } from '../components/TrackView';
+import { useSize } from '../components/useSize';
 
 interface FileInfo { file: string; name: string; bytes: number; modified: number }
 
@@ -22,6 +25,8 @@ function MiniAnalysis({ data, row, select }: { data: Review; row: ReviewLap; sel
     return source;
   });
   const ideal = fastest.every(Boolean) ? fastest.reduce((sum, lap, i) => sum + (lap?.times[i] ?? 0), 0) : null;
+  const session = data.session;
+  const bounds = session ? miniBounds(session.trackLength, session.sector2Start, session.sector3Start) : null;
   const seconds = (ms: number) => (ms / 1000).toFixed(3);
   return <section className="w">
     <div className="wh"><span>V{row.trace.lap} · {compound(row.compound).name} · {row.age} voltas</span>
@@ -33,9 +38,8 @@ function MiniAnalysis({ data, row, select }: { data: Review; row: ReviewLap; sel
         <tbody>{fastest.map((lap, i) => {
           const time = row.times[i];
           const best = lap?.times[i];
-          const length = data.session?.trackLength;
           return <tr key={i}>
-            <td>M{i+1}</td><td>{length ? Math.round(length * (i+1) / MINI_COUNT) + ' m' : '—'}</td>
+            <td>M{i+1}</td><td>{bounds ? Math.round(bounds[i+1]) + ' m' : '—'}</td>
             <td>{time ? seconds(time) : '—'}</td><td>{best ? seconds(best) : '—'}</td>
             <td>{time && best ? (time > best ? '+' : '') + seconds(time-best) : '—'}</td>
             <td>{lap ? <button onClick={() => select(lap.trace.lap)}>V{lap.trace.lap}</button> : '—'}</td>
@@ -47,14 +51,12 @@ function MiniAnalysis({ data, row, select }: { data: Review; row: ReviewLap; sel
 }
 
 function LapDetail({ data, row, best }: { data: Review; row: ReviewLap; best?: ReviewLap }) {
-  const geo = useGeo(data.map);
-  const area = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
-    observer.observe(area.current!);
-    return () => observer.disconnect();
-  }, []);
+  const [area, size] = useSize<HTMLDivElement>();
+  const [plan, box] = useSize<HTMLDivElement>();
+  const [cursor, setCursor] = useState<number | null>(null);
+  const session = data.session;
+  const length = session?.trackLength || data.map?.length || 0;
+  const s2 = session?.sector2Start ?? 0, s3 = session?.sector3Start ?? 0;
   const ref = best && best !== row ? best.trace : null;
   const diff = row.trace.timeMs && ref?.timeMs ? (row.trace.timeMs - ref.timeMs) / 1000 : null;
   return <div className="review-detail">
@@ -62,12 +64,11 @@ function LapDetail({ data, row, best }: { data: Review; row: ReviewLap; best?: R
       <section className="w">
         <div className="wh"><span>MAPA · MINISSETORES</span><span>{data.session?.trackName}</span></div>
         <MiniStrip values={row.mini} />
-        {geo ? <svg viewBox={geo.vb} style={{ flex: 1, minHeight: 0, margin: 8 }} aria-label="Mapa da volta">
-          <path d={geo.d} stroke="#49495d" strokeWidth={geo.stroke * 1.3} fill="none" />
-          {data.map?.complete && row.mini.map((m, i) => m && m !== 'current' &&
-            <path key={i} d={geo.d} pathLength={row.mini.length} strokeDasharray={`1 ${row.mini.length - 1}`} strokeDashoffset={-i} stroke={MS_COLOR[m]} strokeWidth={geo.stroke} fill="none" />)}
-        </svg> : <div className="empty">Sem coordenadas suficientes.</div>}
-        <div className="mini-key"><span>Referência</span><span style={{color: "var(--purple)"}}>Sessão</span><span>Melhor pessoal</span><span>Mais lento</span><span>Inválida / boxes</span></div>
+        <div ref={plan} style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          {data.map ? <TrackView map={data.map} w={box.w} h={box.h} length={length} s2={s2} s3={s3} minis={row.mini} label="Mapa da volta"
+            cars={cursor === null ? [] : [{ id: 0, f: cursor, color: '#e10600', player: true }]} /> : <div className="empty">Sem coordenadas suficientes.</div>}
+        </div>
+        <MiniKey />
       </section>
       <section className="w">
         <div className="wh"><span>VOLTA {row.trace.lap}</span><span>{row.partial ? 'DADOS PARCIAIS' : !row.trace.valid ? 'INVÁLIDA' : row === best ? 'MELHOR VOLTA' : 'VÁLIDA'}</span></div>
@@ -79,7 +80,8 @@ function LapDetail({ data, row, best }: { data: Review; row: ReviewLap; best?: R
       </section>
     </div>
     <div ref={area} style={{ minHeight: 0 }}>
-      {size.w > 0 && <Comparison key={row.trace.lap} {...size} cur={row.trace} reference={ref} length={data.session?.trackLength ?? data.map?.length ?? 0} />}
+      {size.w > 0 && <Comparison key={row.trace.lap} {...size} cur={row.trace} reference={ref} length={length} onCursor={setCursor}
+        marks={data.map && length ? { corners: data.map.corners, s2: s2 / length, s3: s3 / length } : undefined} />}
     </div>
   </div>;
 }

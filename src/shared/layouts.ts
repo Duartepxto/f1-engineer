@@ -6,7 +6,7 @@ export interface WidgetMeta { name: string; source: string; variants: string[]; 
 
 export const CATALOG: Record<WidgetType, WidgetMeta> = {
   tower: { name: 'Classificação', source: 'Lap Data, Participants', variants: ['Completa (20 pilotos)', 'Só à minha volta (±3)'], data: ['Intervalo', 'Gap ao líder', 'Pneu e idade', 'Etiquetas DRS e PIT'] },
-  map: { name: 'Mapa e mini-setores', source: 'Motion, Lap Data', variants: ['Mini-setores', 'Setores', 'Só traçado'], data: ['Rivais', 'Bandeiras por zona', 'Tempos de setor', 'Zonas de DRS'] },
+  map: { name: 'Mapa e minissetores', source: 'Motion, Lap Data', variants: ['Minissetores', 'Setores', 'Só traçado'], data: ['Rivais', 'Bandeiras por zona', 'Tempos de setor', 'Zonas de DRS'] },
   laps: { name: 'Tempos de volta', source: 'Lap Data, Session History', variants: ['Completo', 'Lista grande', 'Só volta atual'], data: ['Setores', 'Voltas anteriores', 'Validade', 'Melhor pessoal'] },
   delta: { name: 'Delta', source: 'calculado pela app', variants: ['Barra e número', 'Só número'], data: ['Volta de referência', 'Referência: melhor volta', 'Referência: volta anterior'] },
   dash: { name: 'Mostrador', source: 'Car Telemetry', variants: ['Volante F1', 'Minimal'], data: ['LEDs de rotação', 'DRS', 'Modo ERS', 'Bias e diferencial'] },

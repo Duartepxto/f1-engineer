@@ -3,7 +3,7 @@
 import type { GameEvent } from '../udp/packets';
 import type { TelemetryState, LapClosed } from '../state/telemetry';
 import type { Settings, RadioMessage } from '../../shared/types';
-import { formatLap, compound, driverCode, sessionKind } from '../../shared/f1';
+import { formatLap, compound, sessionKind } from '../../shared/f1';
 
 type Lang = Settings['radio']['language'];
 type Say = Omit<RadioMessage, 'id' | 'at' | 'lap' | 'sessionTime'>;
@@ -43,7 +43,7 @@ export class RuleEngineer {
   }
 
   onEvent(ev: GameEvent, s: TelemetryState): void {
-    const name = (i: number) => driverCode(s.participants[i]?.name ?? '');
+    const name = (i: number) => s.driver(i).code;
     switch (ev.code) {
       case 'SSTA':
         this.say(s, 'start', 5000, { kind: 'info', priority: 1, text: this.t('Rádio a funcionar. Estou contigo.', 'Radio check. I am with you.') });

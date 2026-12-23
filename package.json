@@ -1,6 +1,6 @@
 {
   "name": "f1-engineer",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Telemetria e engenheiro de corrida para F1 25, no segundo monitor",
   "private": true,
   "type": "module",
@@ -53,6 +53,7 @@
     "files": [
       "dist/ui/**",
       "dist-electron/**",
+      "src/server/tracks/LICENSE-f1-circuits.md",
       "package.json"
     ],
     "asar": true,
