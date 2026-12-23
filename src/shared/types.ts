@@ -183,8 +183,13 @@ export interface Trace {
   hF: (number | null)[]; hR: (number | null)[];
 }
 
+export interface TrackCorner { n: number; /** Posição na volta (0..1). */ f: number; name?: string }
+
 export interface TrackMap {
+  /** Muda só quando o traçado muda. */
+  key: string;
   trackId: number;
+  corners: TrackCorner[];
   length: number;
   /** Pontos do traçado (x, z) em metros, um por amostra da distância. */
   points: [number, number][];

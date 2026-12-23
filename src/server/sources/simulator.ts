@@ -1,14 +1,15 @@
 // Simulador: gera pacotes UDP 2025 reais (os mesmos bytes que o jogo envia) para uma
 // sessão em Spa com 20 carros. Serve para ver a app sem o jogo e para testar o descodificador.
 import { PacketId, encodePacket, MAX_CARS } from '../udp/packets';
+import { storedTrack } from '../tracks';
 import type { FlagState } from '../../shared/types';
 import type { SessionKind } from '../../shared/f1';
 
-// Traçado aproximado de Spa (coordenadas do design), escalado para 7004 m.
-const SHAPE: [number, number][] = [[165,230],[180,150],[190,95],[196,70],[210,55],[228,62],[236,82],[262,140],[300,210],[322,252],[340,268],[362,262],[385,248],[480,210],[600,165],[720,122],[760,108],[782,122],[786,145],[808,160],[838,190],[852,228],[842,262],[812,292],[790,316],[800,338],[832,348],[872,370],[900,410],[898,452],[872,478],[820,486],[770,478],[735,490],[700,512],[650,520],[560,512],[470,490],[380,455],[290,410],[220,370],[175,340],[160,318],[178,300],[160,282],[158,258]];
+// Spa com o traçado guardado na app; as curvas têm a velocidade mínima de cada vértice.
+const TRACK = storedTrack(10)!;
 const LENGTH = 7004;
-const CORNERS: [number, number][] = [[.02,92],[.1,270],[.17,305],[.29,128],[.35,112],[.42,78],[.51,172],[.59,148],[.66,238],[.8,292],[.93,72]];
-const S2 = 0.294, S3 = 0.732;
+const CORNERS: [number, number][] = [[.05,72],[.164,290],[.345,150],[.376,170],[.44,100],[.475,185],[.55,232],[.64,165],[.71,178],[.74,225],[.86,300],[.965,78]];
+const [S2, S3] = TRACK.sectors!;
 
 const DRIVERS: [string, number, number][] = [
   // nome, equipa, número
@@ -19,23 +20,11 @@ const DRIVERS: [string, number, number][] = [
 ];
 const PLAYER = 2;
 
-const geo = (() => {
-  const L = [0];
-  for (let i = 0; i < SHAPE.length; i++) {
-    const a = SHAPE[i], b = SHAPE[(i + 1) % SHAPE.length];
-    L.push(L[i] + Math.hypot(b[0] - a[0], b[1] - a[1]));
-  }
-  const total = L[L.length - 1];
-  return { L, total, scale: LENGTH / total };
-})();
-
 function at(frac: number): [number, number] {
-  const s = (((frac % 1) + 1) % 1) * geo.total;
-  let i = 0;
-  while (geo.L[i + 1] < s) i++;
-  const a = SHAPE[i], b = SHAPE[(i + 1) % SHAPE.length];
-  const f = (s - geo.L[i]) / (geo.L[i + 1] - geo.L[i]);
-  return [(a[0] + (b[0] - a[0]) * f - 500) * geo.scale, (a[1] + (b[1] - a[1]) * f - 290) * geo.scale];
+  const p = TRACK.points;
+  const x = (((frac % 1) + 1) % 1) * p.length;
+  const a = p[Math.floor(x) % p.length], b = p[(Math.floor(x) + 1) % p.length];
+  return [a[0] + (b[0] - a[0]) * (x % 1), a[1] + (b[1] - a[1]) * (x % 1)];
 }
 
 /** Perfil de velocidade (km/h) ao longo da volta. */

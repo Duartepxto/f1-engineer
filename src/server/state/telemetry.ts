@@ -5,15 +5,16 @@ import {
   type CarStatusData, type CarDamageData, type CarMotionData, type MotionExData, type CarSetupData,
   type SessionHistoryData, type TyreSetData, type GameEvent, type Quad,
 } from '../udp/packets';
-import { TRACKS, SESSION_NAMES, sessionKind, team, driverCode } from '../../shared/f1';
+import { TRACKS, SESSION_NAMES, sessionKind, team, driverIdentity } from '../../shared/f1';
 import type {
   Snapshot, SessionInfo, CarRow, CarLive, LapState, LapRecord, StintInfo, TyreSetInfo, CarSetupInfo,
-  StrategyInfo, RadioMessage, HeavyData, Trace, TrackMap, CornerInfo, Wheels, FlagState, LinkStatus, Settings,
+  StrategyInfo, RadioMessage, HeavyData, Trace, TrackMap, TrackCorner, CornerInfo, Wheels, FlagState, LinkStatus, Settings,
 } from '../../shared/types';
 import { TRACE_STEP } from '../../shared/types';
 import { emptyTrace, binOf, record, truncate, valueAt, coverage, downsample, type Sample } from './trace';
 
 import { Splits } from './splits';
+import { alignTrack, storedTrack, type Points } from '../tracks';
 const ui = (a: Quad | number[]): Wheels => [a[2], a[3], a[0], a[1]]; // EA [TE,TD,DE,DD] -> [DE,DD,TE,TD]
 const msOf = (ms: number, min: number) => min * 60000 + ms;
 const avg = (a: number[]) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
@@ -43,6 +44,7 @@ export class TelemetryState {
   numActiveCars = 0;
   finalRows: Extract<Packet, { id: PacketId.FinalClassification }>['classificationData'] | null = null;
   participants: ParticipantData[] = [];
+  driver(i: number) { return driverIdentity(this.participants, i, this.playerIdx); }
   lapData: LapDataEntry[] = [];
   telemetry: CarTelemetryData[] = [];
   status: CarStatusData[] = [];
@@ -65,6 +67,10 @@ export class TelemetryState {
   pendingFlashback = false;
   mapPoints: ([number, number] | null)[] = [];
   mapComplete = false;
+  /** Traçado medido no jogo numa sessão anterior, já encaixado no guardado. */
+  savedMap: Points | null = null;
+  onMapMeasured: ((trackId: number, points: Points) => void) | null = null;
+  private map: TrackMap | null = null;
   splits = new Splits();
   get lastMini() { return this.splits.previous; }
   get miniState() { return this.splits.current; }
@@ -99,11 +105,22 @@ export class TelemetryState {
     const keepHooks = this.hooks;
     const keepSettings = this.settings;
     const keepCb = this.onAlltimeCandidate;
+    const keepMap = this.onMapMeasured;
     Object.assign(this, new TelemetryState());
     this.hooks = keepHooks;
     this.settings = keepSettings;
     this.onAlltimeCandidate = keepCb;
+    this.onMapMeasured = keepMap;
     this.heavyVersion++;
+  }
+
+  /** Início do S2 e do S3 em metros: os do jogo ou, antes de os enviar, os guardados. */
+  sectorStarts(): [number, number] {
+    const s = this.session;
+    if (!s) return [0, 0];
+    if (s.sector2LapDistanceStart > 0) return [s.sector2LapDistanceStart, s.sector3LapDistanceStart];
+    const f = storedTrack(s.trackId)?.sectors;
+    return f ? [f[0] * this.trackLength, f[1] * this.trackLength] : [0, 0];
   }
 
   get player(): LapDataEntry | undefined { return this.lapData[this.playerIdx]; }
@@ -123,7 +140,7 @@ export class TelemetryState {
       case PacketId.Session: {
         const trackChanged = this.session && this.session.trackId !== p.session.trackId;
         this.session = p.session;
-        if (trackChanged) { this.mapPoints = []; this.mapComplete = false; }
+        if (trackChanged) { this.mapPoints = []; this.mapComplete = false; this.savedMap = null; this.map = null; }
         break;
       }
       case PacketId.FinalClassification:
@@ -205,7 +222,7 @@ export class TelemetryState {
   private onLapData(all: LapDataEntry[]): void {
     const prevPlayer = this.player;
     this.lapData = all;
-    if (this.session) this.splits.update(all, this.playerIdx, this.trackLength);
+    if (this.session) this.splits.update(all, this.playerIdx, this.trackLength, ...this.sectorStarts());
     const me = this.player;
     if (!me) return;
     const lapNum = me.currentLapNum;
@@ -268,7 +285,8 @@ export class TelemetryState {
     const st = this.status[this.playerIdx];
     const ex = this.motionEx;
     const s: Sample = {
-      t: me.currentLapTimeInMS,
+      // tempo no metro exato da amostra, não onde o pacote apanhou o carro: sem isto o delta treme ±40 ms
+      t: Math.max(0, me.currentLapTimeInMS - (tel.speed > 20 ? ((me.lapDistance - bin * TRACE_STEP) / (tel.speed / 3.6)) * 1000 : 0)),
       speed: tel.speed,
       throttle: tel.throttle * 100,
       brake: tel.brake * 100,
@@ -319,9 +337,10 @@ export class TelemetryState {
       this.onAlltimeCandidate?.(this.session.trackId, tr);
     }
     // traçado completo a partir da primeira volta bem registada
-    if (!this.mapComplete && cov > 0.9) {
+    if (!this.mapComplete && this.lapHadPit) this.mapPoints = [];
+    else if (!this.mapComplete && cov > 0.9) {
       const filled = this.mapPoints.filter(Boolean).length;
-      if (filled / Math.max(1, this.mapPoints.length) > 0.9) this.mapComplete = true;
+      if (filled / Math.max(1, this.trackLength / TRACE_STEP) > 0.9) { this.mapComplete = true; this.keepMap(); }
     }
     // combustível, desgaste e gaps desta volta
     const fuelNow = st?.fuelInTank ?? null;
@@ -418,7 +437,7 @@ export class TelemetryState {
       if (ia >= 0 && mine) { const o = this.bestOf(ia); if (o) ahead = mine - o; }
       if (ib >= 0 && mine) { const o = this.bestOf(ib); if (o) behind = o - mine; }
     }
-    const meta = (i: number) => (i >= 0 ? { code: driverCode(this.participants[i]?.name ?? ''), color: team(this.participants[i]?.teamId ?? -1).color } : null);
+    const meta = (i: number) => (i >= 0 ? { code: this.driver(i).code, color: team(this.participants[i]?.teamId ?? -1).color } : null);
     const a = meta(ia);
     const b = meta(ib);
     return { ahead, behind, codeAhead: a?.code ?? null, codeBehind: b?.code ?? null, colorAhead: a?.color ?? null, colorBehind: b?.color ?? null };
@@ -496,8 +515,8 @@ export class TelemetryState {
       yellowZones: f.zones,
       pitWindow: s.pitStopWindowIdealLap > 0 ? { ideal: s.pitStopWindowIdealLap, latest: s.pitStopWindowLatestLap, rejoin: s.pitStopRejoinPosition } : null,
       paused: !!s.gamePaused,
-      sector2Start: s.sector2LapDistanceStart,
-      sector3Start: s.sector3LapDistanceStart,
+      sector2Start: this.sectorStarts()[0],
+      sector3Start: this.sectorStarts()[1],
       pitSpeedLimit: s.pitSpeedLimit,
       formula: s.formula,
     };
@@ -523,7 +542,7 @@ export class TelemetryState {
         : l?.driverStatus === 2 ? 'in' : l?.driverStatus === 3 ? 'out' : 'run';
       const racing = !final && result === 2;
       rows.push({
-        idx: i, pos, points: final?.points, code: driverCode(p?.name ?? ''), name: p?.name ?? '', team: tm.name,
+        idx: i, pos, points: final?.points, ...this.driver(i), team: tm.name,
         color: this.liveryColor(i), number: p?.raceNumber ?? 0, isPlayer: i === this.playerIdx, lap: final?.numLaps ?? l.currentLapNum,
         gapLeaderMs: racing && kind === 'corrida' ? msOf(l.deltaToRaceLeaderMSPart, l.deltaToRaceLeaderMinutesPart) : null,
         intervalMs: racing && kind === 'corrida' ? msOf(l.deltaToCarInFrontMSPart, l.deltaToCarInFrontMinutesPart) : null,
@@ -641,14 +660,16 @@ export class TelemetryState {
     const ref = this.reference();
     let deltaMs: number | null = null;
     if (ref && this.current && me.lapDistance > 0) {
-      const bin = binOf(me.lapDistance);
-      const rt = valueAt(ref.t, bin);
-      if (rt !== null) deltaMs = me.currentLapTimeInMS - rt;
+      // tempo da referência no ponto exato, entre as duas amostras vizinhas
+      const x = me.lapDistance / TRACE_STEP, i = Math.floor(x);
+      const from = valueAt(ref.t, i), to = ref.t[i + 1] ?? from;
+      const rt = from !== null && to !== null ? from + (to - from) * (x - i) : null;
+      if (rt !== null) deltaMs = Math.round(me.currentLapTimeInMS - rt);
     }
     const refLapMs = ref?.timeMs ?? null;
     const gaps = this.gapsAround();
     const bestLapNum = h?.bestLapTimeLapNum || null;
-    const refLabel = this.useStint ? 'MELHOR DO STINT' : this.settings.deltaRef === 'previous' ? 'VOLTA ANTERIOR' : this.settings.deltaRef === 'alltime' && this.alltimeRef ? 'MELHOR DE SEMPRE' : 'MELHOR VOLTA';
+    const refLabel = this.useStint ? 'Melhor do stint' : this.settings.deltaRef === 'previous' ? 'Volta anterior' : this.settings.deltaRef === 'alltime' && this.alltimeRef ? 'Melhor de sempre' : 'Melhor volta';
     return {
       num: me.currentLapNum,
       currentMs: me.currentLapTimeInMS,
@@ -806,17 +827,39 @@ export class TelemetryState {
     };
   }
 
+  /** Pontos medidos nesta sessão, um a cada 10 m; os buracos ficam com o ponto anterior. */
+  private measured(): Points | null {
+    const first = this.mapPoints.find((p) => !!p);
+    if (!first || this.mapPoints.filter(Boolean).length < 20) return null;
+    let last = first;
+    return this.mapPoints.map((p) => (last = p ?? last)).filter((_, i) => i % 2 === 0);
+  }
+
+  /** Primeira volta completa: afina o traçado guardado com as posições reais do jogo. */
+  private keepMap(): void {
+    const points = this.measured();
+    if (!points || !this.session) return;
+    const base = storedTrack(this.session.trackId);
+    const fit = base ? alignTrack(points, base.points) : null;
+    this.savedMap = fit && fit.rms < 60 ? fit.points : points;
+    this.map = null;
+    this.onMapMeasured?.(this.session.trackId, this.savedMap);
+  }
+
+  /** O mapa existe desde o primeiro instante: medido antes no jogo, guardado na app ou, em último caso, a ser desenhado. */
   trackMap(): TrackMap | null {
-    const pts = this.mapPoints;
-    const filled = pts.filter((p): p is [number, number] => !!p);
-    if (filled.length < 20 || !this.session) return null;
-    // preenche buracos com o ponto anterior para manter o índice = distância
-    const out: [number, number][] = [];
-    let last = filled[0];
-    for (const p of pts) { if (p) last = p; out.push(last); }
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (const [x, z] of filled) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-    return { trackId: this.session.trackId, length: this.trackLength, points: out.filter((_, i) => i % 2 === 0), complete: this.mapComplete, bounds: { minX, maxX, minZ, maxZ } };
+    if (!this.session) return null;
+    const id = this.session.trackId;
+    const stored = storedTrack(id);
+    const points = this.savedMap ?? stored?.points ?? this.measured();
+    if (!points) return null;
+    const complete = !!(this.savedMap ?? stored) || this.mapComplete;
+    const key = `${id}:${this.savedMap ? 'medido' : stored ? 'guardado' : points.length}`;
+    if (this.map?.key === key) return this.map;
+    const xs = points.map((p) => p[0]), zs = points.map((p) => p[1]);
+    this.map = { key, trackId: id, length: this.trackLength, points, complete, corners: stored?.corners ?? [],
+      bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) } };
+    return this.map;
   }
 
   cornerAnalysis(): CornerInfo[] {
@@ -825,7 +868,11 @@ export class TelemetryState {
     const ref = this.best ?? this.previous;
     const lap = this.previous;
     if (!ref) { this.corners = []; return this.corners; }
+    const official = storedTrack(this.session?.trackId ?? -1)?.corners ?? [];
     this.corners = detectCorners(ref).map((apex, k) => {
+      const at = (apex * TRACE_STEP) / this.trackLength;
+      const turn = official.reduce<TrackCorner | null>((m, c) => (!m || Math.abs(c.f - at) < Math.abs(m.f - at) ? c : m), null);
+      const known = turn && Math.abs(turn.f - at) * this.trackLength < 150 ? turn : null;
       const stats = (tr: Trace | null) => {
         if (!tr) return null;
         let min = Infinity, gear = 0;
@@ -851,7 +898,7 @@ export class TelemetryState {
       const b = lap && lap !== ref ? stats(ref) : null;
       const balance: CornerInfo['balance'] = a.bal > 0.012 ? 'sub' : a.bal < -0.012 ? 'sobre' : 'neutro';
       return {
-        n: k + 1, name: 'Curva ' + (k + 1), apexDist: apex * TRACE_STEP, gear: a.gear,
+        n: known?.n ?? k + 1, name: known?.name ?? 'Curva ' + (known?.n ?? k + 1), apexDist: apex * TRACE_STEP, gear: a.gear,
         minSpeed: Math.round(a.min), refMinSpeed: b ? Math.round(b.min) : null,
         brakeDist: a.brakeDist, refBrakeDist: b ? b.brakeDist : null,
         deltaMs: b && a.seg !== null && b.seg !== null ? a.seg - b.seg : null,

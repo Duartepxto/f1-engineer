@@ -35,6 +35,13 @@ export const useStore = create<Store>((set, get) => ({
   },
 }));
 
+/** O traçado quase nunca muda: manter o mesmo objeto evita redesenhar o mapa a cada mensagem. */
+function setHeavy(heavy: HeavyData) {
+  const old = useStore.getState().heavy?.map;
+  if (old && heavy.map?.key === old.key) heavy.map = old;
+  useStore.setState({ heavy });
+}
+
 function onMessage(m: ServerMessage) {
   if (m.type === 'snapshot') {
     const snap = m.data;
@@ -52,7 +59,7 @@ function onMessage(m: ServerMessage) {
     if (st.snap?.session?.uid !== snap.session?.uid) peakG = 0;
     useStore.setState({ snap, live, peakG });
   } else if (m.type === 'heavy') {
-    useStore.setState({ heavy: m.data });
+    setHeavy(m.data);
   } else if (m.type === 'settings') {
     useStore.setState({ settings: m.data });
   }
@@ -64,7 +71,7 @@ export function connect() {
   ws.onopen = () => {
     useStore.setState({ connected: true });
     fetch('/api/settings').then((r) => r.json()).then((s) => useStore.setState({ settings: s })).catch(() => undefined);
-    fetch('/api/heavy').then((r) => r.json()).then((h) => useStore.setState({ heavy: h })).catch(() => undefined);
+    fetch('/api/heavy').then((r) => r.json()).then((h) => setHeavy(h)).catch(() => undefined);
   };
   ws.onmessage = (e) => { try { onMessage(JSON.parse(e.data)); } catch { /* mensagem inválida */ } };
   ws.onclose = () => {

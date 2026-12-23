@@ -104,6 +104,20 @@ export function driverCode(name: string): string {
   return last.normalize('NFD').replace(/[̀-ͯ]/g, '').slice(0, 3).toUpperCase();
 }
 
+/**
+ * Quem vai em cada carro. Online, o jogo envia "Player" por quem não partilha o nome:
+ * em vez de vários "PLA" iguais, mostra-se o número do carro (ou a posição na lista, se o número faltar ou se repetir).
+ */
+export function driverIdentity(list: readonly { name: string; raceNumber: number; teamId: number }[], i: number, playerIdx: number): { code: string; name: string } {
+  const p = list[i];
+  if (!p) return { code: '---', name: '' };
+  const hidden = (name: string) => /^(player|jogador)?([\s_#-]*\d*)$/i.test(name.trim());
+  if (!hidden(p.name)) return { code: driverCode(p.name), name: p.name.trim() };
+  if (i === playerIdx) return { code: 'EU', name: 'Eu' };
+  const unique = p.raceNumber > 0 && !list.some((o, k) => k !== i && k !== playerIdx && hidden(o.name) && o.raceNumber === p.raceNumber);
+  return unique ? { code: `#${p.raceNumber}`, name: `${team(p.teamId).name} #${p.raceNumber}` } : { code: `C${i + 1}`, name: `${team(p.teamId).name} · carro ${i + 1}` };
+}
+
 export const formatLap = (ms: number | null | undefined): string => {
   if (!ms || ms <= 0) return '—';
   const m = Math.floor(ms / 60000);

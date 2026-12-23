@@ -9,6 +9,7 @@ import '@fontsource/roboto-mono/500.css';
 import '@fontsource/roboto-mono/700.css';
 import './styles.css';
 import './workspace.css';
+import './broadcast.css';
 import { App } from './App';
 import { connect } from './store';
 

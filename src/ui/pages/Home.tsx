@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronRight, Flag } from 'lucide-react';
 import { useStore } from '../store';
 import { formatLap } from '../../shared/f1';
-import { useSize } from '../components/Grid';
-import { Comparison } from '../widgets/timing';
-import { MiniStrip, WTower, useGeo } from '../widgets/race';
+import { useSize } from '../components/useSize';
+import { Comparison, useMarks } from '../widgets/timing';
+import { MiniStrip, WTower } from '../widgets/race';
+import { TrackOutline } from '../components/TrackView';
+import { Lights } from '../components/Lights';
 
 export interface Recording { file: string; name: string; bytes: number; modified: number }
 export const recordingName = (item: Recording) => item.name.replace(/^\d{4}-\d{2}-\d{2} \d{2}h\d{2} /, '')
@@ -15,7 +17,8 @@ export function Home() {
   const session = useStore(s => s.snap?.session);
   const lap = useStore(s => s.snap?.lap);
   const link = useStore(s => s.snap?.link);
-  const geo = useGeo(useStore(s => s.heavy?.map ?? null));
+  const map = useStore(s => s.heavy?.map ?? null);
+  const marks = useMarks();
   const [recent, setRecent] = useState<Recording[]>([]);
   useEffect(() => {
     fetch('/api/recordings').then(r => r.json()).then(list => setRecent(list.slice(0,3))).catch(() => setRecent([]));
@@ -38,14 +41,17 @@ export function Home() {
   </section>;
   return <div className="home-scroll"><div className="pitwall">
     <header className="meeting">
-      {geo && <svg className="circuit" viewBox={geo.vb} aria-label="Traçado">
-        <path d={geo.d} stroke="currentColor" strokeWidth={geo.stroke*1.6} strokeLinejoin="round" fill="none"/>
-      </svg>}
+      {session ? <TrackOutline map={map} w={190} h={120}/> : <Lights loop/>}
       <div><small>{session ? session.name + (online ? '' : ' · Últimos dados') : 'F1 25 · Sem sinal'}</small>
         <h1>{session?.trackName ?? 'À espera do jogo'}</h1></div>
       {session && <div className="meeting-info"><span>{(session.trackLength/1000).toFixed(3)} km</span><span>Pista {session.trackTemp} °C</span></div>}
       <a href={session ? '#painel' : '#definicoes?section=0'}>{session ? 'Abrir painel' : 'Configurar ligação'} <ArrowRight size={20}/></a>
     </header>
+    {!session && <ol className="connect">
+      <li><b>No F1 25, abre Definições › Telemetria</b><span>Liga a telemetria UDP.</span></li>
+      <li><b>Formato 2025, porta {link?.port ?? 20777}</b><span>Com a app no mesmo PC, o endereço é 127.0.0.1.</span></li>
+      <li><b>Entra em pista</b><span>O mapa, os setores e os tempos aparecem sozinhos.</span></li>
+    </ol>}
     {!online && recentList}
     {session && <div className="session-board">
       <section className="lap-board">
@@ -63,7 +69,7 @@ export function Home() {
           <b>{formatLap(prev ? lap?.lastMs : lap?.currentMs)}</b>
         </button>)}
         <div className="chart-options"><button aria-pressed={!expanded} onClick={()=>setExpanded(false)}>Velocidade</button><button aria-pressed={expanded} onClick={()=>setExpanded(true)}>Telemetria completa</button></div>
-        <div ref={chartRef} className="lap-plot">{chart.w>0 && <Comparison {...chart} options={{previous,variante:expanded?'':'Só velocidade'}} cur={trace ?? null} reference={heavy?.reference ?? null} lap={previous ? {refLabel:lap?.refLabel ?? 'Referência',lapFraction:1} : lap} length={session.trackLength}/>}</div>
+        <div ref={chartRef} className="lap-plot">{chart.w>0 && <Comparison {...chart} options={{previous,variante:expanded?'':'Só velocidade'}} cur={trace ?? null} reference={heavy?.reference ?? null} lap={previous ? {refLabel:lap?.refLabel ?? 'Referência',lapFraction:1} : lap} length={session.trackLength} marks={marks}/>}</div>
       </section>
       <div ref={towerRef} className="home-tower">{tower.w>0 && <WTower {...tower}/>}</div>
     </div>}
